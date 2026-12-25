@@ -1,3 +1,11 @@
+## Modular invoke-handler static check correction — 2026-12-26
+
+- [x] Operator run passed shell syntax/permissions, startup diagnostic syntax and smoke test, Tauri config/permission checks, and icon checks.
+- [x] The only reported failure was the static assertion expecting short function names inside `generate_handler!`.
+- [x] Source inspection confirms `app.rs` registers the feature-owned handlers by fully qualified module path.
+- [x] v0.0.49 updates the assertion to those exact registered paths.
+- [ ] Operator rerun of `./tauri-shell/scripts/validate-overlay.sh` remains pending.
+
 ## Overlay validator correction — 2026-12-26
 
 - [x] Source audit identified a Python scope error in v0.0.47: the first Rust inventory block referenced `build`, `gulp`, `verify` and `copy` before those variables were loaded.

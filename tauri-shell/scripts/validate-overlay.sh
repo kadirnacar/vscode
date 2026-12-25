@@ -96,7 +96,7 @@ rust = "\n".join(path.read_text(encoding="utf-8") for path in sorted(rust_root.r
 checks = {
     "tauri-plugin-dialog dependency": 'tauri-plugin-dialog = "2"' in cargo,
     "dialog plugin registration": '.plugin(tauri_plugin_dialog::init())' in rust,
-    "external URL and native-menubar invoke handlers": 'generate_handler![open_external_url, sync_native_menubar]' in rust,
+    "external URL and native-menubar invoke handlers": all(symbol in rust for symbol in ('crate::commands::external_url::open_external_url', 'crate::commands::native_menu::sync_native_menubar')) and '.invoke_handler(tauri::generate_handler![' in rust,
     "validated external URL command": 'fn open_external_url' in rust and 'unsupported external URL scheme' in rust,
     "macOS default URL handler": 'Command::new("/usr/bin/open")' in rust,
     "active Workbench origin protected": 'refusing to open the active Workbench origin externally' in rust,

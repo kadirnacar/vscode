@@ -1,5 +1,5 @@
 Tauri Shell overlay inventory
-Overlay version: v0.0.48
+Overlay version: v0.0.49
 Baseline branch: feat/tauri-shell-clean-start
 Baseline commit: bec937b615796a34883bad40427d3127aabb484d
 

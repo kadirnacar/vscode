@@ -1,3 +1,9 @@
+## v0.0.49 — align native invoke-handler check with modular command registration
+
+- Correct the static validator to verify the fully qualified command paths registered by `app.rs`: `crate::commands::external_url::open_external_url` and `crate::commands::native_menu::sync_native_menubar`.
+- Keep this as a validation-only correction; no Rust application code or runtime behavior changes.
+- Record that operator validation reached this stale assertion after all preceding shell, startup, configuration and icon checks passed. Full overlay validation rerun remains pending.
+
 ## v0.0.48 — fix overlay validator scope for Copilot compatibility checks
 
 - Move the upstream Copilot package-policy assertions into the Python validation block that actually loads the build, Gulp, package-verifier and staging-script inputs.
