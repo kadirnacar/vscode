@@ -152,7 +152,8 @@ export function createWorkbenchContentSecurityPolicy(scriptNonce: string, nlsBas
 		`frame-src 'self' https://*.vscode-cdn.net data:;`,
 		'worker-src \'self\' data: blob:;',
 		'style-src \'self\' \'unsafe-inline\';',
-		'connect-src \'self\' ws: wss: https:;',
+		/* TAURI_IPC_CSP_BRIDGE_V0_0_56 */
+		`connect-src 'self' ws: wss: https:${process.env.VSCODE_TAURI_ENABLE_IPC_CSP === '1' ? ' ipc: http://ipc.localhost' : ''};`,
 		'font-src \'self\' blob:;',
 		'manifest-src \'self\';'
 	].join(' ');

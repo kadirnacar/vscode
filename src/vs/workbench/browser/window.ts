@@ -365,6 +365,33 @@ export class BrowserWindow extends BaseWindow {
 		// will trigger the `beforeunload`.
 		this.openerService.setDefaultExternalOpener({
 			openExternal: async (href: string) => {
+				// TAURI_EXTERNAL_URL_BRIDGE_V0_0_13
+				const tauriApi = (globalThis as typeof globalThis & {
+				    __TAURI__?: { core?: { invoke: (command: string, args: { target: string }) => Promise<void> } };
+				}).__TAURI__;
+				if (tauriApi?.core?.invoke) {
+				    let externalUrl: URL | undefined;
+				    try {
+				        externalUrl = new URL(href, mainWindow.location.href);
+				    } catch {
+				        externalUrl = undefined;
+				    }
+				    const isHttp = !!externalUrl && (externalUrl.protocol === 'http:' || externalUrl.protocol === 'https:');
+				    if (externalUrl && isHttp && externalUrl.origin === mainWindow.location.origin) {
+				        mainWindow.location.assign(externalUrl.href);
+				        return;
+				    }
+				    const isHttpExternal = !!externalUrl && isHttp && externalUrl.origin !== mainWindow.location.origin;
+				    const isMailto = !!externalUrl && externalUrl.protocol === 'mailto:';
+				    if (externalUrl && (isHttpExternal || isMailto)) {
+				        try {
+				            await tauriApi.core.invoke('open_external_url', { target: externalUrl.href });
+				        } catch (error) {
+				            console.error('[Code - OSS Tauri] Could not open external URL:', error);
+				        }
+				        return;
+				    }
+				}
 				let isAllowedOpener = false;
 				if (this.browserEnvironmentService.options?.openerAllowedExternalUrlPrefixes) {
 					for (const trustedPopupPrefix of this.browserEnvironmentService.options.openerAllowedExternalUrlPrefixes) {
