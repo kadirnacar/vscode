@@ -4,7 +4,7 @@
 - In the Web `server-distro` runtime only, request normal extension activation instead of `ActivationKind.Immediate`. This lets the Remote Extension Host receive the authentication activation event after it is ready, avoiding an early deferred event racing the AuthenticationService provider-registration wait.
 - Preserve the existing Immediate activation path for desktop remote connections and all non-server-distro environments. Do not increase the upstream five-second timeout and do not disable GitHub Authentication, Chat, Agents, Agent Host or MCP.
 - Apply the patch before `compile-web`; validate the source anchor, conditional behavior and idempotence with an isolated fixture.
-- The operator confirmed the v0.0.56 Tauri notification test now works. GitHub provider registration, sign-in and session-bound Agent Host/Marketplace behavior still require runtime acceptance after rebuilding this version.
+- The operator confirmed the v0.0.56 Tauri notification test now works. The v0.0.57 runtime then confirmed that GitHub Authentication activates, sign-in succeeds and the Agent Host agent runs. Session-bound Skills/MCP installation receipt listing still needs a post-authentication retry because the supplied startup log shows authentication-required responses before sign-in.
 
 ## v0.0.56 — scope REH IPC CSP to the Tauri-managed server
 

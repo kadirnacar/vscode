@@ -2,12 +2,12 @@
 
 - [x] Operator verified all 20 packaged browser extension entrypoints, including `github-authentication`, and both required TypeScript browser assets.
 - [x] Operator confirmed that the Tauri native-menu **Send Test Notification…** action now sends a system notification successfully after v0.0.56.
-- [x] Source audit found that the web server identifies itself as `embedderIdentifier: 'server-distro'` and that default-account startup currently forces `ActivationKind.Immediate` when a remote authority exists.
-- [x] Add a scoped activation-order patch: Web `server-distro` uses normal activation so the Remote Extension Host can receive the event after startup; desktop remote and other environments retain Immediate activation.
-- [x] Add static anchor checks and an isolated apply/idempotence fixture for the auth activation patcher.
-- [ ] Operator runs `validate-overlay.sh` and rebuilds/restages the Web/REH package with v0.0.57.
-- [ ] Confirm the `github` authentication provider registers without the five-second timeout.
-- [ ] Verify GitHub sign-in/session resolution and the session-bound Skills/MCP Marketplace listing. Do not mark this accepted from build success alone.
+- [x] Source audit found that the web server identifies itself as `embedderIdentifier: 'server-distro'` and that default-account startup previously forced `ActivationKind.Immediate` whenever a remote authority existed.
+- [x] v0.0.57 applies normal activation only for Web `server-distro`; desktop remote and other environments retain Immediate activation.
+- [x] Operator runtime confirms GitHub Authentication is active and the previous five-second provider-registration timeout no longer prevents authentication.
+- [x] Operator confirms GitHub sign-in succeeds and the authenticated Agent Host agent runs successfully.
+- [ ] Verify that session-bound Skills/MCP installation receipts load after authentication. The supplied log's `No signed-in session resolved` and `Listing installed skills and MCP servers requires authentication` messages are from the pre-authentication startup period; post-sign-in listing success has not yet been shown.
+- [ ] Record the full `validate-overlay.sh`, Web/REH build and Rust formatting/test output for this version if not already captured.
 
 ## Tauri Workbench notification IPC CSP correction — v0.0.56 — 2026-12-26
 
