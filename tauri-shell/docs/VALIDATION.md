@@ -1,3 +1,14 @@
+## MenuRegistry patcher indentation correction — v0.0.52 — 2026-12-26
+
+- [x] Operator pulled v0.0.51 and confirmed shell, Tauri configuration, icons, Rust source and earlier static validations passed.
+- [x] Python parsing advanced past the prior newline-literal issue but stopped with `IndentationError: unexpected indent` at the MenuRegistry import insertion.
+- [x] v0.0.52 aligns that insertion with the outer `if IMPORT not in entry_text` block, leaving the nested missing-anchor failure check inside its own branch.
+- [ ] Operator rerun of `./tauri-shell/scripts/validate-overlay.sh`.
+- [ ] Install pinned Node/pnpm dependencies and run the Web/REH build.
+- [ ] Review generated TypeScript changes and complete native menu/dialog/external URL runtime acceptance.
+
+The user-reported Web/REH build attempt stopped before Gulp execution because `node_modules/gulp` was absent; this remains an uncompleted prerequisite, not a build failure.
+
 ## MenuRegistry patcher syntax correction — v0.0.51 — 2026-12-26
 
 - [x] Operator pulled v0.0.50 and confirmed all pre-Workbench static checks passed.

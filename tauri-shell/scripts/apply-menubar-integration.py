@@ -37,7 +37,7 @@ if IMPORT not in entry_text:
     anchor = "import './services/url/browser/urlService.js';"
     if entry_text.count(anchor) != 1:
         raise SystemExit(f"[FAIL] Expected one Workbench import anchor, found {entry_text.count(anchor)}")
-            entry_text = entry_text.replace(anchor, anchor + "\n" + IMPORT, 1)
+    entry_text = entry_text.replace(anchor, anchor + "\n" + IMPORT, 1)
     ENTRY.write_text(entry_text, encoding="utf-8")
 
 print("[PASS] MenuRegistry-driven native menubar bridge applied to VS Code web Workbench.")

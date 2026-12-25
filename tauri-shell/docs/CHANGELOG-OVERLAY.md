@@ -1,3 +1,10 @@
+## v0.0.52 — fix MenuRegistry patcher indentation
+
+- Correct the MenuRegistry Workbench import insertion statement's indentation. The v0.0.51 line had one extra indentation level and raised `IndentationError` during Python AST validation.
+- The insertion remains inside the `if IMPORT not in entry_text` block and aligned with the anchor validation; no Workbench behavior or source payload changes.
+- Record that the operator's v0.0.51 validator reached the Workbench patcher syntax check after all prior static checks passed.
+- Full operator validation, Web/REH dependency installation/build and runtime acceptance remain pending.
+
 ## v0.0.51 — repair MenuRegistry patcher newline literal
 
 - Fix the MenuRegistry integration patcher's import insertion to use a valid escaped newline string, resolving the Python SyntaxError reported by the operator's v0.0.50 validation run.
