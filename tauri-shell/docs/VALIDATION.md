@@ -1,3 +1,12 @@
+## Rust unit-test acceptance — 2026-12-26 (overlay v0.0.55)
+
+- [x] Operator ran the Tauri Rust crate test suite after the release-runtime validator correction.
+- [x] `cargo test`: **39 passed, 0 failed, 0 ignored**; test execution completed in 0.03 seconds.
+- [x] Passing coverage includes profile migration/preservation, native menu DTO parsing, Finder file/folder/workspace routing, stable Workbench port selection, runtime lock exclusivity/corruption handling, process recovery and shutdown ownership, and release-bundle identity/runtime-file validation.
+- [ ] `cargo fmt --check` result not included in the operator output supplied with this report; formatting acceptance remains unconfirmed.
+- [ ] Full `validate-overlay.sh` rerun against v0.0.55 remains unconfirmed.
+- [ ] Stage the existing REH package with `copy-server-bundle.sh` and proceed to Tauri launch/runtime acceptance.
+
 ## Release-runtime validator module-target correction — v0.0.55 — 2026-12-26
 
 - [x] Operator reran the overlay validator; all checks through the browser/Workbench and upstream feature-policy sections passed.

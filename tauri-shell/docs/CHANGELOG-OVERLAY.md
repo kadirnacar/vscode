@@ -3,7 +3,7 @@
 - Correct the five release-runtime static assertions to inspect `src/server/bundle.rs`, where package identity comparison, executable validation, production environment-override rejection, Tauri resource resolution and path-containment protection are implemented.
 - Stop passing the intentionally thin `src/main.rs` composition root to those assertions. The checks were false negatives caused by looking in the wrong module, not missing runtime behavior.
 - The operator's latest run independently passed all 20 real packaged browser extension entrypoints and both required TypeScript browser assets.
-- Rust formatting, unit tests and operator rerun of the full overlay validator remain pending.
+- Operator reported `cargo test` PASS: **39 passed, 0 failed, 0 ignored** (2026-12-26). The `cargo fmt --check` result and v0.0.55 full overlay-validator rerun remain unconfirmed.
 
 ## v0.0.54 — repair packaged browser-extension manifest validation
 

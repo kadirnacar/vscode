@@ -122,8 +122,9 @@ The operator rerun confirmed all 20 packaged browser extension entrypoints and b
 
 - [x] Keep `main.rs` out of release-runtime implementation checks.
 - [x] Evaluate all five runtime contracts against `server/bundle.rs`.
-- [ ] Operator rerun of `./tauri-shell/scripts/validate-overlay.sh`.
-- [ ] Run `cargo fmt --check` and `cargo test` after static validation passes.
+- [ ] Operator rerun of `./tauri-shell/scripts/validate-overlay.sh` against v0.0.55; the latest pasted full run preceded this validator correction.
+- [x] Run `cargo test`: **39 passed, 0 failed, 0 ignored** (operator output, 2026-12-26).
+- [ ] Confirm `cargo fmt --check` separately; its output was not included in the supplied result.
 
 ## 3. Baseline audit at 0.0.36
 
