@@ -150,4 +150,4 @@ Tauri shell files (132):
 
 Archive hygiene:
 - __MACOSX/ and AppleDouble ._* metadata entries are not included.
-- All 17 shell scripts are tracked with executable mode (100755).
+- All 16 shell scripts are tracked with executable mode (100755).
