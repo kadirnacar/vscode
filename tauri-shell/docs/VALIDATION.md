@@ -1,3 +1,14 @@
+## GitHub Authentication activation ordering — v0.0.57 — 2026-12-26
+
+- [x] Operator verified all 20 packaged browser extension entrypoints, including `github-authentication`, and both required TypeScript browser assets.
+- [x] Operator confirmed that the Tauri native-menu **Send Test Notification…** action now sends a system notification successfully after v0.0.56.
+- [x] Source audit found that the web server identifies itself as `embedderIdentifier: 'server-distro'` and that default-account startup currently forces `ActivationKind.Immediate` when a remote authority exists.
+- [x] Add a scoped activation-order patch: Web `server-distro` uses normal activation so the Remote Extension Host can receive the event after startup; desktop remote and other environments retain Immediate activation.
+- [x] Add static anchor checks and an isolated apply/idempotence fixture for the auth activation patcher.
+- [ ] Operator runs `validate-overlay.sh` and rebuilds/restages the Web/REH package with v0.0.57.
+- [ ] Confirm the `github` authentication provider registers without the five-second timeout.
+- [ ] Verify GitHub sign-in/session resolution and the session-bound Skills/MCP Marketplace listing. Do not mark this accepted from build success alone.
+
 ## Tauri Workbench notification IPC CSP correction — v0.0.56 — 2026-12-26
 
 - [x] Operator supplied a macOS Web Inspector log showing the REH Workbench origin and connection token resolved; renderer and Extension Host sockets connected; Remote Agent Host initialized.
@@ -6,8 +17,8 @@
 - [x] v0.0.56 adds a Tauri-only environment-gated response CSP adapter and sets the flag only on the Rust-launched REH server process. The fixture validates conditional IPC sources and patch idempotence.
 - [x] The operator's package verification had already passed all 20 browser entrypoints, including `github-authentication`, and both required TypeScript assets.
 - [x] Restore `README-placeholder.txt`, removed by the operator's server staging commit, to preserve fresh-checkout resource-directory and Rust-test prerequisites.
-- [ ] Operator pulls v0.0.56, rebuilds the Web/REH package and stages it.
-- [ ] Verify that the notification IPC error/fallback disappears and that system notification permission/send succeeds.
+- [x] Operator pulled v0.0.56, rebuilt the Web/REH package and staged the identity-verified 1.152.0 server distribution.
+- [x] Operator confirmed the native-menu test notification succeeds without an IPC/CSP error.
 - [ ] Inspect `Extension Host (Web)` logs to diagnose why `github-authentication` does not register its provider within the VS Code 5-second activation window. Do not change the upstream timeout until the activation failure is identified.
 - [ ] Confirm GitHub sign-in, Agent Host session resolution, and session-bound skills/MCP installation listing.
 - [ ] Confirm `cargo fmt --check`, Rust tests and full macOS runtime acceptance after the new overlay is pulled.

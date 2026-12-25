@@ -1,3 +1,11 @@
+## v0.0.57 — defer Web server-distro GitHub provider activation until the remote host is ready
+
+- Add an idempotent Workbench patcher for `DefaultAccountProvider.whenDefaultAccountAuthenticationProviderAvailable()`.
+- In the Web `server-distro` runtime only, request normal extension activation instead of `ActivationKind.Immediate`. This lets the Remote Extension Host receive the authentication activation event after it is ready, avoiding an early deferred event racing the AuthenticationService provider-registration wait.
+- Preserve the existing Immediate activation path for desktop remote connections and all non-server-distro environments. Do not increase the upstream five-second timeout and do not disable GitHub Authentication, Chat, Agents, Agent Host or MCP.
+- Apply the patch before `compile-web`; validate the source anchor, conditional behavior and idempotence with an isolated fixture.
+- The operator confirmed the v0.0.56 Tauri notification test now works. GitHub provider registration, sign-in and session-bound Agent Host/Marketplace behavior still require runtime acceptance after rebuilding this version.
+
 ## v0.0.56 — scope REH IPC CSP to the Tauri-managed server
 
 - Add an idempotent patcher for `src/vs/server/node/webClientServer.ts` so the actual Workbench HTTP response can allow Tauri's `ipc://localhost` custom-protocol transport.
@@ -5,7 +13,7 @@
 - Apply the adapter before the REH build, set the flag on the Rust-launched server process, and validate fixture application plus idempotence.
 - Restore the tracked `README-placeholder.txt` resource marker removed while the operator staged the real server package; keep generated server assets ignored.
 - Record the first runtime diagnostics: REH token resolution and renderer/Extension Host/Remote Agent Host connections succeeded; the notification IPC CSP block requires retesting after rebuild. GitHub authentication provider registration remains a separate activation diagnostic. OSS `vsda` and source-map 404s are not treated as blocking failures.
-- Operator rebuild, notification runtime test, GitHub authentication/Agent Host session test and macOS acceptance remain pending.
+- Operator subsequently rebuilt/restaged the identity-verified server package and confirmed the native notification send test succeeds. GitHub authentication, Agent Host session behavior and remaining macOS acceptance are separate pending gates.
 
 ## v0.0.55 — validate release runtime in its owning Rust module
 

@@ -2,7 +2,7 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.56  
+**Roadmap revision:** 0.0.57  
 **Baseline branch:** feat/tauri-shell-clean-start  
 **Baseline commit audited:** bec937b615796a34883bad40427d3127aabb484d  
 **Audit date:** 2026-12-26  
@@ -135,11 +135,23 @@ The first macOS runtime log showed that the Workbench reached its authenticated 
 - [x] Set that environment flag only on the REH child process launched by the Tauri Rust shell.
 - [x] Add an isolated patcher fixture and idempotence check to the Workbench integration validator.
 - [x] Restore the tracked `README-placeholder.txt` resource marker removed when the operator staged the real server package, so fresh checkouts remain buildable before staging.
-- [ ] Rebuild and restage the REH package; verify the notification plugin no longer reports the blocked IPC custom-protocol request and complete a real notification permission/send test.
-- [ ] Inspect `Extension Host (Web)` logs for the GitHub authentication extension activation timeout. Its browser entrypoint exists in the verified package; do not mask the upstream 5-second provider-registration timeout without evidence of the activation failure.
-- [ ] Retest Chat/Agent Host authentication and session-bound skills/MCP listing after GitHub provider registration succeeds.
+- [x] Operator rebuilt and restaged the identity-verified 1.152.0 REH package; the native-menu test notification now succeeds without the prior IPC/CSP error.
+- [ ] Verify the v0.0.57 server-distro auth activation-order correction by rebuilding and checking provider registration, sign-in and session-bound skills/MCP listing.
 
 The `vsda.js` / `vsda_bg.wasm` 404s are not treated as a Tauri packaging regression: the OSS REH package does not include that optional Microsoft VS Code debug-handshake module. Missing source maps are diagnostics-only unless a separate runtime failure is observed.
+
+## 2.5 GitHub authentication activation ordering on Web server-distro (v0.0.57)
+
+The packaged browser verifier confirms that the GitHub Authentication browser entrypoint is present. The runtime nevertheless reports that provider `github` does not register within AuthenticationService's five-second fallback window. Source inspection found that `DefaultAccountProvider.whenDefaultAccountAuthenticationProviderAvailable()` explicitly requests Immediate activation for every remote authority. In the Web `server-distro` topology, the Remote Extension Host is still starting at this point; Immediate activation may defer the event to a not-yet-ready remote host while the caller continues waiting for provider registration.
+
+- [x] Add an idempotent Tauri Web/REH build patcher scoped to `isWeb && productService.embedderIdentifier === 'server-distro'`.
+- [x] Use normal activation in that one environment so the remote host can receive the authentication event after it is ready.
+- [x] Keep Immediate activation unchanged for desktop remote connections and non-server-distro environments.
+- [x] Add an isolated fixture that verifies the conditional path and patch idempotence.
+- [ ] Operator rebuilds/restages the package and confirms the GitHub provider registers.
+- [ ] Accept GitHub sign-in and confirm Agent Host resolves the session and loads session-bound Skills/MCP installations.
+
+Do not increase the upstream five-second timeout or suppress GitHub Authentication/Chat/Agents/Agent Host/MCP to hide this issue. If the timeout remains after this change, inspect **Developer: Show Logs… → Extension Host (Remote)** to capture the underlying extension activation exception.
 
 ## 3. Baseline audit at 0.0.36
 

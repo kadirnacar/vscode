@@ -10,6 +10,12 @@
 - Do not enable remote network exposure, reverse proxying, tunnels or unauthenticated server mode without a separately reviewed threat model.
 - Review server license acceptance, telemetry defaults, extension marketplace/auth providers and distribution notices before release.
 
+## v0.0.57 server-distro authentication activation
+
+- Only the Web `server-distro` runtime changes the default-account provider activation request from Immediate to normal startup-ordered activation.
+- Desktop remote and other environments keep the existing activation behavior. This does not bypass authentication, store tokens differently, widen Tauri permissions, or disable built-in Chat/Agents/Agent Host/MCP features.
+- Keep the upstream AuthenticationService provider-registration timeout intact; diagnose extension activation failures rather than concealing them by waiting longer.
+
 ## v0.0.56 Tauri IPC Content Security Policy
 
 - The Workbench HTML is served by the localhost REH HTTP server and receives its own CSP response header from `webClientServer.ts`. Do not assume that the CSP in `tauri.conf.json` replaces or extends this response header.

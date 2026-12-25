@@ -1,6 +1,6 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.56**
+**Overlay version: v0.0.57**
 
 ## Restored upstream Workbench feature behavior (v0.0.39)
 
@@ -21,6 +21,10 @@ The v0.0.25 server-bundle validator now checks the actual `resolve_server_direct
 ## Unified clean-start validation (v0.0.50)
 
 Native Workbench patchers, MenuRegistry bridge source, Rust native-menu IPC, scoped event permissions, debug-only Web Inspector and current-fork patch anchors are checked by `scripts/validate-workbench-integration.py`. The test exercises both patchers against isolated fixtures and verifies repeated application is byte-identical. The packaged browser-extension verifier parses each extension manifest and resolves its declared browser entry; `validate-overlay.sh` also runs that verifier against an isolated fixture so JSON parsing and TypeScript asset checks are covered before scanning a real REH package. Server package identity and release-bundle checks remain in the main overlay validator. The obsolete root-level `patches/` regression scripts are not part of the clean-start overlay.
+
+## GitHub Authentication startup ordering (v0.0.57)
+
+The REH server identifies its Web Workbench as `server-distro`. During early startup, the default-account service previously requested GitHub provider activation with the Immediate mode used for desktop remote connections. That mode can defer an activation event while the REH Remote Extension Host is still starting. The overlay now requests normal activation only for Web `server-distro`, allowing the event to be delivered through the ready remote host. Desktop remote behavior is unchanged. This is an activation-order correction, not an authentication bypass or a feature opt-out. GitHub sign-in and Agent Host session behavior remain pending operator runtime acceptance after a v0.0.57 rebuild.
 
 ## Tauri REH notification IPC policy (v0.0.56)
 

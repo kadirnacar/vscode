@@ -10,6 +10,8 @@ SCRIPTS = SHELL / "scripts"
 DIALOG_PATCHER = SCRIPTS / "apply-workbench-integration.py"
 MENU_PATCHER = SCRIPTS / "apply-menubar-integration.py"
 CSP_PATCHER = SCRIPTS / "apply-server-csp-integration.py"
+AUTH_PATCHER = SCRIPTS / "apply-server-distro-auth-activation.py"
+DEFAULT_ACCOUNT_SOURCE = ROOT / "src/vs/workbench/services/accounts/browser/defaultAccount.ts"
 MENU_SOURCE = SHELL / "workbench" / "tauriNativeMenu.ts"
 SERVER_WEB_CLIENT = ROOT / "src/vs/server/node/webClientServer.ts"
 
@@ -34,7 +36,7 @@ def run_patcher(script: Path, checkout: Path) -> None:
         print(result.stdout, end="" if result.stdout.endswith("\n") else "\n")
 
 
-for path in (DIALOG_PATCHER, MENU_PATCHER, CSP_PATCHER):
+for path in (DIALOG_PATCHER, MENU_PATCHER, CSP_PATCHER, AUTH_PATCHER):
     ast.parse(path.read_text(encoding="utf-8"))
 check("Workbench patcher Python syntax", True)
 
@@ -73,6 +75,16 @@ check("REH server CSP exposes the current Workbench connect-src patch anchor",
       "createWorkbenchContentSecurityPolicy" in web_client_server
       and "connect-src" in web_client_server
       and "ws: wss: https:" in web_client_server)
+
+default_account_source = DEFAULT_ACCOUNT_SOURCE.read_text(encoding="utf-8")
+auth_source_prerequisites = (
+    "import { isWeb } from '../../../../base/common/platform.js';" in default_account_source
+    and "@IProductService private readonly productService: IProductService" in default_account_source
+    and ("TAURI_SERVER_DISTRO_AUTH_ACTIVATION_V0_0_57" in default_account_source
+         or "getSessions(provider.id, undefined, {}, true)" in default_account_source)
+)
+check("server-distro auth activation source has the expected upstream anchor or overlay marker",
+      auth_source_prerequisites)
 
 menu_ts = MENU_SOURCE.read_text(encoding="utf-8")
 menu_contract = [
@@ -168,6 +180,33 @@ with tempfile.TemporaryDirectory(prefix="tauri-server-csp-fixture-") as temp:
     first_hash = hashlib.sha256(source.read_bytes()).hexdigest()
     run_patcher(CSP_PATCHER, root)
     check("Tauri REH CSP patch is idempotent",
+          hashlib.sha256(source.read_bytes()).hexdigest() == first_hash)
+
+with tempfile.TemporaryDirectory(prefix="tauri-server-distro-auth-fixture-") as temp:
+    root = Path(temp)
+    source = root / "src/vs/workbench/services/accounts/browser/defaultAccount.ts"
+    source.parent.mkdir(parents=True)
+    source.write_text(
+        "import { isWeb } from '../../../../base/common/platform.js';\n"
+        "class DefaultAccountProvider {\n"
+        "    constructor(@IProductService private readonly productService: IProductService) {}\n"
+        "    whenDefaultAccountAuthenticationProviderAvailable() {\n"
+        + "\t" * 4 + "if (this.environmentService.remoteAuthority) {\n"
+        + "\t" * 5 + "void this.authenticationService.getSessions(provider.id, undefined, {}, true);\n"
+        + "\t" * 4 + "}\n"
+        + "    }\n"
+        + "}\n",
+        encoding="utf-8",
+    )
+    run_patcher(AUTH_PATCHER, root)
+    patched = source.read_text(encoding="utf-8")
+    check("server-distro auth fixture uses normal activation only for web server-distro",
+          "TAURI_SERVER_DISTRO_AUTH_ACTIVATION_V0_0_57" in patched
+          and "!(isWeb && this.productService.embedderIdentifier === 'server-distro')" in patched
+          and "getSessions(provider.id, undefined, {}, activateImmediately)" in patched)
+    first_hash = hashlib.sha256(source.read_bytes()).hexdigest()
+    run_patcher(AUTH_PATCHER, root)
+    check("server-distro auth activation patch is idempotent",
           hashlib.sha256(source.read_bytes()).hexdigest() == first_hash)
 
 with tempfile.TemporaryDirectory(prefix="tauri-workbench-menu-fixture-") as temp:

@@ -241,6 +241,7 @@ checks = {
     "server staging preserves upstream Copilot files and metadata": 'extensions", "copilot"' not in copy and "defaultChatAgent" not in copy and "github.copilot-chat" not in copy,
     "Tauri build leaves built-in Chat metadata untouched": "VSCODE_TAURI_DISABLE_CHAT" not in build and "tauriDisableBuiltInChat" not in gulp,
     "Tauri REH build applies the scoped server CSP adapter": "apply-server-csp-integration.py" in build,
+    "Tauri REH build applies server-distro auth activation ordering": "apply-server-distro-auth-activation.py" in build,
     "architecture note lists feature boundaries": not missing_architecture_boundaries,
     "architecture note preserves upstream Chat and Agents feature behavior": 'built-in Chat, Agents' in architecture,
     "Tauri REH workspace provider uses token-preserving navigation": "buildTauriWorkspaceNavigationUrl" in workbench_entry and "__TAURI__" in workbench_entry,
