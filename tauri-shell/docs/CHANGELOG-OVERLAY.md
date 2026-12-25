@@ -1,3 +1,12 @@
+## v0.0.47 — clean-start integration and restore upstream Copilot behavior
+
+- Import the v0.0.46 Tauri shell snapshot and the three Tauri workspace-navigation source files onto a clean upstream `main` baseline.
+- Remove the Tauri-only Copilot Chat opt-out flag and package/staging/runtime checks that required the extension or its upstream product metadata to be absent. Copilot Chat now follows the fork's normal REH packaging and product behavior.
+- Keep `build/gulpfile.reh.ts`, the root `product.json` and the root `README.md` untouched.
+- Update the authoritative roadmap, architecture, validation and package inventory to reflect the clean-start baseline and upstream compatibility decision.
+- Set every Tauri shell `scripts/*.sh` entry to executable Git mode (100755), matching the validator and documented direct-invocation workflow.
+- Preserve the single-WebView workspace URL adapter and its empty/folder/workspace regression tests. Runtime acceptance remains an operator task.
+
 ## v0.0.46 — remove orphan Copilot auth metadata and preserve Tauri workspace navigation
 
 - Remove `GitHub.copilot-chat` from `trustedExtensionAuthAccess` in the Tauri-only REH product transform, alongside the existing default-agent and auto-update removals. Leave root product metadata and non-Tauri build targets unchanged.

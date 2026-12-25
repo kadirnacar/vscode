@@ -25,10 +25,6 @@ ACTUAL_PNPM="$(corepack pnpm --version)"
 SERVER_APP="$(node -p "require('./product.json').serverApplicationName || ''")"
 [[ -n "$SERVER_APP" ]] || fail 'product.json does not define serverApplicationName.'
 
-# This opt-in affects only the Tauri REH web package. Other VS Code build targets
-# and the source extension remain unchanged.
-export VSCODE_TAURI_DISABLE_COPILOT=1
-
 printf '== Build browser extension bundles ==\n'
 printf 'Node: %s\npnpm: %s\n' "$ACTUAL_NODE" "$ACTUAL_PNPM"
 printf 'Running the official compile-web Gulp task. This builds every extensions/**/esbuild.browser.mts target and browser typechecks.\n'

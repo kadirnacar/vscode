@@ -5,8 +5,8 @@
 - [x] User reports native file/folder opening works, and dropping a file opens it in the Workbench.
 - [x] After Cmd+Q, runtime ownership record is `state=stopped`, with PID/PGID zero and empty session/executable.
 - [x] Post-quit process inspection for PIDs `73631, 83715, 83721, 83725, 84620, 84621, 84699` returned no process rows; listener inspection returned no REH/Agent Host listeners. The latest server log records a graceful management disconnect and Extension Host exit code 0. **Cmd+Q process cleanup is accepted for this run.**
-- [ ] GitHub login/Agent-binding flow displays `The extension 'GitHub.copilot-chat' cannot be installed because it was not found.` after login. Chat still answers after dismissal. Source audit found the fork root `product.json#trustedExtensionAuthAccess` still references the intentionally omitted extension for GitHub and GitHub Enterprise. v0.0.46 removes these references from the Tauri REH product JSON and adds package/runtime rejection gates. This is a suspected orphaned metadata reference, not a proven root cause until a rebuilt package is retested.
-- [ ] Close Folder does not clear the Explorer workspace. Source audit found the REH `WorkspaceProvider.createTargetUrl(undefined)` constructs `?ew=true` from origin/path and drops the Tauri `tkn` query parameter. v0.0.46 adds a Tauri-only route builder that retains the token and replaces only workspace query keys, plus regression tests. Rebuild the Web/REH package and verify Close Folder.
+- [ ] Rebuild the REH package with v0.0.47 and verify Copilot Chat's installation, sign-in and Agent-binding behavior against the upstream fork. The Tauri-only extension exclusion and product-metadata rejection gates have been removed; no popup fix is claimed without a fresh package/runtime test. Record the staged package commit and version with the result.
+- [ ] Close Folder does not clear the Explorer workspace. Source audit found the REH `WorkspaceProvider.createTargetUrl(undefined)` constructs `?ew=true` from origin/path and drops the Tauri `tkn` query parameter. v0.0.47 retains the Tauri-only route builder that preserves the token and replaces only workspace query keys, plus regression tests. Rebuild the Web/REH package and verify Close Folder.
 - [ ] Run a real Agent task that exercises Agent Host tools; the successful greeting response confirms Chat text response only.
 - [ ] Verify Dock reopen, close-window-to-hide, Finder multi-item/workspace behavior and repeated launch/quit cycles.
 
@@ -39,7 +39,7 @@
 - [x] Runtime reported persistent Workbench origin `http://127.0.0.1:61939/` and the one-time restoration of built-in Chat/Agents profile access.
 - [ ] The supplied output does not show recovery completion, successful REH readiness/TCP handshake, a visible Workbench, or process-group cleanup. Startup recovery is therefore **partially evidenced, not accepted**.
 - [ ] macOS lifecycle matrix: Finder open, Dock reopen, drag/drop, close-to-hide, Cmd+Q and complete process-group cleanup.
-- [ ] Visually confirm built-in Chat and Agents are present and an Agent workflow works after the rollback. Copilot Chat extension remains excluded from the default Tauri package by design.
+- [ ] Visually confirm built-in Chat and Agents are present and an Agent workflow works. Copilot Chat extension packaging and product metadata follow the upstream fork; no Tauri-specific exclusion is intended.
 
 ## Prior operator report — v0.0.41 (superseded by the v0.0.43 validation above)
 

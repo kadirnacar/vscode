@@ -60,35 +60,6 @@ command -v node >/dev/null 2>&1 || fail 'node is required to verify package iden
 SOURCE_COMMIT="$(read_product_field "$SOURCE_DIR/product.json" commit)" || fail 'Could not read source product.json commit.'
 SOURCE_VERSION="$(read_product_field "$SOURCE_DIR/product.json" version)" || fail 'Could not read source product.json version.'
 
-node - "$SOURCE_DIR" <<'NODE'
-const fs = require("node:fs");
-const path = require("node:path");
-const root = process.argv[2];
-const product = JSON.parse(fs.readFileSync(path.join(root, "product.json"), "utf8"));
-if (fs.existsSync(path.join(root, "extensions", "copilot"))) {
-  process.stderr.write("ERROR: bundled GitHub Copilot Chat is still present. Rebuild with build-web-runtime-macos-arm64.sh.\\n");
-  process.exit(2);
-}
-if (Object.prototype.hasOwnProperty.call(product, "defaultChatAgent")) {
-  process.stderr.write("ERROR: product.json still declares a default Copilot chat agent. Rebuild the Tauri REH package.\\n");
-  process.exit(2);
-}
-const autoUpdateExtensions = product.builtInExtensionsEnabledWithAutoUpdates;
-if (!Array.isArray(autoUpdateExtensions) ||
-    autoUpdateExtensions.some(id => typeof id === "string" && id.toLowerCase() === "github.copilot-chat")) {
-  process.stderr.write("ERROR: product.json still auto-updates the excluded GitHub.copilot-chat extension. Rebuild the Tauri REH package.\\n");
-  process.exit(2);
-}
-const trustedAuthAccess = product.trustedExtensionAuthAccess;
-if (trustedAuthAccess && typeof trustedAuthAccess === "object" && !Array.isArray(trustedAuthAccess) &&
-    Object.values(trustedAuthAccess).some(ids =>
-      Array.isArray(ids) && ids.some(id => typeof id === "string" && id.toLowerCase() === "github.copilot-chat")
-    )) {
-  process.stderr.write("ERROR: product.json still grants auth access to the omitted GitHub.copilot-chat extension. Rebuild the Tauri REH package.\\n");
-  process.exit(2);
-}
-console.log("[PASS] Source package excludes Copilot Chat, auto-update registration and auth trust grants.");
-NODE
 
 mkdir -p "$DEST_DIR"
 # rsync's default quick-check compares size and mtime. A rebuilt product.json

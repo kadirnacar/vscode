@@ -2,7 +2,7 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.46  
+**Roadmap revision:** 0.0.47  
 **Baseline branch:** feat/tauri-shell-clean-start  
 **Baseline commit audited:** bec937b615796a34883bad40427d3127aabb484d  
 **Audit date:** 2026-12-26  
@@ -29,7 +29,7 @@ The first production target is macOS arm64. Other architectures and operating sy
 - Tauri-specific behavior must be selected by an explicit Tauri-only build or product capability. A normal VS Code build must retain its existing behavior.
 - Prefer narrow adapters and composition over broad upstream rewrites.
 - Do not introduce abstraction layers without a real substitution, testing or ownership boundary.
-- Keep built-in VS Code Chat, Agents, Agent Host, Remote Agent Host and MCP behavior aligned with the fork's normal Workbench. Do not add Tauri-specific feature suppression for these modules. Copilot Chat extension exclusion is a separate default-package policy.
+- Keep built-in VS Code Chat, Agents, Agent Host, Remote Agent Host, MCP and the Copilot Chat extension/product behavior aligned with the fork's upstream defaults. Do not add Tauri-specific feature suppression, extension exclusion or product-metadata rewriting.
 - Rust modules own cohesive state and behavior. Keep the entry point thin; use encapsulation, composition and traits only at meaningful boundaries.
 - Preserve user settings, workspaces, installed extensions and application data unless a migration or destructive operation is explicitly requested and backed up.
 - Never infer successful functionality from a successful compile alone.
@@ -127,7 +127,7 @@ The existing upstream smoke test **test/smoke/src/areas/chat/chatDisabled.test.t
 | Open VSX discovery and extension installation | User-confirmed pass | Operator-reported acceptance. |
 | Marketplace ESLint extension | User-confirmed pass | Operator-reported acceptance. |
 | Single Cmd+Q cleanup run | User-confirmed pass for that run | Does not replace repeated-cycle, crash-recovery and full descendant checks. |
-| Copilot Chat omitted from default Tauri REH package | Implemented; package gate exists | Must still be checked against each freshly built package identity. |
+| Copilot Chat extension and product metadata follow upstream | Restored in v0.0.47 | Verify a fresh Tauri REH package contains the upstream extension and metadata unchanged. |
 | Built-in Chat/Agents Workbench UI hidden | **Failed / not accepted** | Operator reports no visible change; workbench entry-point imports are not gated. |
 | Agent Host guaranteed not to start | **Not accepted** | Agent Host contribution registration remains unconditional in the common entry point. |
 | Tauri-specific Chat metadata always used at runtime | Needs runtime evidence | Compare built package product.json and Rust-selected package path. |
@@ -297,7 +297,7 @@ Remaining work:
 - [ ] Test Settings Sync, account/identity flows and marketplace provider behavior where supported.
 - [ ] Test large workspaces, file watcher limits, Unicode paths, symlinks, permissions and remote URI handling.
 - [ ] Test accessibility, keyboard-only workflows, high-DPI rendering and macOS appearance/theme changes.
-- [ ] Keep Copilot Chat excluded from the default Tauri REH package; do not infer that this removes every built-in Chat surface.
+- [ ] Preserve upstream Copilot Chat extension packaging and product metadata in every Tauri REH build; do not add a Tauri-only exclusion or metadata rewrite.
 
 **Exit gate:** every advertised compatibility claim has a repeatable test and a documented supported/unsupported result.
 
@@ -404,13 +404,13 @@ Continue Phase 1. The cancelled Chat/Agents suppression initiative must not be r
 2. **Cmd+Q shutdown ownership — USER-VERIFIED PASS:** the operator reports runtime state `stopped`, PID/PGID zero, no listed owned PIDs and no remaining REH/Agent Host listeners after Cmd+Q. This accepts complete cleanup for the reported run.
 3. **Built-in Chat/Agents rollback — USER-VERIFIED PARTIAL PASS:** Chat and Agents UI are visible; a Chat greeting returned an AI response after the missing-Copilot-extension popup was dismissed. Run a tool-using Agent task before accepting Agent functionality end-to-end.
 4. **Finder/native opening — USER-VERIFIED PARTIAL PASS:** native file/folder opening and file drag/drop work. Close Folder does not work; Dock reopen, close-to-hide and broader Finder association cases remain pending.
-5. **Copilot Chat packaging defect — IMPLEMENTED IN v0.0.46, OPERATOR RETEST PENDING:** root product metadata still grants `trustedExtensionAuthAccess` to `GitHub.copilot-chat` for GitHub/GitHub Enterprise although the extension is omitted from the Tauri REH package. The Tauri-only Gulp transform now removes that orphan trust reference. Packaged-web verification, source staging and Rust package validation reject it. Rebuild REH, stage it, then retest GitHub login/Agent binding; do not claim the popup fixed until this passes. Built-in Chat/Agents remain untouched.
+5. **Upstream Copilot Chat behavior — RESTORED IN v0.0.47, OPERATOR RETEST PENDING:** remove the Tauri-only `VSCODE_TAURI_DISABLE_COPILOT` flag and all package/staging/runtime rejection gates for the extension, default-agent selection, auto-update registration and auth-trust metadata. The VS Code `build/gulpfile.reh.ts` and root `product.json` remain untouched. Rebuild REH and verify extension availability plus GitHub login/Agent binding against upstream behavior.
 6. **Close Folder single-window route — IMPLEMENTED IN v0.0.46, OPERATOR RETEST PENDING:** REH's `WorkspaceProvider` creates `?ew=true` from origin/path for an empty workspace, dropping the Tauri `tkn` parameter. The Tauri-only navigation helper now retains the connection token and unrelated query state while replacing `folder`, `workspace`, `ew` and `payload`. Normal browser navigation remains unchanged. Unit and static regression checks added; rebuild Web/REH and verify Close Folder.
-7. **Next Phase 1 implementation after the v0.0.46 acceptance retest:** extract server startup orchestration from `app.rs` into `app/startup.rs`, with an explicit startup context/result. Keep process ownership in `server::runtime` and package/profile policy in existing modules.
+7. **Next Phase 1 implementation after the v0.0.47 operator validation:** extract server startup orchestration from `app.rs` into `app/startup.rs`, with an explicit startup context/result. Keep process ownership in `server::runtime` and package/profile policy in existing modules.
 
 **Operator evidence (2026-12-26):** Chat/Agents surfaces visible; Chat answered a greeting after popup dismissal; native file/folder opening and file drag/drop reported working; Cmd+Q leaves runtime ownership stopped and no owned processes/listeners in the supplied diagnostics. REH readiness was previously accepted with management connection, Extension Host and Agent Host active.
 
-**Not yet accepted:** disappearance of the Copilot Chat popup after a clean REH rebuild; Close Folder after the Tauri route fix; end-to-end tool-using Agent task; Dock reopen, close-to-hide, full Finder associations and repeated cycles. Keep Phase 1 IN PROGRESS until all exit-gate evidence is collected.
+**Not yet accepted:** upstream Copilot Chat install/sign-in/Agent-binding behavior after a clean REH rebuild; Close Folder after the Tauri route fix; end-to-end tool-using Agent task; Dock reopen, close-to-hide, full Finder associations and repeated cycles. Keep Phase 1 IN PROGRESS until all exit-gate evidence is collected.
 
 ## 8. Key project documentation
 

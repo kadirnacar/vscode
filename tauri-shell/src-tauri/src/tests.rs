@@ -72,51 +72,6 @@ use crate::commands::native_menu::{NativeMenuItem, NativeMenuModel};
     }
 
     #[test]
-    fn release_bundle_validator_rejects_copilot_extension() {
-        let root = create_test_server_bundle();
-        std::fs::create_dir_all(root.join("extensions").join("copilot")).unwrap();
-        let error = validate_server_bundle_directory(&root, "test-commit", "1.152.0").unwrap_err();
-        assert!(error.to_string().contains("GitHub Copilot Chat"));
-        let _ = std::fs::remove_dir_all(root);
-    }
-
-    #[test]
-    fn release_bundle_validator_rejects_default_chat_agent() {
-        let root = create_test_server_bundle();
-        std::fs::write(
-            root.join("product.json"),
-            r#"{"commit":"test-commit","version":"1.152.0","defaultChatAgent":{"extensionId":"GitHub.copilot"}}"#,
-        ).unwrap();
-        let error = validate_server_bundle_directory(&root, "test-commit", "1.152.0").unwrap_err();
-        assert!(error.to_string().contains("defaultChatAgent"));
-        let _ = std::fs::remove_dir_all(root);
-    }
-
-    #[test]
-    fn release_bundle_validator_rejects_copilot_auto_update_registration() {
-        let root = create_test_server_bundle();
-        std::fs::write(
-            root.join("product.json"),
-            r#"{"commit":"test-commit","version":"1.152.0","builtInExtensionsEnabledWithAutoUpdates":["GitHub.copilot-chat"]}"#,
-        ).unwrap();
-        let error = validate_server_bundle_directory(&root, "test-commit", "1.152.0").unwrap_err();
-        assert!(error.to_string().contains("auto-updates"));
-        let _ = std::fs::remove_dir_all(root);
-    }
-
-    #[test]
-    fn release_bundle_validator_rejects_copilot_auth_trust_registration() {
-        let root = create_test_server_bundle();
-        std::fs::write(
-            root.join("product.json"),
-            r#"{"commit":"test-commit","version":"1.152.0","trustedExtensionAuthAccess":{"github":["GitHub.copilot-chat"],"github-enterprise":["GitHub.copilot-chat"]}}"#,
-        ).unwrap();
-        let error = validate_server_bundle_directory(&root, "test-commit", "1.152.0").unwrap_err();
-        assert!(error.to_string().contains("auth access"));
-        let _ = std::fs::remove_dir_all(root);
-    }
-
-    #[test]
     fn parses_extension_host_agent_port() {
         assert_eq!(
             parse_listening_port("Extension host agent listening on 43127"),

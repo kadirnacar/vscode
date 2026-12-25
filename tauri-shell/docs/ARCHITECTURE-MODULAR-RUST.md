@@ -47,7 +47,7 @@ The Tauri shell does not alter the fork's Workbench entry points or product conf
 
 Older Tauri profile code repeatedly wrote `chat.disableAIFeatures: true`. The current shell replaces that behavior with a one-time migration: it writes `false` once in the Tauri-owned profile and creates a marker, after which it no longer manages that setting. This restores profiles previously affected by the opt-out without overriding later user preferences.
 
-The default Copilot Chat extension exclusion remains a separate package decision. It does not gate the built-in Workbench Chat or Agents modules.
+Copilot Chat extension packaging and product metadata follow the upstream fork unchanged. No Tauri-only exclusion is applied, and the built-in Workbench Chat, Agents, Agent Host, Remote Agent Host and MCP remain under the normal Workbench behavior.
 
 ## Rust build feedback correction (v0.0.38)
 

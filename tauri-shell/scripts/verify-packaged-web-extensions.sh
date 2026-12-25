@@ -15,7 +15,6 @@ fi
 
 [[ -d "$SERVER_DIR/extensions" ]] || { printf '[FAIL] No extensions directory: %s\n' "$SERVER_DIR" >&2; exit 2; }
 python3 - "$SERVER_DIR" <<'PY'
-import json
 import pathlib
 import sys
 
@@ -23,52 +22,6 @@ server = pathlib.Path(sys.argv[1])
 extensions = server / "extensions"
 checked = 0
 failed = []
-
-product_path = server / "product.json"
-try:
-    product = json.loads(product_path.read_text(encoding="utf-8"))
-except Exception as exc:
-    print(f"[FAIL] Cannot read packaged product metadata {product_path}: {exc}")
-    failed.append(str(product_path))
-    product = {}
-
-copilot_dir = extensions / "copilot"
-if copilot_dir.exists():
-    print("[FAIL] GitHub Copilot Chat is bundled in the default Tauri server package.")
-    failed.append(str(copilot_dir))
-else:
-    print("[PASS] GitHub Copilot Chat is not installed in the default Tauri server package.")
-
-if "defaultChatAgent" in product:
-    print("[FAIL] Packaged product.json still selects a default Copilot chat agent.")
-    failed.append("product.json#defaultChatAgent")
-else:
-    print("[PASS] Packaged product.json has no default Copilot chat agent.")
-
-auto_update_ids = product.get("builtInExtensionsEnabledWithAutoUpdates", [])
-if not isinstance(auto_update_ids, list):
-    print("[FAIL] Packaged product.json has an invalid builtInExtensionsEnabledWithAutoUpdates value.")
-    failed.append("product.json#builtInExtensionsEnabledWithAutoUpdates")
-elif any(isinstance(value, str) and value.lower() == "github.copilot-chat" for value in auto_update_ids):
-    print("[FAIL] Packaged product.json still auto-updates the excluded GitHub.copilot-chat extension.")
-    failed.append("product.json#builtInExtensionsEnabledWithAutoUpdates")
-else:
-    print("[PASS] Packaged product.json does not auto-update the excluded Copilot Chat extension.")
-
-trusted_auth_access = product.get("trustedExtensionAuthAccess", {})
-if not isinstance(trusted_auth_access, dict):
-    print("[FAIL] Packaged product.json has an invalid trustedExtensionAuthAccess value.")
-    failed.append("product.json#trustedExtensionAuthAccess")
-elif any(
-    isinstance(extension_id, str) and extension_id.lower() == "github.copilot-chat"
-    for extension_ids in trusted_auth_access.values()
-    if isinstance(extension_ids, list)
-    for extension_id in extension_ids
-):
-    print("[FAIL] Packaged product.json still grants auth access to the omitted GitHub.copilot-chat extension.")
-    failed.append("product.json#trustedExtensionAuthAccess")
-else:
-    print("[PASS] Packaged product.json has no auth trust grant for the omitted Copilot Chat extension.")
 
 for ext_dir in sorted(p for p in extensions.iterdir() if p.is_dir()):
     manifest_path = ext_dir / "package.json"

@@ -109,32 +109,7 @@ fn main() {
     if !server_dir.join("extensions").is_dir() {
         fail(format!("extensions directory is missing from {}", server_dir.display()));
     }
-    if server_dir.join("extensions").join("copilot").exists() {
-        fail("GitHub Copilot Chat must not be bundled in the default Tauri runtime");
-    }
-    if product.get("defaultChatAgent").is_some() {
-        fail("packaged product.json must not declare a defaultChatAgent for the Tauri runtime");
-    }
-    let has_copilot_chat_auto_update = product
-        .get("builtInExtensionsEnabledWithAutoUpdates")
-        .and_then(Value::as_array)
-        .is_some_and(|extensions| extensions.iter().any(|extension| {
-            extension.as_str().is_some_and(|id| id.eq_ignore_ascii_case("github.copilot-chat"))
-        }));
-    if has_copilot_chat_auto_update {
-        fail("packaged product.json must not auto-update the omitted GitHub.copilot-chat extension");
-    }
-    let has_copilot_chat_auth_grant = product
-        .get("trustedExtensionAuthAccess")
-        .and_then(Value::as_object)
-        .is_some_and(|providers| providers.values().any(|extensions| {
-            extensions.as_array().is_some_and(|ids| ids.iter().any(|extension| {
-                extension.as_str().is_some_and(|id| id.eq_ignore_ascii_case("github.copilot-chat"))
-            }))
-        }));
-    if has_copilot_chat_auth_grant {
-        fail("packaged product.json must not grant auth access to the omitted GitHub.copilot-chat extension");
-    }
+
 
     if release {
         if target_os != "macos" || target_arch != "aarch64" {

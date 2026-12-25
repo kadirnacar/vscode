@@ -98,11 +98,6 @@ for path in required_dirs:
         raise SystemExit(f"[FAIL] Required server directory is missing: {path}")
     print(f"[PASS] Packaged server directory: {path.relative_to(server)}")
 
-if (server / "extensions" / "copilot").exists():
-    raise SystemExit("[FAIL] GitHub Copilot Chat is present in the packaged Tauri app.")
-if "defaultChatAgent" in packaged:
-    raise SystemExit("[FAIL] Packaged product.json still declares defaultChatAgent.")
-print("[PASS] Default Copilot Chat extension is absent from the packaged app.")
 PY
 
 "$SCRIPT_DIR/verify-packaged-web-extensions.sh" "$APP_SERVER_DIR"

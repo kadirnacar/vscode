@@ -1,6 +1,6 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.46**
+**Overlay version: v0.0.47**
 
 ## Restored upstream Workbench feature behavior (v0.0.39)
 
@@ -8,7 +8,7 @@ The Tauri port keeps the fork's built-in VS Code Chat, Agents, Agent Host, Remot
 
 Profiles created by an earlier Tauri build may contain `chat.disableAIFeatures: true`, which was previously re-applied on every launch. On the first launch after this update, the Rust shell changes that one setting to `false` and records a migration marker. It does not keep enforcing the value, so the user controls the setting from then on.
 
-The separate default-package policy for excluding the GitHub Copilot Chat extension remains unchanged. It does not suppress the built-in Workbench Chat/Agents modules. The Tauri-only REH package transformation also removes `GitHub.copilot-chat` from `builtInExtensionsEnabledWithAutoUpdates`, preventing a gallery update/install attempt for an extension that is intentionally not shipped. The fork-root `product.json` remains unchanged.
+The Tauri shell does not impose a separate Copilot Chat packaging or product-metadata policy. The Copilot Chat extension directory and upstream `product.json` registrations (including `defaultChatAgent`, `builtInExtensionsEnabledWithAutoUpdates` and `trustedExtensionAuthAccess`) flow through the normal REH packaging process unchanged. The overlay does not modify the fork-root `product.json` or `build/gulpfile.reh.ts`.
 
 ## Fresh-checkout Rust test prerequisite (v0.0.33)
 
@@ -28,7 +28,7 @@ Every shell script under `tauri-shell/scripts/` is committed with executable mod
 
 ## Production release bundle integrity (v0.0.27)
 
-Production builds require a staged, identity-verified VS Code Web/REH server package under src-tauri/resources/vscode-server-web. The Tauri build script validates its product metadata, launcher, Node runtime, server entrypoint, browser extension directory, and the absence of the default Copilot Chat extension/agent registration. It embeds the staged server commit and version into the Rust binary.
+Production builds require a staged, identity-verified VS Code Web/REH server package under src-tauri/resources/vscode-server-web. The Tauri build script validates product identity, launcher, Node runtime, server entrypoint, browser extension directory and target architecture. It does not require Copilot Chat to be absent or remove upstream Copilot product metadata. It embeds the staged server commit and version into the Rust binary.
 
 Release runtime resolution is strict: it ignores development checkout candidates, rejects VSCODE_TAURI_SERVER_DIR, and loads only Contents/Resources/resources/vscode-server-web inside the packaged application. The runtime checks the package identity, required files, executable permissions, and resource path containment before launching the server.
 
@@ -46,11 +46,9 @@ The repository no longer ignores the generated Tauri bundle icons. The `validate
 
 The release verifier requires executable permissions only for `bin/code-server-oss` and the packaged `node` runtime. The `out/server-main.js` entrypoint is a JavaScript file loaded by Node, so it is checked for regular-file presence rather than an executable bit. The historical v0.0.20 menu validator checks the Rust test module's imported symbol names without depending on formatting.
 
-## Default GitHub Copilot policy (v0.0.26)
+## Historical Tauri-only Copilot opt-out (v0.0.26–v0.0.46; superseded in v0.0.47)
 
-The macOS Tauri build sets `VSCODE_TAURI_DISABLE_COPILOT=1`. The REH Web packaging task then excludes the local `extensions/copilot` (GitHub Copilot Chat) extension and removes `defaultChatAgent` from the packaged `product.json`. The packaged-web verifier and server staging script fail closed if either the extension directory or default-agent metadata remains.
-
-This policy applies only to the Tauri REH build launched by `build-web-runtime-macos-arm64.sh`. It does not delete the extension from the source checkout or alter other VS Code build targets. Existing per-user extension installations, settings, and profile data are not deleted or rewritten.
+Earlier overlays briefly opted the Tauri REH build out of the upstream Copilot Chat extension and removed related product metadata. That policy is no longer active. Version 0.0.47 removes the Tauri-only environment flag and all package, staging and runtime gates that rejected the extension or its product metadata. Copilot Chat packaging and product behavior now follow the upstream fork unchanged.
 
 ## Server bundle identity and debug selection (v0.0.25)
 

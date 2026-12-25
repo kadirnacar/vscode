@@ -94,6 +94,10 @@ cargo = Path(sys.argv[1]).read_text(encoding="utf-8")
 rust_root = Path(sys.argv[2])
 rust = "\n".join(path.read_text(encoding="utf-8") for path in sorted(rust_root.rglob("*.rs")))
 checks = {
+    "Tauri REH build preserves upstream Copilot packaging": "VSCODE_TAURI_DISABLE_COPILOT" not in build,
+    "upstream Gulp has no Tauri-specific Copilot transform": "tauriDisableCopilot" not in gulp and "github.copilot-chat" not in gulp,
+    "browser verifier validates assets without Copilot exclusion policy": 'extensions / "copilot"' not in verify and '"defaultChatAgent"' not in verify and "github.copilot-chat" not in verify,
+    "server staging preserves upstream Copilot files and metadata": 'extensions", "copilot"' not in copy and "defaultChatAgent" not in copy and "github.copilot-chat" not in copy,
     "tauri-plugin-dialog dependency": 'tauri-plugin-dialog = "2"' in cargo,
     "dialog plugin registration": '.plugin(tauri_plugin_dialog::init())' in rust,
     "external URL and native-menubar invoke handlers": 'generate_handler![open_external_url, sync_native_menubar]' in rust,
@@ -261,15 +265,7 @@ workspace_navigation = Path(sys.argv[9]).read_text(encoding="utf-8")
 workspace_navigation_tests = Path(sys.argv[10]).read_text(encoding="utf-8")
 
 checks = {
-    "Tauri build opts into Copilot exclusion": "export VSCODE_TAURI_DISABLE_COPILOT=1" in build,
     "Tauri build leaves built-in Chat metadata untouched": "VSCODE_TAURI_DISABLE_CHAT" not in build and "tauriDisableBuiltInChat" not in gulp,
-    "REH packaging excludes only the Copilot workspace extension": "tauriDisableCopilot && extensionName === 'copilot'" in gulp,
-    "Tauri package removes default chat agent metadata": "delete json.defaultChatAgent" in gulp,
-    "Tauri package removes Copilot Chat auth trust grants": "trustedExtensionAuthAccess" in gulp and "github.copilot-chat" in gulp,
-    "packaged extension verifier rejects Copilot folder": 'extensions / "copilot"' in verify,
-    "packaged extension verifier rejects defaultChatAgent": '"defaultChatAgent" in product' in verify,
-    "packaged extension verifier rejects Copilot Chat auth trust": '"trustedExtensionAuthAccess"' in verify and 'github.copilot-chat' in verify,
-    "server staging validates Copilot policy before copying": 'Source package excludes Copilot Chat' in copy and 'trustedExtensionAuthAccess' in copy,
     "architecture note lists feature boundaries": all(name in architecture for name in ('server/runtime.rs','commands.rs','workspace.rs')),
     "architecture note preserves upstream Chat and Agents feature behavior": 'built-in Chat, Agents' in architecture,
     "Tauri REH workspace provider uses token-preserving navigation": "buildTauriWorkspaceNavigationUrl" in workbench_entry and "__TAURI__" in workbench_entry,
@@ -284,7 +280,7 @@ if failed:
     raise SystemExit(1)
 PY
 
-python3 - "$TAURI_ROOT/Cargo.toml" "$TAURI_ROOT/build.rs" "$TAURI_ROOT/src/main.rs" "$TAURI_ROOT/tauri.conf.json" "$SCRIPT_DIR/verify-release-bundle.sh" <<'PY'
+python3 - "$TAURI_ROOT/Cargo.toml" "$TAURI_ROOT/build.rs" "$TAURI_ROOT/src/main.rs" "$TAURI_ROOT/tauri.conf.json" "$SCRIPT_DIR/verify-release-bundle.sh" "$TAURI_ROOT/src/server/bundle.rs" <<'PY'
 import json
 from pathlib import Path
 import sys
@@ -294,6 +290,7 @@ build = Path(sys.argv[2]).read_text(encoding="utf-8")
 rust = Path(sys.argv[3]).read_text(encoding="utf-8")
 config = json.loads(Path(sys.argv[4]).read_text(encoding="utf-8"))
 release_verifier = Path(sys.argv[5]).read_text(encoding="utf-8")
+bundle_validator = Path(sys.argv[6]).read_text(encoding="utf-8")
 
 build_dependencies = cargo.split("[build-dependencies]", 1)[1].split("[dependencies]", 1)[0]
 checks = {
@@ -303,13 +300,12 @@ checks = {
     "release build is restricted to macOS Apple Silicon": 'target_os != "macos" || target_arch != "aarch64"' in build,
     "release build verifies Node arm64 architecture": 'require_architecture(&node, "arm64")' in build,
     "build rejects missing server entrypoint": 'server-main.js is missing' in build,
-    "build rejects bundled Copilot Chat": 'GitHub Copilot Chat must not be bundled' in build,
+    "build and runtime package validators preserve upstream Copilot behavior": all(token not in build and token not in bundle_validator for token in ("defaultChatAgent", "github.copilot-chat", "builtInExtensionsEnabledWithAutoUpdates", "trustedExtensionAuthAccess")),
     "runtime compares package commit and version": 'EXPECTED_SERVER_COMMIT' in rust and 'EXPECTED_SERVER_VERSION' in rust and 'server commit mismatch' in rust and 'server version mismatch' in rust,
     "runtime verifies launcher and Node executables": 'require_server_executable(&directory.join("bin").join(SERVER_EXECUTABLE))' in rust and 'require_server_executable(&directory.join("node"))' in rust,
     "release runtime rejects external server override": 'VSCODE_TAURI_SERVER_DIR is disabled in production' in rust,
     "release runtime selects app resource directory": 'handle.path().resource_dir()' in rust and '.join("resources")' in rust and '.join(SERVER_DIRECTORY_NAME)' in rust,
     "release runtime prevents resource path escape": 'canonical_packaged.starts_with(&canonical_resource_dir)' in rust,
-    "runtime rejects default Copilot metadata": 'product.get("defaultChatAgent").is_some()' in rust,
     "release resource path is included by Tauri bundle": 'resources/vscode-server-web/' in config["bundle"]["resources"],
     "release bundle verifier checks app and Node architectures": 'check_arm64 "$APP_BINARY"' in release_verifier and 'check_arm64 "$APP_SERVER_DIR/node"' in release_verifier,
     "release verifier applies executable-bit checks only to launcher and Node": 'required_executables = [' in release_verifier and 'server / "bin" / "code-server-oss"' in release_verifier and 'server / "node"' in release_verifier,

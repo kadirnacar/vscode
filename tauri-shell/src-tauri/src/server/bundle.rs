@@ -128,44 +128,7 @@ pub(crate) fn validate_server_bundle_directory(
         }
     }
 
-    if directory.join("extensions").join("copilot").exists() {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidData,
-            "GitHub Copilot Chat is present in the default Tauri server package",
-        ));
-    }
-    if product.get("defaultChatAgent").is_some() {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidData,
-            "server product.json unexpectedly declares defaultChatAgent",
-        ));
-    }
-    let has_copilot_chat_auto_update = product
-        .get("builtInExtensionsEnabledWithAutoUpdates")
-        .and_then(serde_json::Value::as_array)
-        .is_some_and(|extensions| extensions.iter().any(|extension| {
-            extension.as_str().is_some_and(|id| id.eq_ignore_ascii_case("github.copilot-chat"))
-        }));
-    if has_copilot_chat_auto_update {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidData,
-            "server product.json still auto-updates the omitted GitHub.copilot-chat extension",
-        ));
-    }
-    let has_copilot_chat_auth_grant = product
-        .get("trustedExtensionAuthAccess")
-        .and_then(serde_json::Value::as_object)
-        .is_some_and(|providers| providers.values().any(|extensions| {
-            extensions.as_array().is_some_and(|ids| ids.iter().any(|extension| {
-                extension.as_str().is_some_and(|id| id.eq_ignore_ascii_case("github.copilot-chat"))
-            }))
-        }));
-    if has_copilot_chat_auth_grant {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidData,
-            "server product.json still grants auth access to the omitted GitHub.copilot-chat extension",
-        ));
-    }
+
 
     Ok(identity)
 }

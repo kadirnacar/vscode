@@ -14,7 +14,7 @@ src-tauri/build.rs reads the staged resources/vscode-server-web/product.json and
 - out/server-main.js is a regular file loaded by Node; it does not need an executable bit.
 - node_modules/ and extensions/ exist.
 - The package has valid commit and version metadata.
-- The Copilot Chat extension and defaultChatAgent registration are absent.
+- Copilot Chat extension files and all Copilot-related `product.json` registrations are preserved from the upstream REH package.
 - The release target is macos/aarch64, and the Node runtime contains arm64.
 
 ## Runtime gate
