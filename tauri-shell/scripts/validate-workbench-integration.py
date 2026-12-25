@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Validate Tauri Workbench patch assets, current upstream anchors and native-menu IPC."""
+from __future__ import annotations
+import ast, hashlib, json, re, subprocess, sys, tempfile
+from pathlib import Path
+
+ROOT = Path(sys.argv[1]).resolve()
+SHELL = ROOT / "tauri-shell"
+SCRIPTS = SHELL / "scripts"
+DIALOG_PATCHER = SCRIPTS / "apply-workbench-integration.py"
+MENU_PATCHER = SCRIPTS / "apply-menubar-integration.py"
+MENU_SOURCE = SHELL / "workbench" / "tauriNativeMenu.ts"
+
+def check(label: str, ok: bool) -> None:
+    print(f"[{'PASS' if ok else 'FAIL'}] {label}")
+    if not ok:
+        raise SystemExit(1)
+
+for path in (DIALOG_PATCHER, MENU_PATCHER):
+    ast.parse(path.read_text(encoding="utf-8"))
+check("Workbench patcher Python syntax", True)
+
+# Accept either pristine upstream sources or sources already patched by this
+# idempotent Tauri build adapter.
+file_dialog = (ROOT / "src/vs/workbench/services/dialogs/browser/fileDialogService.ts").read_text(encoding="utf-8")
+abstract_dialog = (ROOT / "src/vs/workbench/services/dialogs/browser/abstractFileDialogService.ts").read_text(encoding="utf-8")
+window_ts = (ROOT / "src/vs/workbench/browser/window.ts").read_text(encoding="utf-8")
+web_entry = (ROOT / "src/vs/workbench/workbench.web.main.ts").read_text(encoding="utf-8")
+
+dialog_import_ok = (
+    file_dialog.count("import { basename } from '../../../../base/common/resources.js';") == 1
+    or ("TAURI_NATIVE_DIALOG_BRIDGE_V0_0_13" in file_dialog
+        and "import * as resources from '../../../../base/common/resources.js';" in file_dialog)
+)
+check("native dialog patcher resource import anchor matches current or patched source", dialog_import_ok)
+check("native dialog path-service visibility is compatible",
+      "@IPathService private readonly pathService: IPathService" in abstract_dialog
+      or "@IPathService protected readonly pathService: IPathService" in abstract_dialog)
+dialog_methods = (
+    "pickFileFolderAndOpen", "pickFileAndOpen", "pickFolderAndOpen",
+    "pickWorkspaceAndOpen", "pickFileToSave", "showSaveDialog", "showOpenDialog"
+)
+check("native dialog patcher method anchors match current fork",
+      all(file_dialog.count(f"async {name}(") == 1 for name in dialog_methods))
+external_anchor = re.compile(r"openExternal: async \(href: string\) => \{\r?\n[ \t]*let isAllowedOpener = false;")
+check("external URL bridge is either patchable or already applied",
+      len(external_anchor.findall(window_ts)) == 1
+      or ("TAURI_EXTERNAL_URL_BRIDGE_V0_0_13" in window_ts and "open_external_url" in window_ts))
+check("native MenuRegistry import anchor remains available",
+      web_entry.count("import './services/url/browser/urlService.js';") == 1
+      and web_entry.count("import './browser/tauriNativeMenu.js';") <= 1)
+
+menu_ts = MENU_SOURCE.read_text(encoding="utf-8")
+menu_contract = [
+    "TAURI_NATIVE_MENUBAR_V0_0_19", "MenuRegistry.appendMenuItem",
+    "MenuRegistry.onDidChangeMenu", "IMenuService", "emitEventsForSubmenuChanges: true",
+    "menu.getActions()", "action.run()", "getElectronMenuAccelerator()",
+    "onDidUpdateKeybindings", "private syncInFlight = false", "private syncPending = false",
+    "if (this.syncInFlight)", "const activeTokens = new Set(callbacks.keys())",
+    "++this.actionTokenCounter", "MenuId.MenubarFileMenu", "MenuId.MenubarEditMenu",
+    "MenuId.MenubarSelectionMenu", "MenuId.MenubarViewMenu", "MenuId.MenubarGoMenu",
+    "MenuId.MenubarDebugMenu", "MenuId.MenubarTerminalMenu", "MenuId.MenubarHelpMenu",
+    "MenuId.MenubarPreferencesMenu", "GITHUB_LATEST_RELEASE", "GITHUB_ALL_RELEASES",
+]
+missing = [token for token in menu_contract if token not in menu_ts]
+check("MenuRegistry bridge covers resolved menus, context updates and action dispatch",
+      not missing and "getElectronAccelerator()" not in menu_ts)
+check("MenuRegistry bridge excludes multi-stroke native accelerators",
+      "!resolvedKeybinding.hasMultipleChords()" in menu_ts)
+check("native menu action serialization tolerates unsupported accelerators",
+      "Could not resolve native accelerator" in menu_ts and "catch (error)" in menu_ts
+      and "...(accelerator ? { accelerator } : {})" in menu_ts)
+
+with tempfile.TemporaryDirectory(prefix="tauri-workbench-dialog-fixture-") as temp:
+    root = Path(temp)
+    dialogs = root / "src/vs/workbench/services/dialogs/browser"
+    window = root / "src/vs/workbench/browser/window.ts"
+    dialogs.mkdir(parents=True)
+    window.parent.mkdir(parents=True)
+    (dialogs / "fileDialogService.ts").write_text("""import { FileFilter } from '../../../../platform/dialogs/common/dialogs.js';
+import { basename } from '../../../../base/common/resources.js';
+export class FileDialogService {
+async pickFileFolderAndOpen(options: any) { const schema = 'file'; if (this.shouldUseSimplified(schema)) {} }
+protected override addFileSchemaIfNeeded(schema: string, isFolder: boolean) { return []; }
+async pickFileAndOpen(options: any) { const schema = 'file'; if (this.shouldUseSimplified(schema)) {} }
+async pickFolderAndOpen(options: any) { const schema = 'file'; if (this.shouldUseSimplified(schema)) {} }
+async pickWorkspaceAndOpen(options: any) { const schema = 'file'; if (this.shouldUseSimplified(schema)) {} }
+async pickFileToSave(defaultUri: any) { const schema = 'file'; if (this.shouldUseSimplified(schema)) {} }
+private getFilePickerTypes(filters?: FileFilter[]) { return basename('x'); }
+async showSaveDialog(options: any) { const schema = 'file'; if (this.shouldUseSimplified(schema)) {} }
+async showOpenDialog(options: any) { const schema = 'file'; if (this.shouldUseSimplified(schema)) {} }
+protected getFilePickerWindow() { return window; }
+private shouldUseSimplified(schema: string) { return true; }
+}
+""", encoding="utf-8")
+    (dialogs / "abstractFileDialogService.ts").write_text(
+        "export class AbstractFileDialogService { constructor(@IPathService private readonly pathService: IPathService) {} }\n",
+        encoding="utf-8")
+    window.write_text("""class URLService {
+setup() { this.openerService.setDefaultExternalOpener({
+openExternal: async (href: string) => {
+    let isAllowedOpener = false;
+    return false;
+}
+}); }
+private setupOpenHandlers(): void {
+}
+}
+""", encoding="utf-8")
+    subprocess.run([sys.executable, str(DIALOG_PATCHER), str(root)], check=True, capture_output=True, text=True)
+    generated = [dialogs / "fileDialogService.ts", dialogs / "abstractFileDialogService.ts", window]
+    first_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in generated]
+    patched = [path.read_text(encoding="utf-8") for path in generated]
+    check("native file/folder/save dialog fixture receives Tauri bridge",
+          "TAURI_NATIVE_DIALOG_BRIDGE_V0_0_13" in patched[0]
+          and "pickNativeResources" in patched[0]
+          and "protected readonly pathService" in patched[1])
+    check("external URL fixture receives validated native command bridge",
+          "TAURI_EXTERNAL_URL_BRIDGE_V0_0_13" in patched[2]
+          and "open_external_url" in patched[2])
+    check("notification Web API remains owned by Tauri plugin",
+          "TAURI_NATIVE_NOTIFICATION_BRIDGE_V0_0_15" not in patched[2]
+          and "TauriWorkbenchNotification" not in patched[2])
+    subprocess.run([sys.executable, str(DIALOG_PATCHER), str(root)], check=True, capture_output=True, text=True)
+    second_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in generated]
+    check("native dialog and external URL patch is idempotent", first_hashes == second_hashes)
+
+with tempfile.TemporaryDirectory(prefix="tauri-workbench-menu-fixture-") as temp:
+    root = Path(temp)
+    entry = root / "src/vs/workbench/workbench.web.main.ts"
+    entry.parent.mkdir(parents=True)
+    entry.write_text("import './services/url/browser/urlService.js';\n", encoding="utf-8")
+    subprocess.run([sys.executable, str(MENU_PATCHER), str(root)], check=True, capture_output=True, text=True)
+    target = root / "src/vs/workbench/browser/tauriNativeMenu.ts"
+    check("MenuRegistry source is copied into the Workbench",
+          target.is_file() and target.read_text(encoding="utf-8") == menu_ts)
+    first_hash = hashlib.sha256(entry.read_bytes()).hexdigest()
+    subprocess.run([sys.executable, str(MENU_PATCHER), str(root)], check=True, capture_output=True, text=True)
+    check("MenuRegistry import patch is idempotent",
+          hashlib.sha256(entry.read_bytes()).hexdigest() == first_hash
+          and entry.read_text(encoding="utf-8").count("import './browser/tauriNativeMenu.js';") == 1)
+
+rust_root = SHELL / "src-tauri/src"
+rust_files = sorted(rust_root.rglob("*.rs"))
+rust = "\n".join(path.read_text(encoding="utf-8") for path in rust_files)
+menu_rust = (rust_root / "commands/native_menu.rs").read_text(encoding="utf-8")
+tests = (rust_root / "tests.rs").read_text(encoding="utf-8")
+capability = json.loads((SHELL / "src-tauri/capabilities/default.json").read_text(encoding="utf-8"))
+permission = (SHELL / "src-tauri/permissions/native-menubar.toml").read_text(encoding="utf-8")
+tauri_config = json.loads((SHELL / "src-tauri/tauri.conf.json").read_text(encoding="utf-8"))
+cargo = (SHELL / "src-tauri/Cargo.toml").read_text(encoding="utf-8")
+permissions = capability["permissions"]
+main_window = next((window for window in tauri_config["app"]["windows"] if window.get("label") == "main"), {})
+
+check("native menu IPC uses tagged DTO and rejects unknown variants",
+      "enum NativeMenuItem" in menu_rust and '#[serde(tag = "kind"' in menu_rust
+      and "native_menu_model_rejects_unknown_item_kinds" in tests)
+check("native menu action token accepts camelCase and snake_case",
+      '#[serde(rename = "actionToken", alias = "action_token")]' in menu_rust)
+check("Rust tests cover top-level, nested and Preferences action tokens",
+      all(token in tests for token in ('assert_eq!(action_token, "action-1")',
+                                       'assert_eq!(action_token, "action-2")',
+                                       'assert_eq!(action_token, "action-3")')))
+check("native menu dispatch resolves generated IDs to Workbench action tokens",
+      'commands.get(native_id).cloned()' in rust
+      and 'emit("tauri-native-menu-command", action_token)' in rust)
+check("native menu supports actions, check items and nested submenus",
+      all(token in menu_rust for token in ("CheckMenuItemBuilder", "MenuItemBuilder",
+                                            "NativeMenuItem::Submenu", "NativeMenuItem::Action")))
+check("native menu command map is committed only after native menu replacement",
+      "app.set_menu(menu)" in menu_rust and "*stored = command_map" in menu_rust
+      and menu_rust.index("app.set_menu(menu)") < menu_rust.index("*stored = command_map"))
+check("native menu permission is scoped to the local Workbench capability",
+      "allow-sync-native-menubar" in permissions
+      and 'commands.allow = ["sync_native_menubar"]' in permission
+      and capability["windows"] == ["main"]
+      and capability["remote"]["urls"] == ["http://127.0.0.1:*"])
+check("native menu event listener permissions are explicit and least-privilege",
+      "core:event:allow-listen" in permissions
+      and "core:event:allow-unlisten" in permissions
+      and "core:event:allow-emit" not in permissions
+      and "core:event:default" not in permissions
+      and "core:default" not in permissions)
+check("Web Inspector is debug-only and does not enable the release devtools feature",
+      main_window.get("devtools") is True
+      and "Toggle Developer Tools" in menu_rust
+      and "window.is_devtools_open()" in rust
+      and "window.close_devtools();" in rust
+      and "window.open_devtools();" in rust
+      and '#[cfg(debug_assertions)]' in menu_rust
+      and 'features = ["devtools"]' not in cargo)
+
+print("[PASS] Tauri Workbench integration validation complete")

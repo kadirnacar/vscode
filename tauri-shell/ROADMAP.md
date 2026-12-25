@@ -2,7 +2,7 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.49  
+**Roadmap revision:** 0.0.50  
 **Baseline branch:** feat/tauri-shell-clean-start  
 **Baseline commit audited:** bec937b615796a34883bad40427d3127aabb484d  
 **Audit date:** 2026-12-26  
@@ -84,11 +84,27 @@ cd ..
 cargo tauri dev
 ~~~
 
+The Tauri Web/REH build script first runs the idempotent Workbench patchers in `tauri-shell/scripts/`. They add the native file dialog and external URL bridges and register `tauri-shell/workbench/tauriNativeMenu.ts` before `compile-web`. The first run changes tracked VS Code Workbench source files; inspect `git diff` before committing. These adapters require the Tauri WebView API and leave standard non-Tauri runtime behavior on its existing path.
+
 The Web/REH build and the Tauri Rust build are separate deliverables. If Workbench TypeScript sources or the product metadata change, rebuild the Web/REH runtime and restage it. If Rust sources or Tauri configuration change, rebuild the Tauri application. A Tauri rebuild alone does not compile changed Workbench TypeScript.
 
 During development, verify which server directory the Rust resolver actually selected. Do not assume that the staged resource copy is active when a sibling development package is present.
 
 ---
+
+## 2.1 Clean-start Workbench integration pipeline (v0.0.50)
+
+The clean-start archive retained the Rust native command layer and its documentation but omitted the Workbench-side patch assets that connect VS Code's web Workbench to those commands. The overlay now owns those integration assets under `tauri-shell/` and the Tauri REH build applies them idempotently before `compile-web`.
+
+- [x] Restore the native file/folder/workspace/save dialog and validated external-URL patcher under `tauri-shell/scripts/`.
+- [x] Restore the MenuRegistry-driven native macOS menubar source under `tauri-shell/workbench/` and its Workbench entry-point patcher.
+- [x] Make `build-web-runtime-macos-arm64.sh` apply both patches before compiling the web runtime.
+- [x] Replace obsolete root-`patches/` validator dependencies with current-source anchor checks, isolated idempotence fixtures and native-menu IPC/ACL checks.
+- [ ] Operator rerun of `validate-overlay.sh` on the clean-start checkout.
+- [ ] Rebuild and stage the Web/REH runtime; confirm the TypeScript build passes with both Workbench bridges present.
+- [ ] Runtime-accept native File/Folder/Workspace/Save dialogs, external HTTP/HTTPS/mailto handling, and all ten native menu sections and representative actions.
+
+The patchers modify only the Tauri web build's Workbench source inputs. They do not modify `build/gulpfile.reh.ts`, root `product.json`, root `README.md`, or upstream Copilot/Chat/Agents packaging policy. The generated TypeScript source diff remains visible for review.
 
 ## 3. Baseline audit at 0.0.36
 

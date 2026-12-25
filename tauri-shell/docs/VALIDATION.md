@@ -1,3 +1,16 @@
+## Clean-start Workbench integration recovery — v0.0.50 — 2026-12-26
+
+- [x] Operator fast-forwarded to v0.0.49; shell syntax/permissions, startup diagnostics, Tauri configuration, icons, Rust handler registration and earlier Rust static checks passed before validation stopped.
+- [x] The failure was a stale validator dependency on `$REPO_ROOT/patches/apply-workbench-integration.py`; the clean-start branch contains no repository-root `patches/` directory.
+- [x] Source audit confirmed that the clean-start checkout had not applied the Workbench native dialog bridge to `fileDialogService.ts` / `abstractFileDialogService.ts`, the validated external URL bridge to `window.ts`, or the MenuRegistry-driven native menu import/source.
+- [x] The Tauri Rust native-menu command, DTO, event dispatch, scoped capability and debug-only inspector implementation remain present.
+- [x] v0.0.50 moves the two Workbench patchers and native menubar source under `tauri-shell/`, calls them before `compile-web`, and replaces the obsolete root-patches checks with current-source anchor checks and isolated idempotence fixtures.
+- [ ] Operator rerun of `./tauri-shell/scripts/validate-overlay.sh`.
+- [ ] Run `./tauri-shell/scripts/build-web-runtime-macos-arm64.sh`; inspect the resulting Workbench source diff and confirm the Web/REH TypeScript packaging build passes.
+- [ ] Restage the REH package and verify the native file/folder/workspace/save dialogs, external HTTP/HTTPS/mailto opening, and MenuRegistry-driven native menu behavior at runtime.
+
+This recovery adds the omitted source-integration machinery; it does not claim that the operator's TypeScript build, Tauri runtime or macOS acceptance has been executed.
+
 ## Modular invoke-handler static check correction — 2026-12-26
 
 - [x] Operator run passed shell syntax/permissions, startup diagnostic syntax and smoke test, Tauri config/permission checks, and icon checks.

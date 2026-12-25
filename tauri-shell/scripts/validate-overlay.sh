@@ -5,7 +5,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SHELL_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 TAURI_ROOT="$SHELL_ROOT/src-tauri"
 REPO_ROOT="$(cd "$SHELL_ROOT/.." && pwd)"
-PATCH_ROOT="$REPO_ROOT/patches"
 
 fail() { echo "[FAIL] $*" >&2; exit 1; }
 pass() { echo "[PASS] $*"; }
@@ -180,70 +179,7 @@ pass 'Packaged web-extension verifier present'
 [[ -x "$SCRIPT_DIR/register-macos-associations.sh" ]] || fail 'macOS Launch Services registration helper is missing or not executable'
 pass 'macOS Launch Services registration helper present'
 
-python3 - "$(cd "$SHELL_ROOT/.." && pwd)/patches/apply-workbench-integration.py" <<'PY'
-import ast, hashlib, pathlib, subprocess, sys, tempfile
-patch = pathlib.Path(sys.argv[1])
-ast.parse(patch.read_text(encoding="utf-8"))
-print("[PASS] Workbench integration patch script syntax")
-
-with tempfile.TemporaryDirectory(prefix="tauri-workbench-patch-") as temp:
-    root = pathlib.Path(temp)
-    files = root / "src/vs/workbench/services/dialogs/browser"
-    window = root / "src/vs/workbench/browser/window.ts"
-    files.mkdir(parents=True)
-    window.parent.mkdir(parents=True)
-    (files / "fileDialogService.ts").write_text("""import { FileFilter } from '../../../../platform/dialogs/common/dialogs.js';
-import { basename } from '../../../../base/common/resources.js';
-export class FileDialogService {
-async pickFileFolderAndOpen(options: any) { const schema = 'file'; if (this.shouldUseSimplified(schema)) {} }
-protected override addFileSchemaIfNeeded(schema: string, isFolder: boolean) { return []; }
-async pickFileAndOpen(options: any) { const schema = 'file'; if (this.shouldUseSimplified(schema)) {} }
-async pickFolderAndOpen(options: any) { const schema = 'file'; if (this.shouldUseSimplified(schema)) {} }
-async pickWorkspaceAndOpen(options: any) { const schema = 'file'; if (this.shouldUseSimplified(schema)) {} }
-async pickFileToSave(defaultUri: any) { const schema = 'file'; if (this.shouldUseSimplified(schema)) {} }
-private getFilePickerTypes(filters?: FileFilter[]) { return basename('x'); }
-async showSaveDialog(options: any) { const schema = 'file'; if (this.shouldUseSimplified(schema)) {} }
-async showOpenDialog(options: any) { const schema = 'file'; if (this.shouldUseSimplified(schema)) {} }
-protected getFilePickerWindow() { return window; }
-private shouldUseSimplified(schema: string) { return true; }
-}
-""", encoding="utf-8")
-    (files / "abstractFileDialogService.ts").write_text(
-        "export class AbstractFileDialogService { constructor(@IPathService private readonly pathService: IPathService) {} }\n",
-        encoding="utf-8")
-    window.write_text("""class URLService {
-setup() { this.openerService.setDefaultExternalOpener({
-openExternal: async (href: string) => {
-    let isAllowedOpener = false;
-    return false;
-}
-}); }
-private setupOpenHandlers(): void {
-}
-}
-""", encoding="utf-8")
-    subprocess.run([sys.executable, str(patch), str(root)], check=True, capture_output=True, text=True)
-    paths = [files / "fileDialogService.ts", files / "abstractFileDialogService.ts", window]
-    first_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in paths]
-    patched = [path.read_text(encoding="utf-8") for path in paths]
-    assert "TAURI_NATIVE_DIALOG_BRIDGE_V0_0_13" in patched[0]
-    assert "pickNativeResources" in patched[0]
-    assert "TAURI_EXTERNAL_URL_BRIDGE_V0_0_13" in patched[2]
-    assert "open_external_url" in patched[2]
-    assert "TAURI_NATIVE_NOTIFICATION_BRIDGE_V0_0_15" not in patched[2]
-    assert "TauriWorkbenchNotification" not in patched[2]
-    subprocess.run([sys.executable, str(patch), str(root)], check=True, capture_output=True, text=True)
-    second_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in paths]
-    assert first_hashes == second_hashes, "Workbench patch is not idempotent"
-print("[PASS] Workbench native dialog / URL patch fixture and idempotence")
-PY
-
-python3 "$PATCH_ROOT/validate-v0.0.20.py" || fail 'v0.0.20 MenuRegistry/Rust test-scope/README static validation failed'
-python3 "$PATCH_ROOT/validate-v0.0.21.py" || fail 'v0.0.21 native menu actionToken serde regression validation failed'
-python3 "$PATCH_ROOT/validate-v0.0.22.py" || fail 'v0.0.22 debug Web Inspector menu integration validation failed'
-python3 "$PATCH_ROOT/validate-v0.0.23.py" || fail 'v0.0.23 native menu event ACL validation failed'
-python3 "$PATCH_ROOT/validate-v0.0.24.py" || fail 'v0.0.24 native menu accelerator API validation failed'
-python3 "$PATCH_ROOT/validate-v0.0.25.py" || fail 'v0.0.25 server bundle identity validation failed'
+python3 "$SCRIPT_DIR/validate-workbench-integration.py" "$REPO_ROOT"
 
 python3 - "$REPO_ROOT/build/gulpfile.reh.ts" "$SCRIPT_DIR/build-web-runtime-macos-arm64.sh" "$SCRIPT_DIR/verify-packaged-web-extensions.sh" "$SCRIPT_DIR/copy-server-bundle.sh" "$SHELL_ROOT/docs/ARCHITECTURE-MODULAR-RUST.md" "$REPO_ROOT/src/vs/workbench/contrib/chat/browser/chatSetup/chatSetupContributions.ts" "$REPO_ROOT/src/vs/base/common/product.ts" "$REPO_ROOT/src/vs/code/browser/workbench/workbench.ts" "$REPO_ROOT/src/vs/workbench/services/host/browser/tauriWorkspaceNavigation.ts" "$REPO_ROOT/src/vs/workbench/services/host/test/browser/browserHostService.test.ts" <<'PY'
 from pathlib import Path

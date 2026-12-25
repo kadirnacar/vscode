@@ -27,6 +27,11 @@ SERVER_APP="$(node -p "require('./product.json').serverApplicationName || ''")"
 
 printf '== Build browser extension bundles ==\n'
 printf 'Node: %s\npnpm: %s\n' "$ACTUAL_NODE" "$ACTUAL_PNPM"
+printf '\n== Apply Tauri Workbench integrations ==\n'
+python3 "$SCRIPT_DIR/apply-workbench-integration.py" "$REPO_ROOT"
+python3 "$SCRIPT_DIR/apply-menubar-integration.py" "$REPO_ROOT"
+printf '[PASS] Native dialogs, external URL and MenuRegistry bridges are applied. Review git diff before committing source changes.\n'
+
 printf 'Running the official compile-web Gulp task. This builds every extensions/**/esbuild.browser.mts target and browser typechecks.\n'
 corepack pnpm run compile-web
 

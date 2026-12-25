@@ -1,3 +1,12 @@
+## v0.0.50 — restore clean-start Workbench integration pipeline
+
+- Restore the native file/folder/workspace/save dialog and validated external-URL Workbench patcher under `tauri-shell/scripts/`.
+- Restore the MenuRegistry-driven native macOS menubar TypeScript contribution under `tauri-shell/workbench/` and its idempotent Workbench entry-point patcher.
+- Run both patchers automatically before `compile-web` in the Tauri Web/REH build script, ensuring the generated REH package includes the native Workbench integrations.
+- Replace stale dependencies on a nonexistent repository-root `patches/` directory and its historical v0.0.20–v0.0.25 validators with current-fork anchor checks, isolated idempotence fixtures, native-menu IPC/ACL checks, accelerator checks and debug-only Web Inspector checks.
+- Keep `build/gulpfile.reh.ts`, root `product.json`, root `README.md`, and upstream Copilot/Chat/Agents behavior unchanged.
+- Operator validation, Web/REH compilation, Rust build and runtime acceptance remain pending; this commit does not claim those checks passed.
+
 ## v0.0.49 — align native invoke-handler check with modular command registration
 
 - Correct the static validator to verify the fully qualified command paths registered by `app.rs`: `crate::commands::external_url::open_external_url` and `crate::commands::native_menu::sync_native_menubar`.

@@ -18,9 +18,9 @@ The tracked `src-tauri/resources/vscode-server-web/README-placeholder.txt` keeps
 
 The v0.0.25 server-bundle validator now checks the actual `resolve_server_directory` flow: in debug builds, the adjacent development package is preferred before the packaged-resource fallback. Its ordering check recognizes the current `let resource_dir = handle.path().resource_dir()` form and fails as a normal assertion rather than raising an exception when an older source expression is absent.
 
-## Historical regression validator maintenance (v0.0.31)
+## Unified clean-start validation (v0.0.50)
 
-The v0.0.21–v0.0.25 validators continue checking their original native-menu, Web Inspector, scoped event permissions, accelerator and server-staging behavior on later overlay versions. Version compatibility is expressed as a minimum version rather than a fixed list. Their Rust import assertions inspect symbol names instead of formatting. `apply-overlay.sh` reports the installed version from `OVERLAY-VERSION`.
+Native Workbench patchers, MenuRegistry bridge source, Rust native-menu IPC, scoped event permissions, debug-only Web Inspector and current-fork patch anchors are checked by `scripts/validate-workbench-integration.py`. The test exercises both patchers against isolated fixtures and verifies repeated application is byte-identical. Server package identity and release-bundle checks remain in the main overlay validator. The obsolete root-level `patches/` regression scripts are not part of the clean-start overlay.
 
 ## Operator script executable modes (v0.0.30)
 
@@ -120,6 +120,11 @@ The Tauri shell does not disable or hide VS Code's built-in Chat, Agents, Agent 
 The native Rust implementation is split by feature: application composition, native commands, server bundle/profile/runtime supervision, and workspace routing. Command and runtime features have nested modules for external URL/menu operations and process ownership/readiness/lifecycle. See [the modular Rust architecture note](docs/ARCHITECTURE-MODULAR-RUST.md).
 
 ## 2. Build browser extensions, then the VS Code Web/REH server
+
+Before compiling the Web/REH runtime, the build script applies the Tauri-only Workbench integration adapters from `tauri-shell/scripts/` and `tauri-shell/workbench/`. This idempotently connects VS Code's browser file dialogs and external URL opener to the Tauri native commands, and registers the MenuRegistry-driven native macOS menubar contribution. The patches are applied before `compile-web`, so the changes are included in the packaged browser Workbench. The validator checks the current fork's patch anchors and exercises both patchers against isolated fixtures.
+
+The first build updates these upstream Workbench source files in the checkout: `fileDialogService.ts`, `abstractFileDialogService.ts`, `window.ts`, `workbench.web.main.ts`, and the new `browser/tauriNativeMenu.ts`. Review the resulting `git diff`; the markers make subsequent patch applications idempotent. No Gulp source, root product metadata or root README change is required.
+
 
 **Important TypeScript/Web Extension Host build requirement (v0.0.7):** the TypeScript extension manifest declares `browser: ./dist/browser/extension`, but that output is not produced by the `vscode-reh-web-darwin-arm64-min` Gulp target alone. The separate root `compile-web` task discovers every `extensions/**/esbuild.browser.mts`, bundles each browser extension, and runs browser typechecks. Run it before packaging the REH server. The packaging task then collects the existing `dist/browser` files using the extension's `.vscodeignore` rules (which do not exclude `dist`).
 

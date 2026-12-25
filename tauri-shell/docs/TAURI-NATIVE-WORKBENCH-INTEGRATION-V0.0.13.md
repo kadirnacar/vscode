@@ -18,26 +18,31 @@ The runtime supervisor, `runtime.lock`, crash recovery, server launch arguments,
 
 ## Workbench changes
 
-Run `patches/apply-workbench-integration.py` from the VS Code checkout root (or pass the checkout path as its argument). It patches:
+The patchers are stored in `tauri-shell/scripts/` and are invoked automatically by `build-web-runtime-macos-arm64.sh` before `compile-web`. They patch:
 
 - `src/vs/workbench/services/dialogs/browser/fileDialogService.ts`
 - `src/vs/workbench/services/dialogs/browser/abstractFileDialogService.ts`
 - `src/vs/workbench/browser/window.ts`
+- `src/vs/workbench/browser/tauriNativeMenu.ts` (copied from `tauri-shell/workbench/tauriNativeMenu.ts` and imported by `workbench.web.main.ts`)
 
 The file dialog bridge uses the native dialog API only when the requested scheme is `file` or `vscodeRemote`; other schemes keep their existing behavior. Selected native paths are converted using the Workbench `pathService.defaultUriScheme` and the current remote authority, preserving the server-side filesystem URI contract. File/folder/workspace opens continue through the existing `hostService` and `editorService` flow.
 
 Tauri's open dialog supports either files or directories per invocation. The combined “Open File or Folder” command therefore presents a native Yes/No choice first, then opens the corresponding native panel. Multi-file selection and save filters are passed through.
 
+## Native MenuRegistry bridge
+
+The separate `apply-menubar-integration.py` patcher copies the tracked source `tauri-shell/workbench/tauriNativeMenu.ts` to `src/vs/workbench/browser/tauriNativeMenu.ts` and adds its side-effect import to `src/vs/workbench/workbench.web.main.ts`. It mirrors resolved `IMenuService` contributions, context/enablement/checked state, extension-contributed menubar items, Workbench action dispatch and supported single-stroke keybinding accelerators. The patcher is idempotent and runs automatically before the Web/REH build.
+
 ## Apply
 
-Extract this overlay outside the checkout, then run:
+The build script applies both Workbench adapters automatically. To apply them manually from the VS Code checkout root:
 
 ```bash
-cd /Volumes/Veri/github/vscode-tauri-port
-/path/to/vscode-tauri-port-overlay-v0.0.13/apply-overlay.sh "$PWD"
+python3 ./tauri-shell/scripts/apply-workbench-integration.py "$PWD"
+python3 ./tauri-shell/scripts/apply-menubar-integration.py "$PWD"
 ```
 
-Review the resulting diff before building:
+Review the generated source changes before building:
 
 ```bash
 git status --short
@@ -45,7 +50,7 @@ git diff --check
 git diff --stat
 ```
 
-The application script is idempotent for the Workbench TypeScript markers. It copies the overlay's `tauri-shell/` tree into the checkout and does not delete existing server resource files.
+Both patchers are idempotent and refuse to overwrite an unrelated existing native-menubar source file.
 
 ## Operator validation
 

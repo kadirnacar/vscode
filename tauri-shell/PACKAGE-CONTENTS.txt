@@ -1,5 +1,5 @@
 Tauri Shell overlay inventory
-Overlay version: v0.0.49
+Overlay version: v0.0.50
 Baseline branch: feat/tauri-shell-clean-start
 Baseline commit: bec937b615796a34883bad40427d3127aabb484d
 
@@ -14,7 +14,7 @@ VS Code source integrations:
   src/vs/workbench/services/host/browser/tauriWorkspaceNavigation.ts
   src/vs/workbench/services/host/test/browser/browserHostService.test.ts
 
-Tauri shell files (127):
+Tauri shell files (131):
   tauri-shell/.gitignore
   tauri-shell/OVERLAY-VERSION
   tauri-shell/PACKAGE-CONTENTS.txt
@@ -42,6 +42,8 @@ Tauri shell files (127):
   tauri-shell/docs/VALIDATION.md
   tauri-shell/docs/WORKBENCH-ORIGIN-PERSISTENCE-V0.0.14.md
   tauri-shell/scripts/build-server-macos-arm64.sh
+  tauri-shell/scripts/apply-menubar-integration.py
+  tauri-shell/scripts/apply-workbench-integration.py
   tauri-shell/scripts/build-web-runtime-macos-arm64.sh
   tauri-shell/scripts/copy-server-bundle.sh
   tauri-shell/scripts/diagnose-remote-pnpm-hook.sh
@@ -55,6 +57,7 @@ Tauri shell files (127):
   tauri-shell/scripts/stage-existing-server-bundle.sh
   tauri-shell/scripts/validate-icons.sh
   tauri-shell/scripts/validate-overlay.sh
+  tauri-shell/scripts/validate-workbench-integration.py
   tauri-shell/scripts/verify-packaged-web-extensions.sh
   tauri-shell/scripts/verify-release-bundle.sh
   tauri-shell/src-tauri/.gitignore
@@ -138,6 +141,7 @@ Tauri shell files (127):
   tauri-shell/src-tauri/src/tests.rs
   tauri-shell/src-tauri/src/workspace.rs
   tauri-shell/src-tauri/tauri.conf.json
+  tauri-shell/workbench/tauriNativeMenu.ts
   tauri-shell/ui/icon-source.svg
   tauri-shell/ui/icon.png
   tauri-shell/ui/icon.svg
