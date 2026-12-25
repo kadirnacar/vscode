@@ -116,6 +116,15 @@ The operator’s latest Web/REH build log shows both `vscode-reh-web-darwin-arm6
 - [ ] Operator rerun of `./tauri-shell/scripts/validate-overlay.sh`.
 - [ ] Confirm all packaged browser extension manifests and entrypoints pass against the real REH output.
 
+## 2.3 Release-runtime source validation follows the modular Rust boundary (v0.0.55)
+
+The operator rerun confirmed all 20 packaged browser extension entrypoints and both required TypeScript web assets. The remaining five static release-runtime checks failed because the validator read `src/main.rs` as the runtime source, even though that file is intentionally a thin composition root. The actual package-identity checks, executable validation, production override rejection, Tauri resource resolution and canonical path-containment guard live in `src/server/bundle.rs`, which the validator already receives separately. v0.0.55 points those checks at the owning module instead of the composition root. No Rust runtime behavior is changed.
+
+- [x] Keep `main.rs` out of release-runtime implementation checks.
+- [x] Evaluate all five runtime contracts against `server/bundle.rs`.
+- [ ] Operator rerun of `./tauri-shell/scripts/validate-overlay.sh`.
+- [ ] Run `cargo fmt --check` and `cargo test` after static validation passes.
+
 ## 3. Baseline audit at 0.0.36
 
 ### Branch state

@@ -255,17 +255,16 @@ if failed:
     raise SystemExit(1)
 PY
 
-python3 - "$TAURI_ROOT/Cargo.toml" "$TAURI_ROOT/build.rs" "$TAURI_ROOT/src/main.rs" "$TAURI_ROOT/tauri.conf.json" "$SCRIPT_DIR/verify-release-bundle.sh" "$TAURI_ROOT/src/server/bundle.rs" <<'PY'
+python3 - "$TAURI_ROOT/Cargo.toml" "$TAURI_ROOT/build.rs" "$TAURI_ROOT/tauri.conf.json" "$SCRIPT_DIR/verify-release-bundle.sh" "$TAURI_ROOT/src/server/bundle.rs" <<'PY'
 import json
 from pathlib import Path
 import sys
 
 cargo = Path(sys.argv[1]).read_text(encoding="utf-8")
 build = Path(sys.argv[2]).read_text(encoding="utf-8")
-rust = Path(sys.argv[3]).read_text(encoding="utf-8")
-config = json.loads(Path(sys.argv[4]).read_text(encoding="utf-8"))
-release_verifier = Path(sys.argv[5]).read_text(encoding="utf-8")
-bundle_validator = Path(sys.argv[6]).read_text(encoding="utf-8")
+config = json.loads(Path(sys.argv[3]).read_text(encoding="utf-8"))
+release_verifier = Path(sys.argv[4]).read_text(encoding="utf-8")
+bundle_validator = Path(sys.argv[5]).read_text(encoding="utf-8")
 
 build_dependencies = cargo.split("[build-dependencies]", 1)[1].split("[dependencies]", 1)[0]
 checks = {
@@ -276,11 +275,11 @@ checks = {
     "release build verifies Node arm64 architecture": 'require_architecture(&node, "arm64")' in build,
     "build rejects missing server entrypoint": 'server-main.js is missing' in build,
     "build and runtime package validators preserve upstream Copilot behavior": all(token not in build and token not in bundle_validator for token in ("defaultChatAgent", "github.copilot-chat", "builtInExtensionsEnabledWithAutoUpdates", "trustedExtensionAuthAccess")),
-    "runtime compares package commit and version": 'EXPECTED_SERVER_COMMIT' in rust and 'EXPECTED_SERVER_VERSION' in rust and 'server commit mismatch' in rust and 'server version mismatch' in rust,
-    "runtime verifies launcher and Node executables": 'require_server_executable(&directory.join("bin").join(SERVER_EXECUTABLE))' in rust and 'require_server_executable(&directory.join("node"))' in rust,
-    "release runtime rejects external server override": 'VSCODE_TAURI_SERVER_DIR is disabled in production' in rust,
-    "release runtime selects app resource directory": 'handle.path().resource_dir()' in rust and '.join("resources")' in rust and '.join(SERVER_DIRECTORY_NAME)' in rust,
-    "release runtime prevents resource path escape": 'canonical_packaged.starts_with(&canonical_resource_dir)' in rust,
+    "runtime compares package commit and version": 'EXPECTED_SERVER_COMMIT' in bundle_validator and 'EXPECTED_SERVER_VERSION' in bundle_validator and 'server commit mismatch' in bundle_validator and 'server version mismatch' in bundle_validator,
+    "runtime verifies launcher and Node executables": 'require_server_executable(&directory.join("bin").join(SERVER_EXECUTABLE))' in bundle_validator and 'require_server_executable(&directory.join("node"))' in bundle_validator,
+    "release runtime rejects external server override": 'VSCODE_TAURI_SERVER_DIR is disabled in production' in bundle_validator,
+    "release runtime selects app resource directory": 'handle.path().resource_dir()' in bundle_validator and '.join("resources")' in bundle_validator and '.join(SERVER_DIRECTORY_NAME)' in bundle_validator,
+    "release runtime prevents resource path escape": 'canonical_packaged.starts_with(&canonical_resource_dir)' in bundle_validator,
     "release resource path is included by Tauri bundle": 'resources/vscode-server-web/' in config["bundle"]["resources"],
     "release bundle verifier checks app and Node architectures": 'check_arm64 "$APP_BINARY"' in release_verifier and 'check_arm64 "$APP_SERVER_DIR/node"' in release_verifier,
     "release verifier applies executable-bit checks only to launcher and Node": 'required_executables = [' in release_verifier and 'server / "bin" / "code-server-oss"' in release_verifier and 'server / "node"' in release_verifier,

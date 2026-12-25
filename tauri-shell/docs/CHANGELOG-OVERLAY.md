@@ -1,3 +1,10 @@
+## v0.0.55 — validate release runtime in its owning Rust module
+
+- Correct the five release-runtime static assertions to inspect `src/server/bundle.rs`, where package identity comparison, executable validation, production environment-override rejection, Tauri resource resolution and path-containment protection are implemented.
+- Stop passing the intentionally thin `src/main.rs` composition root to those assertions. The checks were false negatives caused by looking in the wrong module, not missing runtime behavior.
+- The operator's latest run independently passed all 20 real packaged browser extension entrypoints and both required TypeScript browser assets.
+- Rust formatting, unit tests and operator rerun of the full overlay validator remain pending.
+
 ## v0.0.54 — repair packaged browser-extension manifest validation
 
 - Import Python's standard-library `json` module before parsing packaged extension `package.json` files. The operator's build completed both REH Gulp targets, but the verifier reported `name 'json' is not defined` for each manifest; those reports were verifier exceptions, not evidence of malformed extension manifests.

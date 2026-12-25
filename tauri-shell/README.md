@@ -1,6 +1,6 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.54**
+**Overlay version: v0.0.55**
 
 ## Restored upstream Workbench feature behavior (v0.0.39)
 

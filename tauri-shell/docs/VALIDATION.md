@@ -1,3 +1,13 @@
+## Release-runtime validator module-target correction — v0.0.55 — 2026-12-26
+
+- [x] Operator reran the overlay validator; all checks through the browser/Workbench and upstream feature-policy sections passed.
+- [x] The five runtime checks failed because their source variable was loaded from the intentionally thin `src/main.rs` composition root.
+- [x] Source audit located all five expected contracts in `src/server/bundle.rs`: expected commit/version comparison, launcher/Node executable checks, production override rejection, app resource-directory resolution and canonical path containment.
+- [x] Operator's standalone packaged extension check passed all 20 browser entrypoints and both required TypeScript assets.
+- [x] v0.0.55 changes only the static validator's target module and its documentation/version records; no Rust runtime behavior changes.
+- [ ] Operator rerun of `./tauri-shell/scripts/validate-overlay.sh`.
+- [ ] Run Rust formatting and unit tests.
+
 ## Packaged browser-extension verifier correction — v0.0.54 — 2026-12-26
 
 - [x] Operator's REH log shows `vscode-reh-web-darwin-arm64-min-ci` and `vscode-reh-web-darwin-arm64-min` both completed.
