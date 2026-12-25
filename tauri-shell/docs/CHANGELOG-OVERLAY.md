@@ -1,3 +1,10 @@
+## v0.0.53 — create native menubar output directory in patcher
+
+- Fix the MenuRegistry patcher so it creates the destination `src/vs/workbench/browser/` directory before writing `tauriNativeMenu.ts`. The v0.0.52 fixture exposed that the isolated checkout creates only `src/vs/workbench/`, causing a `FileNotFoundError` during the first patch application.
+- Improve Workbench integration validation diagnostics: subprocess stdout/stderr is now printed when a patcher exits unsuccessfully, rather than surfacing only a generic `CalledProcessError`.
+- Keep the generated native menu source and runtime behavior unchanged.
+- Operator rerun of full validation, dependency installation, Web/REH compilation and runtime acceptance remain pending.
+
 ## v0.0.52 — fix MenuRegistry patcher indentation
 
 - Correct the MenuRegistry Workbench import insertion statement's indentation. The v0.0.51 line had one extra indentation level and raised `IndentationError` during Python AST validation.

@@ -24,6 +24,8 @@ entry_text = ENTRY.read_text(encoding="utf-8")
 if MARKER not in source_text:
     raise SystemExit("[FAIL] Native menubar bridge marker is missing from package source.")
 
+TARGET.parent.mkdir(parents=True, exist_ok=True)
+
 if TARGET.is_file():
     current = TARGET.read_text(encoding="utf-8")
     if MARKER not in current:

@@ -1,3 +1,13 @@
+## MenuRegistry patcher fixture directory correction — v0.0.53 — 2026-12-26
+
+- [x] Operator pulled v0.0.52; Python AST checks and native menu contract checks passed.
+- [x] Both native dialog/external URL patch fixture applications passed, including idempotence.
+- [x] The MenuRegistry patch fixture failed because its minimal checkout had no `src/vs/workbench/browser/` directory; the patcher attempted to write the generated TS file without creating its parent.
+- [x] v0.0.53 creates the target parent directory before writing and adds child-process stdout/stderr forwarding to future patcher failures.
+- [ ] Operator rerun of `./tauri-shell/scripts/validate-overlay.sh`.
+- [ ] Install pinned root and remote dependencies; run the Web/REH build.
+- [ ] Review generated Workbench source changes and complete native menu, dialog and external URL runtime acceptance.
+
 ## MenuRegistry patcher indentation correction — v0.0.52 — 2026-12-26
 
 - [x] Operator pulled v0.0.51 and confirmed shell, Tauri configuration, icons, Rust source and earlier static validations passed.

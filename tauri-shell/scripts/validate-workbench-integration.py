@@ -16,6 +16,22 @@ def check(label: str, ok: bool) -> None:
     if not ok:
         raise SystemExit(1)
 
+def run_patcher(script: Path, checkout: Path) -> None:
+    result = subprocess.run(
+        [sys.executable, str(script), str(checkout)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        raise SystemExit(
+            f"[FAIL] {script.name} exited with status {result.returncode}.\n"
+            f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}"
+        )
+    if result.stdout:
+        print(result.stdout, end="" if result.stdout.endswith("\n") else "\n")
+
+
 for path in (DIALOG_PATCHER, MENU_PATCHER):
     ast.parse(path.read_text(encoding="utf-8"))
 check("Workbench patcher Python syntax", True)
@@ -107,7 +123,7 @@ private setupOpenHandlers(): void {
 }
 }
 """, encoding="utf-8")
-    subprocess.run([sys.executable, str(DIALOG_PATCHER), str(root)], check=True, capture_output=True, text=True)
+    run_patcher(DIALOG_PATCHER, root)
     generated = [dialogs / "fileDialogService.ts", dialogs / "abstractFileDialogService.ts", window]
     first_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in generated]
     patched = [path.read_text(encoding="utf-8") for path in generated]
@@ -121,7 +137,7 @@ private setupOpenHandlers(): void {
     check("notification Web API remains owned by Tauri plugin",
           "TAURI_NATIVE_NOTIFICATION_BRIDGE_V0_0_15" not in patched[2]
           and "TauriWorkbenchNotification" not in patched[2])
-    subprocess.run([sys.executable, str(DIALOG_PATCHER), str(root)], check=True, capture_output=True, text=True)
+    run_patcher(DIALOG_PATCHER, root)
     second_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in generated]
     check("native dialog and external URL patch is idempotent", first_hashes == second_hashes)
 
@@ -130,12 +146,12 @@ with tempfile.TemporaryDirectory(prefix="tauri-workbench-menu-fixture-") as temp
     entry = root / "src/vs/workbench/workbench.web.main.ts"
     entry.parent.mkdir(parents=True)
     entry.write_text("import './services/url/browser/urlService.js';\n", encoding="utf-8")
-    subprocess.run([sys.executable, str(MENU_PATCHER), str(root)], check=True, capture_output=True, text=True)
+    run_patcher(MENU_PATCHER, root)
     target = root / "src/vs/workbench/browser/tauriNativeMenu.ts"
     check("MenuRegistry source is copied into the Workbench",
           target.is_file() and target.read_text(encoding="utf-8") == menu_ts)
     first_hash = hashlib.sha256(entry.read_bytes()).hexdigest()
-    subprocess.run([sys.executable, str(MENU_PATCHER), str(root)], check=True, capture_output=True, text=True)
+    run_patcher(MENU_PATCHER, root)
     check("MenuRegistry import patch is idempotent",
           hashlib.sha256(entry.read_bytes()).hexdigest() == first_hash
           and entry.read_text(encoding="utf-8").count("import './browser/tauriNativeMenu.js';") == 1)
