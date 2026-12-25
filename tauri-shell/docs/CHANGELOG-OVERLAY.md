@@ -1,3 +1,10 @@
+## v0.0.51 — repair MenuRegistry patcher newline literal
+
+- Fix the MenuRegistry integration patcher's import insertion to use a valid escaped newline string, resolving the Python SyntaxError reported by the operator's v0.0.50 validation run.
+- Keep the native menu source, patcher behavior, build sequence and validation contracts unchanged.
+- Record the operator's build attempt stopping before compilation because root dependencies (`node_modules/gulp`) are not installed; this is an environment prerequisite, not a Web/REH build result.
+- Operator rerun of the full overlay validator and dependency installation remain pending.
+
 ## v0.0.50 — restore clean-start Workbench integration pipeline
 
 - Restore the native file/folder/workspace/save dialog and validated external-URL Workbench patcher under `tauri-shell/scripts/`.

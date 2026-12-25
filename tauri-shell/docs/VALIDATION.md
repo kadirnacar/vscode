@@ -1,3 +1,13 @@
+## MenuRegistry patcher syntax correction — v0.0.51 — 2026-12-26
+
+- [x] Operator pulled v0.0.50 and confirmed all pre-Workbench static checks passed.
+- [x] The new Workbench validator stopped at Python AST parsing because `apply-menubar-integration.py` contained an actual newline inside a quoted string literal.
+- [x] v0.0.51 changes the import insertion to `anchor + "\\n" + IMPORT`, preserving the intended one-line Python string expression.
+- [x] Operator's Web/REH build attempt stopped before dependency checks/build because `node_modules/gulp` is absent. No TypeScript compilation is claimed.
+- [ ] Operator rerun of `./tauri-shell/scripts/validate-overlay.sh`.
+- [ ] Install root and remote dependencies with the repository-pinned package manager, then rerun the Web/REH build.
+- [ ] Review generated Workbench source changes and perform runtime acceptance.
+
 ## Clean-start Workbench integration recovery — v0.0.50 — 2026-12-26
 
 - [x] Operator fast-forwarded to v0.0.49; shell syntax/permissions, startup diagnostics, Tauri configuration, icons, Rust handler registration and earlier Rust static checks passed before validation stopped.
