@@ -1,3 +1,10 @@
+## v0.0.48 — fix overlay validator scope for Copilot compatibility checks
+
+- Move the upstream Copilot package-policy assertions into the Python validation block that actually loads the build, Gulp, package-verifier and staging-script inputs.
+- Remove undefined-variable references from the Rust source inventory block; preserve its Cargo.toml/Rust-only scope.
+- Keep the Tauri-only Copilot opt-out removed. No changes to `build/gulpfile.reh.ts`, root `product.json` or root `README.md`.
+- Local operator rerun of `validate-overlay.sh` remains pending.
+
 ## v0.0.47 — clean-start integration and restore upstream Copilot behavior
 
 - Import the v0.0.46 Tauri shell snapshot and the three Tauri workspace-navigation source files onto a clean upstream `main` baseline.

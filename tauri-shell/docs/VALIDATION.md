@@ -1,3 +1,9 @@
+## Overlay validator correction — 2026-12-26
+
+- [x] Source audit identified a Python scope error in v0.0.47: the first Rust inventory block referenced `build`, `gulp`, `verify` and `copy` before those variables were loaded.
+- [x] v0.0.48 moves the four upstream Copilot compatibility assertions into the later source/package validation block where those inputs are defined.
+- [ ] Operator rerun of `./tauri-shell/scripts/validate-overlay.sh` is pending.
+
 ## Operator runtime acceptance and follow-up defects — 2026-12-26
 
 - [x] User confirms built-in Chat and Agents surfaces are visible in the Tauri Workbench.

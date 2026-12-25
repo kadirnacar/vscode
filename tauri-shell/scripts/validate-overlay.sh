@@ -94,10 +94,6 @@ cargo = Path(sys.argv[1]).read_text(encoding="utf-8")
 rust_root = Path(sys.argv[2])
 rust = "\n".join(path.read_text(encoding="utf-8") for path in sorted(rust_root.rglob("*.rs")))
 checks = {
-    "Tauri REH build preserves upstream Copilot packaging": "VSCODE_TAURI_DISABLE_COPILOT" not in build,
-    "upstream Gulp has no Tauri-specific Copilot transform": "tauriDisableCopilot" not in gulp and "github.copilot-chat" not in gulp,
-    "browser verifier validates assets without Copilot exclusion policy": 'extensions / "copilot"' not in verify and '"defaultChatAgent"' not in verify and "github.copilot-chat" not in verify,
-    "server staging preserves upstream Copilot files and metadata": 'extensions", "copilot"' not in copy and "defaultChatAgent" not in copy and "github.copilot-chat" not in copy,
     "tauri-plugin-dialog dependency": 'tauri-plugin-dialog = "2"' in cargo,
     "dialog plugin registration": '.plugin(tauri_plugin_dialog::init())' in rust,
     "external URL and native-menubar invoke handlers": 'generate_handler![open_external_url, sync_native_menubar]' in rust,
@@ -265,6 +261,10 @@ workspace_navigation = Path(sys.argv[9]).read_text(encoding="utf-8")
 workspace_navigation_tests = Path(sys.argv[10]).read_text(encoding="utf-8")
 
 checks = {
+    "Tauri REH build preserves upstream Copilot packaging": "VSCODE_TAURI_DISABLE_COPILOT" not in build,
+    "upstream Gulp has no Tauri-specific Copilot transform": "tauriDisableCopilot" not in gulp and "github.copilot-chat" not in gulp,
+    "browser verifier validates assets without Copilot exclusion policy": 'extensions / "copilot"' not in verify and '"defaultChatAgent"' not in verify and "github.copilot-chat" not in verify,
+    "server staging preserves upstream Copilot files and metadata": 'extensions", "copilot"' not in copy and "defaultChatAgent" not in copy and "github.copilot-chat" not in copy,
     "Tauri build leaves built-in Chat metadata untouched": "VSCODE_TAURI_DISABLE_CHAT" not in build and "tauriDisableBuiltInChat" not in gulp,
     "architecture note lists feature boundaries": all(name in architecture for name in ('server/runtime.rs','commands.rs','workspace.rs')),
     "architecture note preserves upstream Chat and Agents feature behavior": 'built-in Chat, Agents' in architecture,
