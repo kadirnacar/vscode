@@ -1,0 +1,126 @@
+Overlay version: v0.0.46
+
+Root package files:
+  README-TAURI-PORT-OVERLAY.md
+  GIT-COMMIT-MESSAGE.txt
+  GITHUB-RELEASE-v0.0.19.md (v0.0.19 feature publication draft)
+  apply-overlay.sh
+  patches/apply-workbench-integration.py
+  patches/apply-menubar-integration.py
+  patches/apply-release-docs.py
+  patches/validate-v0.0.20.py
+  patches/validate-v0.0.21.py
+  patches/validate-v0.0.22.py
+  patches/validate-v0.0.23.py
+  patches/validate-v0.0.24.py
+  patches/tauriNativeMenu.ts
+
+Tauri shell:
+  tauri-shell/OVERLAY-VERSION
+  tauri-shell/PACKAGE-CONTENTS.txt
+  tauri-shell/README.md
+  tauri-shell/ROADMAP.md (authoritative development roadmap)
+  tauri-shell/scripts/verify-chat-agent-host-boundary.py
+  tauri-shell/.gitignore
+  tauri-shell/ui/index.html
+  tauri-shell/ui/icon.svg
+  tauri-shell/ui/icon.png
+  tauri-shell/src-tauri/Cargo.toml
+  tauri-shell/src-tauri/build.rs
+  tauri-shell/src-tauri/tauri.conf.json (main WebView Inspector explicitly enabled)
+  tauri-shell/src-tauri/capabilities/default.json
+  tauri-shell/src-tauri/permissions/external-url.toml
+  tauri-shell/src-tauri/permissions/native-menubar.toml
+  tauri-shell/src-tauri/icons/*
+  tauri-shell/src-tauri/src/main.rs
+  tauri-shell/src-tauri/.gitignore
+  tauri-shell/src-tauri/resources/vscode-server-web/README-placeholder.txt
+  tauri-shell/scripts/*.sh (including prepare-icons.sh and verify-release-bundle.sh)
+  tauri-shell/docs/*.md
+
+Not included:
+  - The original VS Code source tree; the apply script patches the target checkout.
+  - node_modules, Cargo target output, generated build output, or a compiled VS Code server distribution.
+  - Cargo.lock or generated Tauri gen/schemas files from the user's checkout; these are not deleted by the additive copy-based apply script.
+  - A packaged, signed, notarized or tested .app/.dmg release asset.
+  - A published GitHub Release. GITHUB-RELEASE-v0.0.19.md is a publication draft only.
+
+0.0.38 additions:
+- Correct Tauri command registration using fully qualified feature-module command paths.
+- Import native workspace routing and Unix executable permission traits explicitly.
+- Preserve Finder open paths without moving the vector before target URL construction.
+- Correct the Rust formatting differences reported by the operator.
+- Record operator-supplied REH identity/metadata evidence and the pending Cargo revalidation.
+
+Historical overlay changes are summarized in tauri-shell/docs/CHANGELOG-OVERLAY.md.
+
+
+v0.0.22 adds a debug-only native Web Inspector command in View → Toggle Developer Tools (⌘ Option I).
+
+v0.0.23 adds scoped core:event listen/unlisten permissions for native menu action dispatch.
+
+v0.0.24 corrects the Workbench bridge to call getElectronMenuAccelerator(), skips multi-stroke native accelerators, and prevents shortcut-resolution errors from aborting full menu synchronization.
+Historical v0.0.21-v0.0.23 regression validators accept the current v0.0.24 successor package while retaining their original feature assertions.
+v0.0.24 also removes recursive validator execution; validate-overlay.sh runs each historical validator once in order.
+
+0.0.25 additions:
+- checksum-verified server package staging and post-copy product identity check
+- debug-only preference for adjacent Web/REH build output, startup package-path log
+- patches/validate-v0.0.25.py
+
+
+0.0.26 additions:
+- Tauri-only REH build flag excludes the bundled extensions/copilot (GitHub Copilot Chat) directory.
+- Tauri packaged product.json omits defaultChatAgent so Copilot Chat is not selected or installed by default.
+- build, stage, and verify scripts fail closed if Copilot Chat or its default-agent registration remains.
+- root README becomes the Tauri-first project landing page and removes stale instructions claiming a DMG is already attached.
+
+
+0.0.27 additions:
+- Release-only build.rs preflight validates staged REH product metadata, required files, executable permissions, absence of Copilot Chat/defaultChatAgent, and Apple Silicon Node architecture.
+- Rust embeds the staged REH commit/version and validates the selected package identity before launch.
+- Production resolver rejects VSCODE_TAURI_SERVER_DIR and development checkout fallbacks; it only accepts canonical resources inside the packaged app.
+- verify-release-bundle.sh checks the built .app resource layout, staged/package identity, critical files, arm64 app/Node binaries, and browser extension entrypoints.
+- Rust regression tests cover matching identity and fail-closed rejection of incomplete or mismatched packages.
+
+
+0.0.28 additions:
+- The v0.0.20 native-menu static validator checks imported Rust test symbols independent of line wrapping.
+- Release bundle verification requires executable bits only on the server launcher and Node runtime; server-main.js is checked as a regular file.
+- Overlay static checks cover both validation rules.
+- README documents backup-first macOS app profile cleanup for clean-install acceptance.
+
+
+0.0.29 additions:
+- Stop ignoring generated Tauri bundle icon files under src-tauri/icons/.
+- Add prepare-icons.sh to generate missing platform assets from ui/icon.svg and validate PNG RGBA dimensions plus ICNS/ICO presence.
+- Run icon preparation before the remaining overlay static checks so a fresh checkout can self-bootstrap.
+
+
+0.0.30 additions:
+- All operator shell scripts are committed with executable mode and checked by validate-overlay.sh.
+- Icon preparation/validation scripts print normal newline-separated output.
+
+0.0.31 additions:
+- Historical v0.0.21-v0.0.25 validators use minimum-version compatibility and retain feature assertions across later overlay versions.
+- Native menu test import validation parses symbol names independent of Rust formatting.
+- apply-overlay.sh reports the actual overlay version read from OVERLAY-VERSION.
+
+0.0.32 additions:
+- Correct the v0.0.25 server-bundle validator to match the current debug resolver and packaged-resource fallback ordering without brittle source-expression assumptions.
+- Missing resolver expressions now produce a normal failed assertion rather than an uncaught Python ValueError.
+
+0.0.33 additions:
+- Track README-placeholder.txt so the configured Tauri resource folder exists in fresh checkouts and debug cargo test can run before Web/REH staging.
+- Validate the placeholder file and its .gitignore exception.
+
+
+0.0.37 additions:
+- Preserve upstream built-in Chat/Agents/Agent Host Workbench behavior; no Tauri product suppression flag is added.
+- Add a product-policy unit test and source-graph verifier used by overlay validation and the REH build.
+
+0.0.39 additions:
+- Restore the VS Code root source files to the pre-built-in-Chat opt-out fork snapshot.
+- Remove Tauri built-in Chat/Agents product metadata gating and Agent Host suppression.
+- Add a one-time, non-persistent profile migration that reverses the previous forced chat.disableAIFeatures=true value.
+- Keep the independent default GitHub Copilot Chat extension exclusion in place.

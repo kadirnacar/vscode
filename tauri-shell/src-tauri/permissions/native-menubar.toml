@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-sync-native-menubar"
+description = "Allows the local VS Code Workbench to synchronize its resolved MenuRegistry contributions with the native application menu."
+commands.allow = ["sync_native_menubar"]

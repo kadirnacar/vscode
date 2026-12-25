@@ -1,0 +1,414 @@
+use std::fs::{File,OpenOptions};
+use std::io::{self,Read,Seek,SeekFrom,Write};
+use std::path::{Path,PathBuf};
+use std::process::{Child,Command};
+#[cfg(unix)]
+use std::os::fd::AsRawFd;
+
+use crate::server::profile::set_file_permissions_private;
+#[cfg(unix)]
+use super::lifecycle::wait_for_process_group_exit;
+use super::{PROCESS_KILL_GRACE,PROCESS_TERM_GRACE};
+
+pub(crate) struct RuntimeLock {
+    file: File,
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct RuntimeRecord {
+    pub(crate) state: String,
+    pub(crate) pid: i32,
+    pub(crate) pgid: i32,
+    pub(crate) session_id: String,
+    pub(crate) server_executable: PathBuf,
+}
+
+impl RuntimeLock {
+    pub(crate) fn acquire(path: &Path) -> io::Result<Self> {
+        #[cfg(unix)]
+        {
+            let file = OpenOptions::new()
+                .create(true)
+                .read(true)
+                .write(true)
+                .open(path)?;
+            set_file_permissions_private(path)?;
+
+            // Rust opens Unix files with close-on-exec, so server descendants do
+            // not inherit the lock descriptor and accidentally keep the lock
+            // alive after the Tauri process exits.
+            let fd = file.as_raw_fd();
+            let flags = unsafe { libc::fcntl(fd, libc::F_GETFD) };
+            if flags == -1 {
+                return Err(io::Error::last_os_error());
+            }
+            if unsafe { libc::fcntl(fd, libc::F_SETFD, flags | libc::FD_CLOEXEC) } == -1 {
+                return Err(io::Error::last_os_error());
+            }
+
+            if unsafe { libc::flock(fd, libc::LOCK_EX | libc::LOCK_NB) } == -1 {
+                let error = io::Error::last_os_error();
+                let code = error.raw_os_error();
+                if code == Some(libc::EWOULDBLOCK) || code == Some(libc::EAGAIN) {
+                    return Err(io::Error::new(
+                        io::ErrorKind::WouldBlock,
+                        "another application instance holds the runtime lock",
+                    ));
+                }
+                return Err(error);
+            }
+
+            let mut lock = Self { file };
+            lock.recover_previous_session()?;
+            Ok(lock)
+        }
+
+        #[cfg(not(unix))]
+        {
+            let _ = path;
+            Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "the crash-safe runtime lock currently requires a Unix platform",
+            ))
+        }
+    }
+
+    pub(crate) fn mark_starting(&mut self, session_id: &str, server_executable: &Path) -> io::Result<()> {
+        if session_id.is_empty() || session_id.contains('\n') || session_id.contains('\r') {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "invalid server startup session identifier",
+            ));
+        }
+        let executable = server_executable.canonicalize()?;
+        let record = format!(
+            "state=starting\npid=0\npgid=0\nsession={session_id}\nserver_executable={}\n",
+            executable.display()
+        );
+        self.write_record(&record)
+    }
+
+    pub(crate) fn mark_running(
+        &mut self,
+        pid: u32,
+        session_id: &str,
+        server_executable: &Path,
+    ) -> io::Result<()> {
+        let pid = i32::try_from(pid)
+            .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "server PID exceeds i32"))?;
+        if pid <= 1 || session_id.is_empty() || session_id.contains('\n') || session_id.contains('\r') {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "invalid server runtime ownership metadata",
+            ));
+        }
+        let executable = server_executable.canonicalize()?;
+        let record = format!(
+            "state=running\npid={pid}\npgid={pid}\nsession={session_id}\nserver_executable={}\n",
+            executable.display()
+        );
+        self.write_record(&record)
+    }
+
+    pub(crate) fn mark_stopped(&mut self) -> io::Result<()> {
+        self.write_record("state=stopped\npid=0\npgid=0\nsession=\nserver_executable=\n")
+    }
+
+    fn write_record(&mut self, contents: &str) -> io::Result<()> {
+        self.file.set_len(0)?;
+        self.file.seek(SeekFrom::Start(0))?;
+        self.file.write_all(contents.as_bytes())?;
+        self.file.sync_all()
+    }
+
+    fn read_record(&mut self) -> io::Result<Option<RuntimeRecord>> {
+        self.file.seek(SeekFrom::Start(0))?;
+        let mut contents = String::new();
+        self.file.read_to_string(&mut contents)?;
+        if contents.trim().is_empty() {
+            return Ok(None);
+        }
+        parse_runtime_record(&contents)
+            .map(Some)
+            .ok_or_else(|| io::Error::new(
+                io::ErrorKind::InvalidData,
+                "runtime.lock contains malformed ownership metadata; refusing to start a second server",
+            ))
+    }
+
+    fn recover_previous_session(&mut self) -> io::Result<()> {
+        let Some(record) = self.read_record()? else {
+            eprintln!("Runtime lock has no valid previous session record; no process group will be touched.");
+            return Ok(());
+        };
+        if record.state == "stopped" {
+            return Ok(());
+        }
+
+        #[cfg(unix)]
+        {
+            let process_group = if record.state == "running" {
+                record.pgid
+            } else {
+                // A crash can occur after spawn but before the parent writes the
+                // PID/PGID record. The per-launch logsPath UUID and exact server
+                // executable let us recover that short startup window safely.
+                find_process_group_for_record(&record)?.unwrap_or(0)
+            };
+
+            if process_group == 0 || !process_group_exists(process_group) {
+                eprintln!(
+                    "Previous runtime session {} has no remaining process group; stale metadata will be replaced.",
+                    record.session_id
+                );
+                return Ok(());
+            }
+
+            if !process_group_matches_record(&record, process_group)? {
+                return Err(io::Error::new(
+                    io::ErrorKind::PermissionDenied,
+                    format!(
+                        "runtime lock references process group {process_group}, but its processes cannot be verified as this VS Code server session; refusing to start another server against the same user data. Inspect runtime.lock and running processes manually.",
+                    ),
+                ));
+            }
+
+            eprintln!(
+                "Recovering orphaned Code - OSS server session {} (PID/PGID {}).",
+                record.session_id, process_group
+            );
+            terminate_process_group(process_group)?;
+        }
+
+        #[cfg(not(unix))]
+        {
+            let _ = record;
+        }
+        Ok(())
+    }
+}
+
+pub(crate) fn parse_runtime_record(contents: &str) -> Option<RuntimeRecord> {
+    let values: std::collections::HashMap<&str, &str> = contents
+        .lines()
+        .filter_map(|line| line.split_once('='))
+        .collect();
+    let state = values.get("state")?.to_string();
+    let pid = values.get("pid")?.parse::<i32>().ok()?;
+    let pgid = values.get("pgid")?.parse::<i32>().ok()?;
+    let session_id = values.get("session")?.to_string();
+    let server_executable = PathBuf::from(*values.get("server_executable")?);
+    match state.as_str() {
+        "running" => {
+            if pid <= 1
+                || pgid <= 1
+                || pid != pgid
+                || session_id.is_empty()
+                || !server_executable.is_absolute()
+            {
+                return None;
+            }
+        }
+        "starting" => {
+            if pid != 0
+                || pgid != 0
+                || session_id.is_empty()
+                || !server_executable.is_absolute()
+            {
+                return None;
+            }
+        }
+        "stopped" => {
+            if pid != 0 || pgid != 0 || !session_id.is_empty() || !server_executable.as_os_str().is_empty() {
+                return None;
+            }
+        }
+        _ => return None,
+    }
+    Some(RuntimeRecord {
+        state,
+        pid,
+        pgid,
+        session_id,
+        server_executable,
+    })
+}
+
+#[cfg(unix)]
+fn process_group_exists(process_group: i32) -> bool {
+    if process_group <= 1 {
+        return false;
+    }
+    let result = unsafe { libc::kill(-process_group, 0) };
+    if result == 0 {
+        return true;
+    }
+    io::Error::last_os_error().raw_os_error() != Some(libc::ESRCH)
+}
+
+#[cfg(unix)]
+pub(crate) fn process_entry_matches_record(
+    record: &RuntimeRecord,
+    process_pid: i32,
+    process_group: i32,
+    expected_process_group: i32,
+    command_line: &str,
+) -> bool {
+    if process_group <= 1 || process_group != expected_process_group {
+        return false;
+    }
+    if record.state == "running" && record.pgid != expected_process_group {
+        return false;
+    }
+
+    let Some(server_root) = record.server_executable.parent().and_then(Path::parent) else {
+        return false;
+    };
+    let server_main = server_root.join("out").join("server-main.js");
+    let agent_host = server_root.join("out").join("bootstrap-fork");
+    let executable_text = record.server_executable.to_string_lossy();
+    let server_main_text = server_main.to_string_lossy();
+    let agent_host_text = agent_host.to_string_lossy();
+
+    let has_session = command_line.contains(record.session_id.as_str());
+    if !has_session {
+        return false;
+    }
+
+    let is_server_launcher = command_line.contains(executable_text.as_ref());
+    let is_server_main = command_line.contains(server_main_text.as_ref());
+    let is_agent_host = command_line.contains(agent_host_text.as_ref())
+        && command_line.contains("--type=agentHost");
+
+    // For a running record, the leader identity is checked against the exact
+    // PID and PGID written immediately after spawn. If the launcher has already
+    // exited but descendants remain, their exact server-main/Agent Host path and
+    // per-launch session UUID are sufficient to identify the orphaned group.
+    if record.state == "running" && process_pid == record.pid {
+        return process_group == record.pgid && is_server_launcher;
+    }
+
+    // During the spawn-to-PID-record crash window, PID/PGID are still zero.
+    // For a running record, only known Node descendants are accepted here; a
+    // launcher row with a different PID must not impersonate the recorded leader.
+    if record.state == "starting" {
+        is_server_launcher || is_server_main || is_agent_host
+    } else {
+        is_server_main || is_agent_host
+    }
+}
+
+#[cfg(unix)]
+fn process_group_matches_record(record: &RuntimeRecord, process_group: i32) -> io::Result<bool> {
+    let output = Command::new("ps")
+        .args(["-ww", "-axo", "pid=,pgid=,command="])
+        .output()?;
+    if !output.status.success() {
+        return Err(io::Error::other("could not inspect process table for stale server recovery"));
+    }
+
+    for line in String::from_utf8_lossy(&output.stdout).lines() {
+        let mut fields = line.split_whitespace();
+        let Some(pid_text) = fields.next() else { continue };
+        let Some(pgid_text) = fields.next() else { continue };
+        let (Ok(pid), Ok(pgid)) = (pid_text.parse::<i32>(), pgid_text.parse::<i32>()) else {
+            continue;
+        };
+        let command_line = fields.collect::<Vec<_>>().join(" ");
+        if process_entry_matches_record(record, pid, pgid, process_group, &command_line) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+#[cfg(unix)]
+fn find_process_group_for_record(record: &RuntimeRecord) -> io::Result<Option<i32>> {
+    let output = Command::new("ps")
+        .args(["-ww", "-axo", "pid=,pgid=,command="])
+        .output()?;
+    if !output.status.success() {
+        return Err(io::Error::other("could not inspect process table for startup recovery"));
+    }
+
+    for line in String::from_utf8_lossy(&output.stdout).lines() {
+        let mut fields = line.split_whitespace();
+        let Some(pid_text) = fields.next() else { continue };
+        let Some(pgid_text) = fields.next() else { continue };
+        let (Ok(pid), Ok(pgid)) = (pid_text.parse::<i32>(), pgid_text.parse::<i32>()) else {
+            continue;
+        };
+        if pgid <= 1 {
+            continue;
+        }
+        let command_line = fields.collect::<Vec<_>>().join(" ");
+        if process_entry_matches_record(record, pid, pgid, pgid, &command_line) {
+            return Ok(Some(pgid));
+        }
+    }
+    Ok(None)
+}
+
+#[cfg(unix)]
+fn terminate_process_group(process_group: i32) -> io::Result<()> {
+    terminate_process_group_inner(process_group, None)
+}
+
+#[cfg(unix)]
+pub(crate) fn terminate_owned_process_group(process_group: i32, child: &mut Child) -> io::Result<()> {
+    terminate_process_group_inner(process_group, Some(child))
+}
+
+#[cfg(unix)]
+fn terminate_process_group_inner(
+    process_group: i32,
+    mut launcher_to_reap: Option<&mut Child>,
+) -> io::Result<()> {
+    if process_group <= 1 {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "refusing to signal an unsafe process-group ID",
+        ));
+    }
+
+    unsafe {
+        if libc::kill(-process_group, libc::SIGTERM) == -1 {
+            let error = io::Error::last_os_error();
+            if error.raw_os_error() != Some(libc::ESRCH) {
+                return Err(error);
+            }
+            return Ok(());
+        }
+    }
+
+    if wait_for_process_group_exit(
+        process_group,
+        PROCESS_TERM_GRACE,
+        launcher_to_reap.as_deref_mut(),
+    ) {
+        return Ok(());
+    }
+
+    eprintln!("Process group {process_group} did not exit after SIGTERM; escalating to SIGKILL.");
+    unsafe {
+        if libc::kill(-process_group, libc::SIGKILL) == -1 {
+            let error = io::Error::last_os_error();
+            if error.raw_os_error() != Some(libc::ESRCH) {
+                return Err(error);
+            }
+        }
+    }
+    if wait_for_process_group_exit(
+        process_group,
+        PROCESS_KILL_GRACE,
+        launcher_to_reap.as_deref_mut(),
+    ) {
+        Ok(())
+    } else {
+        Err(io::Error::new(
+            io::ErrorKind::TimedOut,
+            format!("process group {process_group} remained after SIGKILL"),
+        ))
+    }
+}
+

@@ -1,0 +1,178 @@
+## Operator runtime acceptance and follow-up defects — 2026-12-26
+
+- [x] User confirms built-in Chat and Agents surfaces are visible in the Tauri Workbench.
+- [x] User sent `merhaba` in Chat and received an AI response after dismissing the missing-extension popup. This is a Chat response smoke test, not a complete Agent-tool workflow acceptance.
+- [x] User reports native file/folder opening works, and dropping a file opens it in the Workbench.
+- [x] After Cmd+Q, runtime ownership record is `state=stopped`, with PID/PGID zero and empty session/executable.
+- [x] Post-quit process inspection for PIDs `73631, 83715, 83721, 83725, 84620, 84621, 84699` returned no process rows; listener inspection returned no REH/Agent Host listeners. The latest server log records a graceful management disconnect and Extension Host exit code 0. **Cmd+Q process cleanup is accepted for this run.**
+- [ ] GitHub login/Agent-binding flow displays `The extension 'GitHub.copilot-chat' cannot be installed because it was not found.` after login. Chat still answers after dismissal. Source audit found the fork root `product.json#trustedExtensionAuthAccess` still references the intentionally omitted extension for GitHub and GitHub Enterprise. v0.0.46 removes these references from the Tauri REH product JSON and adds package/runtime rejection gates. This is a suspected orphaned metadata reference, not a proven root cause until a rebuilt package is retested.
+- [ ] Close Folder does not clear the Explorer workspace. Source audit found the REH `WorkspaceProvider.createTargetUrl(undefined)` constructs `?ew=true` from origin/path and drops the Tauri `tkn` query parameter. v0.0.46 adds a Tauri-only route builder that retains the token and replaces only workspace query keys, plus regression tests. Rebuild the Web/REH package and verify Close Folder.
+- [ ] Run a real Agent task that exercises Agent Host tools; the successful greeting response confirms Chat text response only.
+- [ ] Verify Dock reopen, close-window-to-hide, Finder multi-item/workspace behavior and repeated launch/quit cycles.
+
+## Runtime readiness report — operator diagnostics — 2026-12-26
+
+- [x] Latest session directory: `d57ff865a8f54cc082ad6d55162646d7`.
+- [x] Runtime ownership record is `state=running`, PID/PGID `83715`, session UUID matches the latest session, and the recorded executable is the adjacent REH launcher.
+- [x] REH bound successfully to `127.0.0.1:61939`; stdout reported both `Server bound` and `Extension host agent listening`.
+- [x] REH announced its Web UI URL on port `61939` (the connection token is intentionally not copied into this record).
+- [x] Workbench-side management connection was established.
+- [x] Extension Host connection was established and process `84620` launched.
+- [x] Agent Host started; its IPC server listens on `127.0.0.1:54357` and the Workbench requested the upstream connection.
+- [x] Process inspection shows launcher, server-main, file watcher, Extension Host, Agent Host and Agent Host file watcher all owned by PGID `83715`.
+- [x] `lsof` independently confirms the REH and Agent Host loopback listeners on ports `61939` and `54357`.
+- [x] **Accepted:** current managed REH session reached server readiness; management and Extension Host connections were established; Agent Host started; process ownership is consistent within the current PGID.
+- [ ] The excerpt does not visually confirm that the Workbench rendered to the user, nor does it demonstrate a successful end-to-end Agent interaction.
+- [ ] The output does not include a post-Cmd+Q process listing. Graceful shutdown, complete descendant cleanup and the prior orphan PID `73631`'s final exit remain separate acceptance checks.
+
+## Operator validation report — overlay v0.0.43 — 2026-12-26
+
+- [x] Operator pulled `feat/tauri-shell` with `git pull --ff-only origin feat/tauri-shell`; Git reported "Already up to date".
+- [x] Local HEAD is `be0d8a001e5ededb1a2bac98c115835baf1ec40e`; `git status --short` produced no output, so the reported worktree was clean.
+- [x] Operator ran `cargo fmt`; the subsequent `cargo fmt --check` completed without formatting diagnostics.
+- [x] `cargo test`: **41 passed, 0 failed, 0 ignored**; test execution 0.03 s.
+- [x] `cargo tauri dev` compiled the debug binary and launched it successfully.
+- [x] No E0282 path-inference error or prior Rust unused-import/re-export warnings appeared in the reported build.
+- [x] The only emitted build warning was the build-script package validation notice confirming staged server commit `ed884f7380e3496d0cfe25c462274f316c836165`, version `1.152.0`.
+- [x] Runtime selected `/Volumes/Veri/github/vscode-reh-web-darwin-arm64` with the same package commit/version.
+- [x] Startup detected orphaned session `340c1c2beb1348c3a4e04747db13aedd`, PID/PGID `73631`, and entered the recovery path.
+- [x] Runtime reported persistent Workbench origin `http://127.0.0.1:61939/` and the one-time restoration of built-in Chat/Agents profile access.
+- [ ] The supplied output does not show recovery completion, successful REH readiness/TCP handshake, a visible Workbench, or process-group cleanup. Startup recovery is therefore **partially evidenced, not accepted**.
+- [ ] macOS lifecycle matrix: Finder open, Dock reopen, drag/drop, close-to-hide, Cmd+Q and complete process-group cleanup.
+- [ ] Visually confirm built-in Chat and Agents are present and an Agent workflow works after the rollback. Copilot Chat extension remains excluded from the default Tauri package by design.
+
+## Prior operator report — v0.0.41 (superseded by the v0.0.43 validation above)
+
+- [x] The earlier `cargo test` run also reported 41 passed, 0 failed.
+- [x] The runtime selected package commit `ed884f7380e3496d0cfe25c462274f316c836165`, version `1.152.0`.
+- [ ] The earlier startup excerpt recorded entry into orphan recovery but not completion or Workbench readiness.
+
+# Validation record
+
+## Completed during preparation
+
+- [x] Public fork page checked; repository is shown as a fork of `microsoft/vscode` with `main` selected.
+- [x] Current fork `.nvmrc` inspected: `24.23.0`.
+- [x] Current fork `package.json` inspected: `packageManager` is `pnpm@12.26.0` and `gulp` invokes the local Gulp installation.
+- [x] Fork Gulp source inspected: target `vscode-reh-web-darwin-arm64-min`; local output is sibling `../vscode-reh-web-darwin-arm64`; launcher name is `product.json#serverApplicationName` (`code-server-oss`).
+- [x] Azure pipeline rename inspected: `../vscode-reh-web-darwin-arm64` → `../vscode-server-darwin-arm64-web`.
+- [x] Current server source inspected for dynamic port selection, startup output, token-file and data-directory arguments.
+- [x] Tauri v2 resource/sidecar guidance inspected.
+- [x] Overlay structure created and JSON/Shell syntax checks run before packaging (see delivery response for exact checks).
+
+## Not completed
+
+- [ ] `pnpm install` on the user's checkout.
+- [ ] VS Code REH server build.
+- [ ] `cargo tauri dev` or Rust compilation.
+- [ ] WKWebView Workbench runtime test.
+- [ ] Debugger, Copilot/auth, broad VSIX compatibility and production packaging.
+- [ ] Release packaging, signing and notarization.
+
+## Environment limitation
+
+A local `git ls-remote https://github.com/kadirnacar/vscode.git HEAD` attempt failed because this execution environment could not resolve `github.com`. Consequently the archive is a source overlay and documentation package, not a modified full VS Code checkout. All unexecuted steps remain explicitly unchecked.
+- [x] Rust dev resolver source updated to support the local sibling Gulp output and CI-renamed sibling output.
+
+
+## User-reported runtime acceptance (2026-12-24)
+
+- [x] Tauri v2 application launches on Apple Silicon.
+- [x] VS Code Workbench is visible inside WKWebView.
+- [x] Integrated terminal: `uname -m` reports `arm64`; Git 2.50.1; bundled Node.js v22.16.0.
+- [x] Node test script executes and reports `darwin` / `arm64` / `PASS`.
+- [x] File write from terminal succeeds.
+- [x] Process inspection shows `code-server-oss`, Node `--type=extensionHost`, and Node `--type=ptyHost`.
+- [ ] Native macOS File menu and folder picker: implementation added in v0.0.6; user runtime test pending.
+- [ ] TypeScript web extension: activation error reported; root cause pending full underlying exception and browser bundle inspection.
+- [ ] Process cleanup after app quit not yet verified.
+
+
+## Updated user-reported runtime evidence (2026-12-25)
+
+- [x] User confirmed the Tauri app launches and VS Code Workbench is visible in WKWebView.
+- [x] User confirmed the integrated terminal, local workspace and Git smoke checks passed.
+- [x] User confirmed TypeScript files work and IntelliSense is active after the `compile-web` + REH packaging sequence.
+- [x] User process output confirmed a dedicated process group: launcher PID and PGID both `59246`, with `server-main`, Agent Host, file watcher and Extension Host descendants sharing PGID `59246`.
+- [ ] v0.0.9 Rust supervisor has not yet been compiled or run on the user's Mac.
+- [ ] After v0.0.9, verify one startup, Workbench navigation, normal Cmd+Q shutdown, and absence of the session's complete process group.
+
+
+## v0.0.36 Chat/Agents source audit — 2026-12-25
+
+- [x] GitHub branch `feat/tauri-shell` HEAD verified as `680a06e12053e048e97e6e030d88e80ae08510d3`.
+- [x] Latest commit inspected; it changes version/documentation only. The preceding functional change is `dfc3a86a6c2d259c1d8dcf8f61685dd6c9888b63`.
+- [x] User reported that the Tauri application built and launched successfully but the Chat/Agents interface did not visibly change.
+- [x] Source audit found that `workbench.common.main.ts` statically imports Chat, Agent Host, Remote Agent Host, Agent Plugins, Inline Chat, MCP and related session contributions without the Tauri product flag.
+- [x] Source audit found that `agentHost.contribution.ts` registers Agent Host contributions unconditionally.
+- [x] Confirmed that the current `ChatSetupContribution` guard suppresses setup/sign-in/re-enable registration only; it is not a complete Workbench feature gate.
+- [ ] Correct the actual Workbench entry-point/registration boundary for the Tauri-only build.
+- [ ] Add tests for absent Chat/Agents views, activity entries, commands, menu items and re-enable actions.
+- [ ] Add delayed-start and restore-session checks proving Agent Host process and agenthost.log are absent while Extension Host and PTY Host remain healthy.
+- [ ] Rebuild REH and verify `product.json#tauriDisableBuiltInChat`, package identity, staged identity and the runtime-selected server path.
+- [ ] Rebuild and run Tauri on macOS; record operator acceptance before marking Phase 1 complete.
+
+Static source review is not a Workbench runtime test. This documentation update does not contain a Chat/Agents implementation fix, a new REH build, a Cargo test run or a new macOS acceptance result. See `../ROADMAP.md` for the ordered next steps.
+
+
+## v0.0.37 Chat/Agents module-graph gate — implementation evidence
+
+- [x] Move the common Chat/Agents/MCP/session/remote-coding-agent import group behind an awaited product-policy dynamic import.
+- [x] Move web-only Agent Host client registrations, eager enablement service, MCP gallery and Agents Mode imports behind the same Tauri-only product policy.
+- [x] Add the pure product-policy unit test covering standard products and the Tauri flag.
+- [x] Add `verify-chat-agent-host-boundary.py` to static overlay validation and to the REH build preflight.
+- [x] Retain the existing `ChatSetupContribution` guard and product metadata package gate as defense in depth.
+- [ ] Run `./tauri-shell/scripts/validate-overlay.sh` on the operator's Mac.
+- [ ] Run the Workbench build and produce the new REH package; confirm `product.json#tauriDisableBuiltInChat` is true.
+- [ ] Stage the exact package and confirm source/staged commit and version identities match.
+- [ ] Run `cargo fmt --check` and `cargo test` on the operator's Mac.
+- [ ] Launch the new Tauri build and verify Chat/Agents/Agent Plugin/Remote Agent Host UI and commands are absent.
+- [ ] Verify no Agent Host process/startup log is created after startup delay and restored-profile launch.
+- [ ] Verify terminal, Extension Host, PTY Host, IntelliSense, debugger and third-party VSIX functionality remain healthy.
+
+This commit records source changes and new tests; it does not claim that the source verifier, TypeScript tests, REH build, Rust tests or Mac runtime acceptance were executed in the operator's checkout.
+
+
+## Operator build report — 2026-12-25 (overlay v0.0.37)
+
+- [x] Web/REH packaging reached the browser-entrypoint verification stage; 20 browser entrypoints were checked.
+- [x] Required TypeScript browser assets were present: extensions/typescript-language-features/dist/browser/extension.js and extensions/typescript-language-features/dist/browser/typescript/tsserver.web.js.
+- [x] The complete server package was copied into tauri-shell/src-tauri/resources/vscode-server-web and identity-verified.
+- [x] Operator checked both source and staged product.json: commit d3500cfdcd54c450253b727e37fdbea0d0e8dd28, version 1.152.0, tauriDisableBuiltInChat=true, and defaultChatAgent absent.
+- [ ] cargo fmt --check — reported formatting differences in src/workspace.rs.
+- [ ] cargo test — did not compile. Errors: Tauri-generated command helper macros not found because commands were re-exported under imported names; open_paths_or_queue missing from the native-menu module scope; Unix Permissions::mode() unavailable without PermissionsExt; and paths moved into workbench_url_or_queue before it was reused.
+- [ ] cargo tauri dev — also stopped at the same Rust compile errors; no new runtime UI or Agent Host acceptance was obtained.
+
+## Overlay v0.0.38 corrective source update
+
+- [x] Use fully qualified command module paths in generate_handler! and expose the command feature modules within the crate.
+- [x] Import the native workspace routing function and the Unix permission extension trait.
+- [x] Borrow workspace-open paths and clone only for deferred queue storage.
+- [x] Apply the rustfmt correction to workspace.rs.
+- [ ] Rerun cargo fmt --check and cargo test on the operator's Mac.
+- [ ] Launch Tauri and continue Phase 1 Chat/Agents/Agent Host runtime acceptance.
+
+## v0.0.39 — cancellation of built-in Chat/Agents suppression
+
+- [x] Restored `build/gulpfile.reh.ts`, `src/vs/base/common/product.ts`, `chatSetupContributions.ts`, `workbench.common.main.ts` and `workbench.web.main.ts` to the pre-opt-out fork snapshot at `6a52c8127d2a99c245d9c2963f6c37120dd7ab40`.
+- [x] Removed the four Tauri-specific Workbench policy/module files introduced for Chat/Agents suppression.
+- [x] Removed `tauriDisableBuiltInChat` from build, staging, package verification, release verification and Rust package validation.
+- [x] Removed persistent `chat.disableAIFeatures: true` enforcement. Added a one-time migration to `false` for the existing Tauri profile and a marker so later user choices are not overwritten.
+- [x] Removed the Chat/Agents and Agent Host suppression phase from the active roadmap.
+- [x] Preserved the Tauri shell, root README, Tauri README/docs, native menus, server lifecycle, security and default Copilot Chat extension exclusion.
+- [ ] Run overlay validation, `cargo fmt --check`, `cargo test` and target-Mac runtime checks after pulling this commit.
+
+Earlier v0.0.35–v0.0.38 Chat/Agents suppression entries in this file and the changelog are historical records only. They are superseded by the v0.0.39 rollback and are not current product requirements.
+
+
+## v0.0.41 — native application lifecycle extraction
+
+- [x] Operator built and staged the REH package at commit `ed884f7380e3496d0cfe25c462274f316c836165`, version `1.152.0`; all 20 browser entrypoints and the required TypeScript web assets passed, and 4,260 files were copied with identity verification.
+- [x] Operator confirmed the one-time profile migration marker exists and `chat.disableAIFeatures: false`.
+- [x] Extracted the Tauri `RunEvent`/`WindowEvent` callback into `src-tauri/src/app/lifecycle.rs`; the app composition module now registers `lifecycle::handle_event`.
+- [ ] `cargo fmt --check` after the extraction.
+- [ ] `cargo test` after the extraction.
+- [ ] macOS runtime checks for Finder open, Dock reopen, drag/drop, close-to-hide and Cmd+Q process-group cleanup.
+- [ ] Confirm Chat/Agents UI and Agent workflow in the restored Workbench runtime.
+
+The extraction is source-implemented but not yet operator-compiled or runtime-accepted. No claim of Cargo or macOS validation is made by this record.

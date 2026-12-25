@@ -1,0 +1,413 @@
+# Code - OSS (Tauri shell)
+
+**Overlay version: v0.0.46**
+
+## Restored upstream Workbench feature behavior (v0.0.39)
+
+The Tauri port keeps the fork's built-in VS Code Chat, Agents, Agent Host, Remote Agent Host and MCP features available. The Workbench entrypoint files and product configuration in the repository root are restored to their pre-opt-out fork snapshot; no Tauri-only Chat suppression flag is added to REH product metadata.
+
+Profiles created by an earlier Tauri build may contain `chat.disableAIFeatures: true`, which was previously re-applied on every launch. On the first launch after this update, the Rust shell changes that one setting to `false` and records a migration marker. It does not keep enforcing the value, so the user controls the setting from then on.
+
+The separate default-package policy for excluding the GitHub Copilot Chat extension remains unchanged. It does not suppress the built-in Workbench Chat/Agents modules. The Tauri-only REH package transformation also removes `GitHub.copilot-chat` from `builtInExtensionsEnabledWithAutoUpdates`, preventing a gallery update/install attempt for an extension that is intentionally not shipped. The fork-root `product.json` remains unchanged.
+
+## Fresh-checkout Rust test prerequisite (v0.0.33)
+
+The tracked `src-tauri/resources/vscode-server-web/README-placeholder.txt` keeps the configured Tauri resource directory present in a fresh checkout. Debug `cargo test` is allowed to run before the Web/REH server package is built; the build script emits a warning and the app shows its setup screen if launched without a staged package. Before running the desktop app, build the macOS ARM64 Web/REH package and run `copy-server-bundle.sh` to replace the placeholder with the complete identity-verified server bundle. The static overlay validator checks that this placeholder remains tracked.
+
+## Server resolver regression validator correction (v0.0.32)
+
+The v0.0.25 server-bundle validator now checks the actual `resolve_server_directory` flow: in debug builds, the adjacent development package is preferred before the packaged-resource fallback. Its ordering check recognizes the current `let resource_dir = handle.path().resource_dir()` form and fails as a normal assertion rather than raising an exception when an older source expression is absent.
+
+## Historical regression validator maintenance (v0.0.31)
+
+The v0.0.21–v0.0.25 validators continue checking their original native-menu, Web Inspector, scoped event permissions, accelerator and server-staging behavior on later overlay versions. Version compatibility is expressed as a minimum version rather than a fixed list. Their Rust import assertions inspect symbol names instead of formatting. `apply-overlay.sh` reports the installed version from `OVERLAY-VERSION`.
+
+## Operator script executable modes (v0.0.30)
+
+Every shell script under `tauri-shell/scripts/` is committed with executable mode. The full overlay validator checks that permission and shell syntax before running feature regressions.
+
+## Production release bundle integrity (v0.0.27)
+
+Production builds require a staged, identity-verified VS Code Web/REH server package under src-tauri/resources/vscode-server-web. The Tauri build script validates its product metadata, launcher, Node runtime, server entrypoint, browser extension directory, and the absence of the default Copilot Chat extension/agent registration. It embeds the staged server commit and version into the Rust binary.
+
+Release runtime resolution is strict: it ignores development checkout candidates, rejects VSCODE_TAURI_SERVER_DIR, and loads only Contents/Resources/resources/vscode-server-web inside the packaged application. The runtime checks the package identity, required files, executable permissions, and resource path containment before launching the server.
+
+After cargo tauri build --target aarch64-apple-darwin, verify the produced app bundle:
+
+    ./tauri-shell/scripts/verify-release-bundle.sh "tauri-shell/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Code - OSS (Tauri).app"
+
+The verifier compares the app's embedded REH identity with the staged source, checks the app executable and packaged Node runtime for arm64, validates required server components, and rechecks browser extension entrypoints. It does not perform code signing, notarization, or a clean-machine runtime test; those remain later release gates.
+
+## Icon asset tracking correction (v0.0.29)
+
+The repository no longer ignores the generated Tauri bundle icons. The `validate-overlay.sh` workflow calls `prepare-icons.sh`, which creates missing assets from `ui/icon.svg` using the Tauri CLI and validates PNG dimensions/RGBA encoding plus ICNS/ICO presence. This fixes fresh checkouts where `src-tauri/icons/` was absent.
+
+## Release verifier correction (v0.0.28)
+
+The release verifier requires executable permissions only for `bin/code-server-oss` and the packaged `node` runtime. The `out/server-main.js` entrypoint is a JavaScript file loaded by Node, so it is checked for regular-file presence rather than an executable bit. The historical v0.0.20 menu validator checks the Rust test module's imported symbol names without depending on formatting.
+
+## Default GitHub Copilot policy (v0.0.26)
+
+The macOS Tauri build sets `VSCODE_TAURI_DISABLE_COPILOT=1`. The REH Web packaging task then excludes the local `extensions/copilot` (GitHub Copilot Chat) extension and removes `defaultChatAgent` from the packaged `product.json`. The packaged-web verifier and server staging script fail closed if either the extension directory or default-agent metadata remains.
+
+This policy applies only to the Tauri REH build launched by `build-web-runtime-macos-arm64.sh`. It does not delete the extension from the source checkout or alter other VS Code build targets. Existing per-user extension installations, settings, and profile data are not deleted or rewritten.
+
+## Server bundle identity and debug selection (v0.0.25)
+
+The server staging script now uses `rsync --checksum`, not only rsync's default size/mtime quick-check. This prevents a rebuilt package's `product.json` (or another asset) from being skipped when its byte length and modification time happen to match the previous copy. After staging, the script compares source and destination `product.json` commit/version values and fails closed on mismatch.
+
+Debug Tauri builds now prefer the current adjacent `vscode-reh-web-darwin-arm64` build output before falling back to `target/debug/resources/vscode-server-web`. Release builds continue to use the packaged Tauri resource directory. Startup logs the canonical server package path selected.
+
+After applying this overlay, run `./tauri-shell/scripts/copy-server-bundle.sh`, then `cd tauri-shell && cargo tauri dev`. The copy script itself does not rebuild Rust or the Web/REH runtime.
+
+A separate Tauri v2 desktop shell around the official VS Code Web/Remote Extension Host (REH) web server build. The upstream VS Code source tree remains unchanged.
+
+## Native menu event permissions (v0.0.23)
+
+The main Workbench capability is limited to the `main` window and the local `http://127.0.0.1:*` server origin. It explicitly grants `core:event:allow-listen` and `core:event:allow-unlisten` so the Workbench can receive native menu action tokens and dispose its event listener. It does not enable the broader `core:default` permission set. Native menu structure synchronization remains a separate `allow-sync-native-menubar` command permission.
+
+## Native keybinding accelerator correction (v0.0.24)
+
+The Workbench menu bridge now uses the VS Code `ResolvedKeybinding.getElectronMenuAccelerator()` API for native menu shortcuts. Multi-stroke chords are intentionally omitted from native accelerators and remain handled by the Workbench. Shortcut resolution is isolated so a missing/unsupported accelerator cannot abort installation of the complete native menu tree.
+
+After applying v0.0.24, rebuild the VS Code Web/REH runtime and restage the server bundle before launching Tauri. This patch changes `tauriNativeMenu.ts`, which is compiled into the Workbench bundle.
+
+## Supported prototype target
+
+- macOS on Apple Silicon (`aarch64-apple-darwin`).
+- VS Code server package produced from the same checkout/commit as the UI shell.
+- Tauri v2 + Rust; server process is launched and supervised by Rust.
+
+Intel macOS and Windows/Linux are future targets. Do not copy an arm64 server build into another architecture's application bundle.
+
+
+## macOS shell compatibility note (v0.0.10)
+
+The startup diagnostics script must run with Apple's system Bash 3.2. Do not use Bash 4 parameter transformations such as `${var^^}` in operator scripts unless the project explicitly pins a newer Bash. The diagnostics script uses a portable `case` statement to label stdout/stderr, and `validate-overlay.sh` runs it against isolated fixture logs as a runtime smoke test.
+
+## 1. Prerequisites
+
+From the VS Code repository root:
+
+```bash
+nvm install
+nvm use
+node --version                 # expected from this fork's .nvmrc: v24.23.0
+corepack enable
+corepack pnpm --version        # expected packageManager: 12.26.0
+corepack pnpm install --frozen-lockfile
+```
+
+**Important:** the install must finish successfully. Its `postinstall` installs the `build/` and
+`remote/` roots separately. Do not start the Gulp build after a failed `remote/.pnpmfile.mjs` hook.
+The fork pins `pnpm@12.26.0` at root and in `remote/package.json`; do not upgrade pnpm independently.
+To isolate that hook failure, run `./tauri-shell/scripts/diagnose-remote-pnpm-hook.sh` and share its output/log.
+
+For Tauri on macOS, install Xcode Command Line Tools and Rust:
+
+```bash
+xcode-select --install
+rustup update stable
+rustup target add aarch64-apple-darwin
+cargo install tauri-cli --locked --version '^2'
+```
+
+The versions above are read from the fork's current public `main` files on 2026-12-24. If the fork changes `.nvmrc` or `package.json#packageManager`, follow the checked-out files rather than hard-coding these values.
+
+
+## Built-in feature policy
+
+The Tauri shell does not disable or hide VS Code's built-in Chat, Agents, Agent Host, Remote Agent Host or MCP features. These remain controlled by the upstream Workbench and the user's normal settings.
+
+The native Rust implementation is split by feature: application composition, native commands, server bundle/profile/runtime supervision, and workspace routing. Command and runtime features have nested modules for external URL/menu operations and process ownership/readiness/lifecycle. See [the modular Rust architecture note](docs/ARCHITECTURE-MODULAR-RUST.md).
+
+## 2. Build browser extensions, then the VS Code Web/REH server
+
+**Important TypeScript/Web Extension Host build requirement (v0.0.7):** the TypeScript extension manifest declares `browser: ./dist/browser/extension`, but that output is not produced by the `vscode-reh-web-darwin-arm64-min` Gulp target alone. The separate root `compile-web` task discovers every `extensions/**/esbuild.browser.mts`, bundles each browser extension, and runs browser typechecks. Run it before packaging the REH server. The packaging task then collects the existing `dist/browser` files using the extension's `.vscodeignore` rules (which do not exclude `dist`).
+
+The `build-web-runtime-macos-arm64.sh` script automates this exact sequence and verifies the packaged browser entrypoints. v0.0.8 fixes its post-build `SCRIPT_DIR` initialization and adds `stage-existing-server-bundle.sh` for reusing a build that has already completed. The successful completion of the Gulp target is not enough by itself: the packaged launcher and browser bundles must exist. In a local checkout, `build/gulpfile.reh.ts` writes the package one directory above the checkout as `../vscode-reh-web-darwin-arm64/`. The Azure pipeline then renames that directory to `../vscode-server-darwin-arm64-web/`; that rename is not performed by the local Gulp task.
+
+Run this from the repository root:
+
+```bash
+./tauri-shell/scripts/build-web-runtime-macos-arm64.sh
+```
+
+The script performs:
+
+1. Exact `.nvmrc` and `package.json#packageManager` version checks.
+2. `corepack pnpm run compile-web` to build all browser extension bundles and typecheck their browser entrypoints.
+3. Verification that `extensions/typescript-language-features/dist/browser/extension.js` and `dist/browser/typescript/tsserver.web.js` exist.
+4. `corepack pnpm run gulp vscode-reh-web-darwin-arm64-min` to package the REH distribution after those browser bundles exist.
+5. Verification of every packaged extension manifest's `browser` entry.
+
+`build-server-macos-arm64.sh` remains as a backward-compatible alias to the new script.
+
+The local Gulp task writes this package beside the checkout (not inside it):
+
+```text
+../vscode-reh-web-darwin-arm64/
+└── bin/code-server-oss
+```
+
+The launcher name comes from `product.json#serverApplicationName`. The official Azure pipeline performs a subsequent `mv` to `../vscode-server-darwin-arm64-web/`; a local Gulp invocation does not. Verify the local output:
+
+```bash
+test -x ../vscode-reh-web-darwin-arm64/bin/code-server-oss
+../vscode-reh-web-darwin-arm64/bin/code-server-oss --help
+```
+
+The task name, local package directory, and CI archive directory are distinct: Gulp task `vscode-reh-web-darwin-arm64-min` writes `../vscode-reh-web-darwin-arm64`; Azure CI renames it to `../vscode-server-darwin-arm64-web`. If the local package is not found, run:
+
+```bash
+./tauri-shell/scripts/inspect-server-output.sh
+```
+
+The inspection does not modify the checkout. It lists candidate package directories and any `code-server-oss` launchers it can find. If the launcher is in a different directory, pass that directory to `copy-server-bundle.sh` using `VSCODE_TAURI_SERVER_DIR`.
+
+For a build that has already completed, do not rerun the Gulp pipeline just to stage it. Instead run this no-rebuild sequence from the VS Code repository root:
+
+```bash
+./tauri-shell/scripts/inspect-server-output.sh
+./tauri-shell/scripts/stage-existing-server-bundle.sh
+```
+
+The stage script locates the existing package, verifies browser entries (including TypeScript), runs the launcher `--help` check, and calls the copy script. To verify manually before copying:
+
+```bash
+./tauri-shell/scripts/verify-packaged-web-extensions.sh ../vscode-reh-web-darwin-arm64
+```
+
+## 3. Copy the server distribution into Tauri resources
+
+From the VS Code repository root:
+
+```bash
+./tauri-shell/scripts/copy-server-bundle.sh
+```
+
+This copies the complete server distribution (not just the launcher) to:
+
+```text
+tauri-shell/src-tauri/resources/vscode-server-web/
+```
+
+The resource directory is deliberately kept out of Git except for a small placeholder file; the copy script replaces that placeholder with the real build output. For a distributable app, the package step bundles this resource tree into the `.app` resources.
+
+## 4. Run the Tauri shell
+
+```bash
+cd tauri-shell
+cargo tauri dev
+```
+
+For an explicit server path during development:
+
+```bash
+VSCODE_TAURI_SERVER_DIR="/absolute/path/to/vscode-reh-web-darwin-arm64" cargo tauri dev
+```
+
+For `cargo tauri dev`, Rust can resolve either the staged resource bundle or the local sibling Gulp output directly. For distributable builds, still stage the full server package into `src-tauri/resources/vscode-server-web/` with the copy script.
+
+The Rust process supervisor will:
+
+1. Create private application-data and per-launch log directories.
+2. Generate a random connection token and write it to a permission-restricted token file.
+3. Start `bin/code-server-oss` bound only to `127.0.0.1`, using the persisted loopback port in the app-data `server-port` file.
+4. Read both stdout and stderr for any supported readiness line: `Web UI available at`, `Server bound to`, or `Extension host agent listening on`.
+5. Poll the launcher exit status while waiting, and distinguish early exit, closed streams and startup timeout.
+6. Verify that the persisted loopback TCP port is reachable before navigating the WebView to `http://127.0.0.1:<persisted-port>/?tkn=<token>`.
+7. On startup failure or app exit request, send SIGTERM to the dedicated process group, poll for shutdown, escalate to SIGKILL if needed, and reap the launcher.
+
+Each run writes fresh `server-stdout.log` and `server-stderr.log` files under `logs/sessions/<session-id>/`. The active session ID is stored in `logs/latest-session.txt`. This avoids mixing stale port announcements from previous runs with the current startup attempt. Use `scripts/diagnose-server-startup.sh` to inspect the latest run.
+
+The first prototype intentionally uses Rust `std::process::Command` to supervise the server package directory. It does **not** register the VS Code server directory as a Tauri `externalBin` sidecar: that feature is designed for a discrete executable, while this server distribution must retain its sibling files and directory layout. The shell plugin remains an option for a future dedicated launcher binary, not a requirement for this folder-based package.
+
+## Developer tools (debug builds)
+
+When running the shell with `cargo tauri dev`, open the macOS Web Inspector using **View → Toggle Developer Tools** or `⌘ Option I` (`Cmd+Option+I`). The menu entry is part of the native Tauri View menu and remains present after the Workbench MenuRegistry menu synchronization. Select the same command again to close the inspector.
+
+The inspector command is intentionally compiled only into debug builds. Do not enable the Tauri `devtools` Cargo feature for public release builds: on macOS the inspector API uses private WebKit functions and is not suitable for Mac App Store distribution. Native Rust startup and IPC diagnostics continue to appear in the terminal where `cargo tauri dev` was launched.
+
+## 5. Application icons (v0.0.29)
+
+The source artwork is `ui/icon.svg`. Tauri's platform bundle assets are generated under `src-tauri/icons/` and remain trackable by Git; the shell's `.gitignore` no longer excludes them.
+
+The main overlay validator runs `prepare-icons.sh`. If any required PNG, ICNS or ICO file is missing, it invokes the Tauri CLI from the correct `tauri-shell` working directory:
+
+```bash
+./tauri-shell/scripts/prepare-icons.sh
+```
+
+The preparation script runs `cargo tauri icon ui/icon.svg` only when an output is missing, then validates PNG dimensions, 8-bit RGBA encoding, and ICNS/ICO presence. To intentionally regenerate after changing the artwork, run the same Tauri command from the `tauri-shell` directory; this replaces the generated icon assets.
+
+Then build a distributable package with:
+
+```bash
+cargo tauri build --target aarch64-apple-darwin
+```
+
+The full app packaging step has not been run in this environment. In `cargo tauri dev`, a missing server bundle now produces a visible instruction in the splash screen rather than terminating setup; the actual workbench still requires the copied server package.
+
+## Data locations
+
+The prototype uses Tauri's application-data directory for server data, user data, installed extensions, logs and the connection-token file. This keeps the VS Code shell's profile separate from any existing VS Code installation. The exact path is determined by Tauri from `com.kadirnacar.code-tauri`.
+
+## Clean uninstall and profile reset (macOS)
+
+To remove an older Tauri installation and start with a fresh app profile:
+
+1. Quit **Code - OSS (Tauri)** normally with `⌘Q`. Do not force-kill generic `node` processes; the app owns and shuts down its server process group.
+2. Locate the installed app bundle with:
+
+   ```bash
+   mdfind "kMDItemCFBundleIdentifier == 'com.kadirnacar.code-tauri'"
+   ```
+
+   Move the returned **Code - OSS (Tauri).app** bundle(s) to Trash in Finder. The app may be in `/Applications` or another location.
+3. Back up and remove only this app's macOS profile and preference files:
+
+   ```bash
+   BACKUP="$HOME/Desktop/Code-Tauri-reset-backup-$(date +%Y%m%d-%H%M%S)"
+   mkdir -p "$BACKUP"
+
+   APP_DATA="$HOME/Library/Application Support/com.kadirnacar.code-tauri"
+   if [ -d "$APP_DATA" ]; then
+     mkdir -p "$BACKUP/Application Support"
+     ditto "$APP_DATA" "$BACKUP/Application Support/com.kadirnacar.code-tauri"
+   fi
+
+   for ITEM in \
+     "$HOME/Library/Caches/com.kadirnacar.code-tauri" \
+     "$HOME/Library/Logs/com.kadirnacar.code-tauri" \
+     "$HOME/Library/Saved Application State/com.kadirnacar.code-tauri.savedState" \
+     "$HOME/Library/Preferences/com.kadirnacar.code-tauri.plist"
+   do
+     if [ -e "$ITEM" ]; then
+       RELATIVE="${ITEM#"$HOME/Library/"}"
+       mkdir -p "$BACKUP/$(dirname "$RELATIVE")"
+       ditto "$ITEM" "$BACKUP/$RELATIVE"
+     fi
+   done
+
+   rm -rf \
+     "$APP_DATA" \
+     "$HOME/Library/Caches/com.kadirnacar.code-tauri" \
+     "$HOME/Library/Logs/com.kadirnacar.code-tauri" \
+     "$HOME/Library/Saved Application State/com.kadirnacar.code-tauri.savedState" \
+     "$HOME/Library/Preferences/com.kadirnacar.code-tauri.plist"
+
+   echo "Profile backup: $BACKUP"
+   ```
+
+This removes the Tauri app's user settings, installed extensions, app server data, persisted Workbench port/origin metadata, caches, logs and saved window state. It does **not** remove the VS Code source repository, files in your project/workspace folders, or another VS Code installation. Keep the Desktop backup until the fresh installation has been checked; remove it yourself later if no longer needed.
+
+## Native macOS menu and workspace opening (v0.0.6)
+
+The Rust shell installs a native macOS menu. Its first submenu is the application menu (About, Services, Hide, Show All, Quit), followed by File, Edit, View and Window. Standard Edit commands and native window actions are explicitly included because installing a custom Tauri menu replaces the default menu.
+
+`File → Open Folder…` opens the native folder picker through `tauri-plugin-dialog`. On selection, the Rust shell navigates the existing Workbench URL to `?folder=<absolute-path>`, preserving the `tkn` authentication parameter. The original v0.0.6 prototype used a `file://` query value; that format was incorrect for the remote Workbench and is superseded by the absolute remote-path contract in v0.0.18. No VS Code source files are patched for this native menu action.
+
+`View → Reload Workbench` reloads the current WebView. The File menu also includes Close Window. Multi-window management, recent workspaces, full VS Code shortcut chords, file open/save dialogs, drag-and-drop, and menu-state synchronization remain future work.
+
+To validate all packaged browser extension entries, including TypeScript:
+
+```bash
+./tauri-shell/scripts/verify-packaged-web-extensions.sh ../vscode-reh-web-darwin-arm64
+./tauri-shell/scripts/diagnose-typescript-web-extension.sh
+```
+
+The TypeScript browser entry is built by the separate `pnpm run compile-web` task. The REH target task does not invoke that task automatically. The diagnostic now compares source and packaged outputs. Only after both the browser entry and `typescript/tsserver.web.js` exist should a remaining activation error be investigated in `Developer: Show Logs...` → `Extension Host (Web)`.
+
+## Current limitations
+
+- Native `File → Open Folder…` is implemented in the overlay but requires runtime verification on the Mac after `cargo tauri dev`.
+- Full VS Code keyboard chord forwarding (including `Cmd+K` chords) is not yet implemented.
+- The included icon is prototype branding; replace it with final product artwork before public distribution.
+- xterm.js/WebGL fallback behavior on WKWebView is not validated yet.
+- Full VS Code extension compatibility has not been accepted merely because the REH web build succeeds; validate LSP, debugger, terminal, extension host and authentication separately.
+- This is not an Electron replacement of the upstream source. Electron files and existing build paths are preserved.
+
+## Server startup and process supervision (v0.0.9)
+
+The port handshake reads stdout and stderr concurrently. It recognizes all startup messages observed in the server logs, does not reuse old append-only logs, polls the launcher exit state, and checks the resulting loopback port before loading the Workbench. Startup failures stop the process group. App `ExitRequested`, final `Exit`, and managed-state drop all invoke idempotent cleanup.
+
+Run the current-session diagnostics with:
+
+```bash
+./tauri-shell/scripts/diagnose-server-startup.sh
+```
+
+The code's process-group supervision still requires a real macOS acceptance test: run the app, quit normally with Cmd+Q, then check that the launcher, server-main, file watcher, Extension Host and PTY Host processes from that run are gone. Agent Host is a normal VS Code feature process when requested by the Workbench; it is not suppressed by the Tauri shell.
+
+
+## Single-instance runtime lock and crash recovery (v0.0.11)
+
+The Tauri shell acquires a macOS/Unix `flock` on `~/Library/Application Support/com.kadirnacar.code-tauri/runtime.lock` before it writes the shared connection token or starts the server. A second app instance exits instead of sharing the same profile. The lock descriptor is close-on-exec and is not inherited by Node.js descendants.
+
+The lock file stores a `starting` session UUID/executable record before spawn and the active launcher PID/PGID immediately after spawn. This supports recovery even if the app crashes between process creation and the PID record write. When a new app acquires a lock left by an unclean exit, it verifies the candidate process group using `ps` and the exact server executable/server-main path plus session ID. Only a verified group is terminated. If a process group exists but cannot be verified or stopped, startup fails closed and leaves the record for operator inspection. A normal shutdown marks the record stopped only after the process group is confirmed gone.
+
+Operator commands:
+
+```bash
+./tauri-shell/scripts/inspect-runtime-ownership.sh
+./tauri-shell/scripts/diagnose-server-startup.sh
+```
+
+Legacy orphaned processes from overlays before v0.0.11 have no `runtime.lock` ownership record; inspect and clean those once before testing v0.0.11 crash recovery. Do not use broad `pkill node` commands.
+
+
+## Runtime ownership hardening (v0.0.12)
+
+Recovery now verifies the recorded launcher PID as well as PGID, canonical executable and per-launch session. If the launcher has exited, only a verified server-main/Agent Host descendant in that same session can identify the orphan. On shutdown failure, the Rust shell retains its `Child` handle and does not mark the runtime stopped; child ownership is cleared only after the process group is terminated and the launcher is waited/reaped. See `docs/SUPERVISOR-HARDENING-V0.0.12.md`.
+
+
+Overlay v0.0.13 adds the native Workbench dialog and external URL integration. See `docs/TAURI-NATIVE-WORKBENCH-INTEGRATION-V0.0.13.md` and the package-root `apply-overlay.sh` for application and acceptance steps.
+
+
+## Workbench origin persistence (v0.0.14)
+
+The launcher stores a single loopback port in the app-data `server-port` file and reuses it instead of requesting `--port 0` on every launch. This keeps the Workbench browser origin stable so browser-side preferences such as themes and extension enablement survive restarts. If the stored port is busy, startup fails closed; see `docs/WORKBENCH-ORIGIN-PERSISTENCE-V0.0.14.md`.
+
+
+## v0.0.15 macOS system integration
+
+See `docs/MACOS-INTEGRATION-V0.0.15.md` for Finder associations, Dock reopen behavior, drag/drop, system notifications, native menu accelerators, and the installed `.app` Launch Services registration step.
+
+
+The suggested Git commit message for this overlay is included at the package root in `GIT-COMMIT-MESSAGE.txt`.
+
+
+## v0.0.16 Rust compile compatibility fix
+
+- Match Tauri's non-exhaustive `RunEvent::WindowEvent` using `..` while preserving the `main` window event handling.
+- Remove the unused `uuid::Uuid` import; call sites continue to use fully-qualified `uuid::Uuid`.
+- Add static regression checks for both conditions.
+
+
+## v0.0.17 Finder URI correction
+
+The Rust `url` crate does not permit changing a `file://` URL to the non-special `vscode-remote://` scheme with `set_scheme`. Finder file-open routing now constructs the remote URI from the source file URL's encoded path and the Workbench host/port. Tests compare macOS temporary paths after canonicalization so `/var` and `/private/var` do not produce false failures.
+
+
+## v0.0.18 Finder remote path query correction
+
+Finder folder and workspace routes now use absolute POSIX path query values, not `file://` URIs. The remote Workbench converts these leading-slash values to `vscode-remote://<authority>/...`. This fixes folder opens that otherwise fail in the Explorer and blank windows when opening documents/workspaces through Finder.
+
+## v0.0.19 — Native VS Code menubar and GitHub releases
+
+The Workbench's resolved `MenuRegistry`/`IMenuService` menubar contributions are synchronized with the native macOS menu bar. File, Edit, Selection, View, Go, Run, Terminal and Help actions, nested submenus, menu separators, visibility, enablement, toggle state, localized labels and single-stroke accelerators are mirrored. Menu clicks call the original `MenuItemAction.run()` in the Workbench; contributed extension menu actions are included when registered in the corresponding menubar menus.
+
+The root VS Code fork README is updated with download/update links to https://github.com/kadirnacar/vscode/releases/latest and https://github.com/kadirnacar/vscode/releases. `GITHUB-RELEASE-v0.0.19.md` is the publication draft. The hosted GitHub README and Release are not published automatically by applying this overlay.
+
+This covers the registered native menubar surface in the Web/REH Workbench. Context menus remain in the Workbench UI, and Electron-only APIs/features outside the Web/REH target are not created by this bridge.
+
+
+## v0.0.20 native menubar acceptance corrections
+
+This corrective overlay imports `NativeMenuModel` into the Rust test module, copies the package commit message explicitly to the checkout root, and adds static regression checks for both. The v0.0.19 GitHub Release draft remains the feature publication draft. See `docs/CHANGELOG-OVERLAY.md` and `README-TAURI-PORT-OVERLAY.md` for operator steps.
+
+
+## v0.0.21 native menu IPC correction
+
+The TypeScript Workbench bridge sends `actionToken` in camelCase. The Rust native-menu action variant explicitly maps this JSON property to `action_token` (and retains the snake_case alias). Its deserialization regression test verifies tokens in top-level, nested and Preferences menu actions. Run `cargo test` on macOS; the expected suite contains 28 tests.

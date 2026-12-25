@@ -23,6 +23,7 @@ import type { IWorkbenchConstructionOptions, IWorkspace, IWorkspaceProvider } fr
 import { AuthenticationSessionInfo } from '../../../workbench/services/authentication/browser/authenticationService.js';
 import type { IURLCallbackProvider } from '../../../workbench/services/url/browser/urlService.js';
 import { create } from '../../../workbench/workbench.web.main.internal.js';
+import { buildTauriWorkspaceNavigationUrl } from '../../../workbench/services/host/browser/tauriWorkspaceNavigation.js';
 
 interface ISecretStorageCrypto {
 	seal(data: string): Promise<string>;
@@ -515,6 +516,23 @@ class WorkspaceProvider implements IWorkspaceProvider {
 	}
 
 	private createTargetUrl(workspace: IWorkspace, options?: { reuse?: boolean; payload?: object }): string | undefined {
+
+		// Tauri owns a single WKWebView. Keep its connection token and unrelated
+		// query state while changing the workspace route; generic browser URLs remain
+		// unchanged for non-Tauri deployments.
+		if ((mainWindow as Window & { __TAURI__?: unknown }).__TAURI__) {
+			let route: { kind: 'folder' | 'workspace'; value: string } | undefined;
+			if (workspace && isFolderToOpen(workspace)) {
+				route = { kind: 'folder', value: decodeURIComponent(this.encodeWorkspacePath(workspace.folderUri)) };
+			} else if (workspace && isWorkspaceToOpen(workspace)) {
+				route = { kind: 'workspace', value: decodeURIComponent(this.encodeWorkspacePath(workspace.workspaceUri)) };
+			}
+			return buildTauriWorkspaceNavigationUrl(
+				new URL(mainWindow.location.href),
+				route,
+				options?.payload
+			).toString();
+		}
 
 		// Empty
 		let targetHref: string | undefined = undefined;

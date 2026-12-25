@@ -13,6 +13,7 @@ import { IResourceEditorInput, ITextEditorOptions } from '../../../../../platfor
 import { ILayoutService } from '../../../../../platform/layout/browser/layoutService.js';
 import { EditorCloseContext, IEditorCloseEvent, IUntypedEditorInput } from '../../../../common/editor.js';
 import { BrowserHostService } from '../../browser/browserHostService.js';
+import { buildTauriWorkspaceNavigationUrl } from '../../browser/tauriWorkspaceNavigation.js';
 import { TestEditorService, TestFileEditorInput, TestLayoutService, workbenchInstantiationService } from '../../../../test/browser/workbenchTestServices.js';
 import { TestFileService } from '../../../../test/common/workbenchTestServices.js';
 
@@ -60,7 +61,43 @@ suite('BrowserHostService', () => {
 		await assert.rejects(BrowserHostService.screenshotFromCanvas({ toBlob: callback => callback(null) }), /Failed to create blob from canvas/);
 	});
 
-	test('--wait with --goto releases once the editor without line/column is closed', async () => {
+	test('Tauri close-workspace route retains the connection token and unrelated query state', () => {
+		const current = new URL('http://127.0.0.1:61939/?tkn=secret-token&theme=dark&folder=%2FUsers%2Ftest%2Fproject&payload=%5B%5D');
+		const target = buildTauriWorkspaceNavigationUrl(current, undefined);
+
+		assert.strictEqual(target.origin, current.origin);
+		assert.strictEqual(target.searchParams.get('tkn'), 'secret-token');
+		assert.strictEqual(target.searchParams.get('theme'), 'dark');
+		assert.strictEqual(target.searchParams.get('ew'), 'true');
+		assert.strictEqual(target.searchParams.has('folder'), false);
+		assert.strictEqual(target.searchParams.has('workspace'), false);
+		assert.strictEqual(target.searchParams.has('payload'), false);
+	});
+
+	test('Tauri folder route replaces the previous workspace while retaining the token', () => {
+		const current = new URL('http://127.0.0.1:61939/?tkn=secret-token&workspace=%2FUsers%2Ftest%2Fproject.code-workspace');
+		const target = buildTauriWorkspaceNavigationUrl(current, { kind: 'folder', value: '/Users/test/next project' });
+
+		assert.strictEqual(target.searchParams.get('tkn'), 'secret-token');
+		assert.strictEqual(target.searchParams.get('folder'), '/Users/test/next project');
+		assert.strictEqual(target.searchParams.has('workspace'), false);
+		assert.strictEqual(target.searchParams.has('ew'), false);
+	});
+
+	test('Tauri workspace route replaces the previous folder and serializes payload', () => {
+		const current = new URL('http://127.0.0.1:61939/?tkn=secret-token&folder=%2FUsers%2Ftest%2Fold-project');
+		const target = buildTauriWorkspaceNavigationUrl(
+			current,
+			{ kind: 'workspace', value: '/Users/test/project.code-workspace' },
+			{ profile: 'Default' }
+		);
+
+		assert.strictEqual(target.searchParams.get('tkn'), 'secret-token');
+		assert.strictEqual(target.searchParams.get('workspace'), '/Users/test/project.code-workspace');
+		assert.strictEqual(target.searchParams.get('payload'), JSON.stringify({ profile: 'Default' }));
+		assert.strictEqual(target.searchParams.has('folder'), false);
+	});
+
 		const fileService = new WaitTestFileService();
 		const editorService = disposables.add(new WaitTestEditorService());
 		const instantiationService = workbenchInstantiationService({

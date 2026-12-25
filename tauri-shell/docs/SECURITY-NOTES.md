@@ -1,0 +1,34 @@
+# Security notes for the prototype
+
+- Bind the REH web server to `127.0.0.1` only. Never silently switch to `0.0.0.0`.
+- Keep a random per-launch token enabled. Do not use `--without-connection-token` for this desktop shell.
+- Prefer `--connection-token-file` over a token argument. Create the token file inside an app-private directory and restrict Unix permissions.
+- The token still appears in the local Workbench URL as `?tkn=...`, as required by the VS Code client protocol. Do not log the full URL or token.
+- Keep user settings, extension storage and server data separate from another VS Code installation.
+- Do not set Tauri CSP to `null` just to make the Workbench load. Test and scope the required localhost, WebSocket, blob worker and asset sources.
+- Avoid broad shell-plugin permissions. The initial Rust backend directly launches one resolved executable from the packaged server resource directory.
+- Do not enable remote network exposure, reverse proxying, tunnels or unauthenticated server mode without a separately reviewed threat model.
+- Review server license acceptance, telemetry defaults, extension marketplace/auth providers and distribution notices before release.
+
+## v0.0.13 native bridge
+
+- The remote Dialog plugin capability is scoped to the `main` window and the app's `http://127.0.0.1:*` Workbench origin. It grants only the Dialog open/save/message commands, not `core:default`; do not broaden it to public origins.
+- Expose only the Dialog plugin's open, save and message APIs to the Workbench; do not add a general filesystem or shell plugin.
+- External URL dispatch is a narrow Rust command allowlisting HTTP, HTTPS and mailto. It rejects URL user-info and the active Workbench origin, and launches `/usr/bin/open` without invoking a shell.
+- Keep the VS Code Workbench's external URL bridge restricted to HTTP/HTTPS and mailto. Other schemes must continue through their existing application protocol path or be rejected by the backend.
+- Native dialog selections are converted into the Workbench's configured URI scheme and remote authority; do not return arbitrary `file://` URIs when the active server expects `vscode-remote://` resources.
+
+
+## v0.0.13 — Native Workbench integration
+
+- The localhost Workbench receives only the dialog plugin's open/save/message permissions plus the narrowly scoped `allow-open-external-url` application command permission.
+- `open_external_url` validates schemes, rejects credentials, blocks the active Workbench origin, and invokes `/usr/bin/open` without a shell.
+- No `core:default`, shell plugin, or broad filesystem permission is granted.
+
+
+## v0.0.15 macOS integration
+
+- Finder file associations are limited to declared document extensions, `.code-workspace`, and the `public.folder` Open With handler. Source formats are registered as alternate handlers; the app does not claim ownership of ordinary source-file defaults.
+- Finder and drag/drop paths are canonicalized before use. Missing paths in mixed batches are ignored; a batch with no valid path is rejected. Files are opened through the fixed local Workbench origin using `vscode-remote` payload URIs, not by exposing a general filesystem API to the WebView.
+- The notification plugin permission is scoped to the `main` window and the localhost Workbench origin. The plugin owns its injected Notification Web API adapter; do not replace `window.Notification`, because the plugin guest binding delegates to that global. No shell, arbitrary filesystem, or external network permissions are added.
+- The standard Dock reopen behavior reuses the existing single Workbench/server instance. Closing the main window hides it; Cmd+Q remains the explicit exit path and invokes process-group cleanup.

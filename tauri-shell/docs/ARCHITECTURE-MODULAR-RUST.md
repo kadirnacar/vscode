@@ -1,0 +1,83 @@
+# Tauri Rust architecture
+
+The native shell uses feature-first, fractal module boundaries. Each top-level feature owns cohesive subdomains and can evolve independently without turning the entry point into a service locator.
+
+```text
+src/
+├── main.rs
+├── app.rs
+├── app/
+│   └── lifecycle.rs
+├── commands.rs
+├── commands/
+│   ├── external_url.rs
+│   └── native_menu.rs
+├── server/
+│   ├── mod.rs
+│   ├── bundle.rs
+│   ├── profile.rs
+│   ├── runtime.rs
+│   └── runtime/
+│       ├── ownership.rs
+│       ├── process.rs
+│       ├── readiness.rs
+│       └── lifecycle.rs
+├── workspace.rs
+└── tests.rs
+```
+
+## Dependency direction
+
+- `main.rs` delegates to `app::run`; it is only the composition root.
+- `app.rs` composes native commands and server startup; `app::lifecycle` owns Tauri RunEvent/WindowEvent routing (Finder open, Dock reopen, drag/drop, close-to-hide and process cleanup).
+- `commands` is the native platform boundary. External URL opening and native menu synchronization are separate sub-features.
+- `workspace` translates Finder and drag/drop events into Workbench URLs.
+- `server::bundle`, `server::profile` and `server::runtime` separate package identity, private profile management and process supervision.
+- Runtime ownership/recovery, process state, output readiness and shutdown are separate nested slices with explicit APIs.
+
+## Object-oriented boundaries in idiomatic Rust
+
+Rust does not use class inheritance. This design uses encapsulated state and behavior instead. `ServerProcess` owns its child handle, Workbench origin, pending native-open requests and runtime lock. Its methods publish the Workbench URL, queue requests until readiness and stop/reap the owned process. Callers no longer mutate its mutex fields directly. `RuntimeLock` encapsulates advisory-lock acquisition, state transitions and crash recovery. Native menu state similarly keeps its action-token map private.
+
+Traits are reserved for real substitution points, such as a second runtime backend or a test double, rather than empty abstraction layers.
+
+## Upstream Workbench feature parity (v0.0.39)
+
+The Tauri shell does not alter the fork's Workbench entry points or product configuration to hide or suppress built-in Chat, Agents, Agent Host, Remote Agent Host or MCP. Those features remain owned by the normal VS Code Workbench registration graph and the user's settings.
+
+Older Tauri profile code repeatedly wrote `chat.disableAIFeatures: true`. The current shell replaces that behavior with a one-time migration: it writes `false` once in the Tauri-owned profile and creates a marker, after which it no longer manages that setting. This restores profiles previously affected by the opt-out without overriding later user preferences.
+
+The default Copilot Chat extension exclusion remains a separate package decision. It does not gate the built-in Workbench Chat or Agents modules.
+
+## Rust build feedback correction (v0.0.38)
+
+The command modules remain feature-owned, but their command handlers are registered from app.rs by fully qualified module path. This preserves the feature boundary while making the Tauri-generated command glue visible to generate_handler!; importing a re-exported function under an alias is not a substitute for the command's module path. The native menu feature depends on the workspace routing API through an explicit crate::workspace::open_paths_or_queue import. Server bundle executable-bit validation imports PermissionsExt only on Unix. ServerProcess::workbench_url_or_queue takes a borrowed path slice and copies it only when the Workbench URL is not ready and the request must be queued.
+
+This correction was prompted by operator compiler output. The code has not yet been recompiled after this change; cargo fmt --check and cargo test remain required.
+
+## Validation
+
+```bash
+./tauri-shell/scripts/validate-overlay.sh
+cd tauri-shell/src-tauri && cargo fmt --check && cargo test
+```
+
+
+## Application lifecycle adapter (v0.0.41)
+
+The Tauri event callback is isolated in `app/lifecycle.rs`. The app composition module registers it with `app.run(lifecycle::handle_event)` and no longer owns platform event matching. The adapter depends inward on the workspace-open and managed-server APIs; it does not own process state or mutate server internals. Finder opens with no file URLs remain no-ops, and non-macOS builds retain the same conditional handling for macOS-only events.
+
+This is a structural extraction only. It intentionally introduces no runtime trait or service container because there is still one concrete Tauri runtime and the existing `ServerProcess`/workspace APIs already provide the required boundaries. Native event behavior still requires operator-side macOS acceptance.
+
+
+## Production and test API boundaries (v0.0.42)
+
+Test-only server validators, runtime-record parsers and process helper functions are re-exported from `server` only under `cfg(test)`. Native menu DTOs are imported by tests from their owning feature module rather than being re-exported as general command APIs. Internal process-group waiting remains private to the runtime ownership implementation. This keeps production module surfaces limited to APIs consumed by the application composition while retaining the same unit-test coverage.
+
+The v0.0.42 pass also removes stale unused imports from process shutdown, ownership and readiness modules. A clean compiler-warning result remains pending confirmation from the operator's new build.
+
+
+## Lifecycle inference and test-only runtime exports (v0.0.43)
+
+The macOS Finder-open adapter explicitly collects `Vec<PathBuf>`, avoiding ambiguous `collect()` inference when the empty-path guard is evaluated before passing the collection into the workspace adapter. Runtime test helpers (record parsers, package/runtime test types, readiness parsers and the child-handle shutdown test helper) are re-exported only under `cfg(test)`; production composition sees only the runtime APIs it actually consumes.
+

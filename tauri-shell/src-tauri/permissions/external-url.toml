@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-open-external-url"
+description = "Allows the local VS Code Workbench to open validated HTTP, HTTPS, and mailto URLs with the macOS default handler."
+commands.allow = ["open_external_url"]

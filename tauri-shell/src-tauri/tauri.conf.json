@@ -1,0 +1,208 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Code - OSS (Tauri)",
+  "version": "0.1.0",
+  "identifier": "com.kadirnacar.code-tauri",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Code - OSS (Tauri)",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 900,
+        "minHeight": 600,
+        "resizable": true,
+        "center": true,
+        "dragDropEnabled": true,
+        "acceptFirstMouse": true,
+        "devtools": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' http://127.0.0.1:*; img-src 'self' data: blob: http://127.0.0.1:*; style-src 'self' 'unsafe-inline' http://127.0.0.1:*; script-src 'self' 'unsafe-eval' http://127.0.0.1:*; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:* ws://127.0.0.1:*; font-src 'self' data: http://127.0.0.1:*; worker-src 'self' blob:"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "category": "DeveloperTool",
+    "shortDescription": "Code - OSS desktop shell powered by Tauri",
+    "resources": [
+      "resources/vscode-server-web/"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "fileAssociations": [
+      {
+        "ext": [
+          "code-workspace"
+        ],
+        "name": "VS Code Workspace",
+        "mimeType": "application/json",
+        "role": "Editor",
+        "rank": "Owner",
+        "exportedType": {
+          "identifier": "com.kadirnacar.code-workspace",
+          "conformsTo": [
+            "public.json",
+            "public.data"
+          ]
+        }
+      },
+      {
+        "ext": [
+          "c",
+          "h",
+          "cc",
+          "cpp",
+          "cxx",
+          "hpp",
+          "hh",
+          "cs",
+          "fs",
+          "fsx",
+          "go",
+          "java",
+          "kt",
+          "kts",
+          "swift",
+          "m",
+          "mm",
+          "js",
+          "jsx",
+          "mjs",
+          "cjs",
+          "ts",
+          "tsx",
+          "mts",
+          "cts",
+          "py",
+          "pyi",
+          "rb",
+          "php",
+          "rs",
+          "sh",
+          "bash",
+          "zsh",
+          "fish",
+          "sql",
+          "html",
+          "htm",
+          "css",
+          "scss",
+          "less",
+          "md",
+          "mdx",
+          "txt",
+          "log",
+          "json",
+          "jsonc",
+          "xml",
+          "yaml",
+          "yml",
+          "toml",
+          "ini",
+          "conf",
+          "properties",
+          "gradle",
+          "dockerfile",
+          "makefile",
+          "gitignore",
+          "editorconfig",
+          "vue",
+          "svelte",
+          "astro",
+          "ipynb",
+          "dart",
+          "ex",
+          "exs",
+          "erl",
+          "hrl",
+          "lua",
+          "pl",
+          "pm",
+          "r",
+          "R",
+          "scala",
+          "sc",
+          "clj",
+          "cljs",
+          "cljc",
+          "hs",
+          "lhs",
+          "elm",
+          "groovy",
+          "vb",
+          "ps1",
+          "psm1",
+          "bat",
+          "cmd",
+          "patch",
+          "diff",
+          "csv",
+          "tsv",
+          "tex",
+          "bib",
+          "rst",
+          "adoc",
+          "org",
+          "graphql",
+          "gql",
+          "proto",
+          "thrift",
+          "tf",
+          "tfvars",
+          "hcl",
+          "nix",
+          "prisma",
+          "sol",
+          "move",
+          "wasm",
+          "plsql",
+          "pgsql",
+          "sln",
+          "csproj",
+          "fsproj",
+          "vbproj"
+        ],
+        "name": "Source Code and Text",
+        "mimeType": "text/plain",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": [
+          "png",
+          "jpg",
+          "jpeg",
+          "gif",
+          "svg",
+          "webp",
+          "ico"
+        ],
+        "name": "Image and Vector Assets",
+        "mimeType": "image/*",
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "ext": [],
+        "contentTypes": [
+          "public.folder"
+        ],
+        "name": "Folder",
+        "role": "Editor",
+        "rank": "Alternate"
+      }
+    ]
+  }
+}
