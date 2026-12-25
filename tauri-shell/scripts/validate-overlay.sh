@@ -95,6 +95,7 @@ rust = "\n".join(path.read_text(encoding="utf-8") for path in sorted(rust_root.r
 checks = {
     "tauri-plugin-dialog dependency": 'tauri-plugin-dialog = "2"' in cargo,
     "dialog plugin registration": '.plugin(tauri_plugin_dialog::init())' in rust,
+    "Tauri REH process enables scoped notification IPC CSP sources": '.env("VSCODE_TAURI_ENABLE_IPC_CSP", "1")' in rust,
     "external URL and native-menubar invoke handlers": all(symbol in rust for symbol in ('crate::commands::external_url::open_external_url', 'crate::commands::native_menu::sync_native_menubar')) and '.invoke_handler(tauri::generate_handler![' in rust,
     "validated external URL command": 'fn open_external_url' in rust and 'unsupported external URL scheme' in rust,
     "macOS default URL handler": 'Command::new("/usr/bin/open")' in rust,
@@ -239,6 +240,7 @@ checks = {
     "packaged browser verifier imports the JSON parser": "import json" in verify,
     "server staging preserves upstream Copilot files and metadata": 'extensions", "copilot"' not in copy and "defaultChatAgent" not in copy and "github.copilot-chat" not in copy,
     "Tauri build leaves built-in Chat metadata untouched": "VSCODE_TAURI_DISABLE_CHAT" not in build and "tauriDisableBuiltInChat" not in gulp,
+    "Tauri REH build applies the scoped server CSP adapter": "apply-server-csp-integration.py" in build,
     "architecture note lists feature boundaries": not missing_architecture_boundaries,
     "architecture note preserves upstream Chat and Agents feature behavior": 'built-in Chat, Agents' in architecture,
     "Tauri REH workspace provider uses token-preserving navigation": "buildTauriWorkspaceNavigationUrl" in workbench_entry and "__TAURI__" in workbench_entry,

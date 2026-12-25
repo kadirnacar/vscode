@@ -1,5 +1,5 @@
 Tauri Shell overlay inventory
-Overlay version: v0.0.55
+Overlay version: v0.0.56
 Baseline branch: feat/tauri-shell-clean-start
 Baseline commit: bec937b615796a34883bad40427d3127aabb484d
 
@@ -14,7 +14,7 @@ VS Code source integrations:
   src/vs/workbench/services/host/browser/tauriWorkspaceNavigation.ts
   src/vs/workbench/services/host/test/browser/browserHostService.test.ts
 
-Tauri shell files (131):
+Tauri shell files (132):
   tauri-shell/.gitignore
   tauri-shell/OVERLAY-VERSION
   tauri-shell/PACKAGE-CONTENTS.txt
@@ -43,6 +43,7 @@ Tauri shell files (131):
   tauri-shell/docs/WORKBENCH-ORIGIN-PERSISTENCE-V0.0.14.md
   tauri-shell/scripts/build-server-macos-arm64.sh
   tauri-shell/scripts/apply-menubar-integration.py
+  tauri-shell/scripts/apply-server-csp-integration.py
   tauri-shell/scripts/apply-workbench-integration.py
   tauri-shell/scripts/build-web-runtime-macos-arm64.sh
   tauri-shell/scripts/copy-server-bundle.sh
@@ -149,4 +150,4 @@ Tauri shell files (131):
 
 Archive hygiene:
 - __MACOSX/ and AppleDouble ._* metadata entries are not included.
-- All 16 shell scripts are tracked with executable mode (100755).
+- All 17 shell scripts are tracked with executable mode (100755).

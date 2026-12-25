@@ -9,7 +9,9 @@ SHELL = ROOT / "tauri-shell"
 SCRIPTS = SHELL / "scripts"
 DIALOG_PATCHER = SCRIPTS / "apply-workbench-integration.py"
 MENU_PATCHER = SCRIPTS / "apply-menubar-integration.py"
+CSP_PATCHER = SCRIPTS / "apply-server-csp-integration.py"
 MENU_SOURCE = SHELL / "workbench" / "tauriNativeMenu.ts"
+SERVER_WEB_CLIENT = ROOT / "src/vs/server/node/webClientServer.ts"
 
 def check(label: str, ok: bool) -> None:
     print(f"[{'PASS' if ok else 'FAIL'}] {label}")
@@ -32,7 +34,7 @@ def run_patcher(script: Path, checkout: Path) -> None:
         print(result.stdout, end="" if result.stdout.endswith("\n") else "\n")
 
 
-for path in (DIALOG_PATCHER, MENU_PATCHER):
+for path in (DIALOG_PATCHER, MENU_PATCHER, CSP_PATCHER):
     ast.parse(path.read_text(encoding="utf-8"))
 check("Workbench patcher Python syntax", True)
 
@@ -65,6 +67,12 @@ check("external URL bridge is either patchable or already applied",
 check("native MenuRegistry import anchor remains available",
       web_entry.count("import './services/url/browser/urlService.js';") == 1
       and web_entry.count("import './browser/tauriNativeMenu.js';") <= 1)
+
+web_client_server = SERVER_WEB_CLIENT.read_text(encoding="utf-8")
+check("REH server CSP exposes the current Workbench connect-src patch anchor",
+      "createWorkbenchContentSecurityPolicy" in web_client_server
+      and "connect-src" in web_client_server
+      and "ws: wss: https:" in web_client_server)
 
 menu_ts = MENU_SOURCE.read_text(encoding="utf-8")
 menu_contract = [
@@ -140,6 +148,27 @@ private setupOpenHandlers(): void {
     run_patcher(DIALOG_PATCHER, root)
     second_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in generated]
     check("native dialog and external URL patch is idempotent", first_hashes == second_hashes)
+
+with tempfile.TemporaryDirectory(prefix="tauri-server-csp-fixture-") as temp:
+    root = Path(temp)
+    source = root / "src/vs/server/node/webClientServer.ts"
+    source.parent.mkdir(parents=True)
+    source.write_text(
+        "export const csp = [\n"
+        "\t\t'connect-src \\'self\\' ws: wss: https:;',\n"
+        "].join(' ');\n",
+        encoding="utf-8",
+    )
+    run_patcher(CSP_PATCHER, root)
+    patched = source.read_text(encoding="utf-8")
+    check("Tauri REH CSP fixture adds IPC endpoints behind the dedicated environment flag",
+          "TAURI_IPC_CSP_BRIDGE_V0_0_56" in patched
+          and "process.env.VSCODE_TAURI_ENABLE_IPC_CSP === '1'" in patched
+          and "ipc: http://ipc.localhost" in patched)
+    first_hash = hashlib.sha256(source.read_bytes()).hexdigest()
+    run_patcher(CSP_PATCHER, root)
+    check("Tauri REH CSP patch is idempotent",
+          hashlib.sha256(source.read_bytes()).hexdigest() == first_hash)
 
 with tempfile.TemporaryDirectory(prefix="tauri-workbench-menu-fixture-") as temp:
     root = Path(temp)

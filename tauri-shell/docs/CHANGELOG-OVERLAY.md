@@ -1,3 +1,12 @@
+## v0.0.56 — scope REH IPC CSP to the Tauri-managed server
+
+- Add an idempotent patcher for `src/vs/server/node/webClientServer.ts` so the actual Workbench HTTP response can allow Tauri's `ipc://localhost` custom-protocol transport.
+- The patcher appends `ipc:` and `http://ipc.localhost` only when the Tauri launcher sets `VSCODE_TAURI_ENABLE_IPC_CSP=1`; ordinary browser/REH sessions retain the upstream `connect-src` policy.
+- Apply the adapter before the REH build, set the flag on the Rust-launched server process, and validate fixture application plus idempotence.
+- Restore the tracked `README-placeholder.txt` resource marker removed while the operator staged the real server package; keep generated server assets ignored.
+- Record the first runtime diagnostics: REH token resolution and renderer/Extension Host/Remote Agent Host connections succeeded; the notification IPC CSP block requires retesting after rebuild. GitHub authentication provider registration remains a separate activation diagnostic. OSS `vsda` and source-map 404s are not treated as blocking failures.
+- Operator rebuild, notification runtime test, GitHub authentication/Agent Host session test and macOS acceptance remain pending.
+
 ## v0.0.55 — validate release runtime in its owning Rust module
 
 - Correct the five release-runtime static assertions to inspect `src/server/bundle.rs`, where package identity comparison, executable validation, production environment-override rejection, Tauri resource resolution and path-containment protection are implemented.

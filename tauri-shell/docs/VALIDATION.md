@@ -1,3 +1,17 @@
+## Tauri Workbench notification IPC CSP correction — v0.0.56 — 2026-12-26
+
+- [x] Operator supplied a macOS Web Inspector log showing the REH Workbench origin and connection token resolved; renderer and Extension Host sockets connected; Remote Agent Host initialized.
+- [x] The notification plugin's `ipc://localhost/plugin%3Anotification...` request was blocked by the REH page's `connect-src` directive.
+- [x] Source inspection confirmed that REH generates a separate Workbench response CSP in `src/vs/server/node/webClientServer.ts`; the existing Tauri config CSP does not add sources to that HTTP response header.
+- [x] v0.0.56 adds a Tauri-only environment-gated response CSP adapter and sets the flag only on the Rust-launched REH server process. The fixture validates conditional IPC sources and patch idempotence.
+- [x] The operator's package verification had already passed all 20 browser entrypoints, including `github-authentication`, and both required TypeScript assets.
+- [x] Restore `README-placeholder.txt`, removed by the operator's server staging commit, to preserve fresh-checkout resource-directory and Rust-test prerequisites.
+- [ ] Operator pulls v0.0.56, rebuilds the Web/REH package and stages it.
+- [ ] Verify that the notification IPC error/fallback disappears and that system notification permission/send succeeds.
+- [ ] Inspect `Extension Host (Web)` logs to diagnose why `github-authentication` does not register its provider within the VS Code 5-second activation window. Do not change the upstream timeout until the activation failure is identified.
+- [ ] Confirm GitHub sign-in, Agent Host session resolution, and session-bound skills/MCP installation listing.
+- [ ] Confirm `cargo fmt --check`, Rust tests and full macOS runtime acceptance after the new overlay is pulled.
+
 ## Rust unit-test acceptance — 2026-12-26 (overlay v0.0.55)
 
 - [x] Operator ran the Tauri Rust crate test suite after the release-runtime validator correction.

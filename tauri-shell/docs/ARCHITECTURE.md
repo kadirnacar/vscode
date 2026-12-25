@@ -51,6 +51,10 @@ This decision does not reject `tauri-plugin-shell`. A future small, purpose-buil
 6. Navigate WKWebView to the localhost origin with the standard `tkn` query parameter.
 7. On application exit, signal the server's process group and reap the direct child.
 
+## Tauri IPC and Workbench response CSP
+
+The REH server creates the Workbench document's `Content-Security-Policy` response header in `src/vs/server/node/webClientServer.ts`. That header governs the page navigated to by WKWebView at the loopback HTTP origin. The policy declared in `tauri.conf.json` belongs to the Tauri frontend asset context and must not be treated as an additive override of the REH server's HTTP response. A Tauri-only source adapter adds the Tauri IPC custom-protocol sources to `connect-src` when the Rust launcher sets `VSCODE_TAURI_ENABLE_IPC_CSP=1` on the managed REH child process. All ordinary non-Tauri REH launches keep the upstream CSP.
+
 ## Data separation
 
 The app uses isolated paths for `server-data`, `user-data`, `extensions`, `logs` and `connection-token`. Existing VS Code profiles are not reused or overwritten.

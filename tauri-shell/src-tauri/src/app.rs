@@ -161,6 +161,8 @@ pub(crate) fn run() {
                 .arg("--logsPath")
                 .arg(&session_logs_dir)
                 .arg("--accept-server-license-terms")
+                // Permit Tauri IPC only for this Tauri-managed REH server response.
+                .env("VSCODE_TAURI_ENABLE_IPC_CSP", "1")
                 .stdin(Stdio::null())
                 .stdout(Stdio::piped())
                 .stderr(Stdio::piped());

@@ -10,6 +10,13 @@
 - Do not enable remote network exposure, reverse proxying, tunnels or unauthenticated server mode without a separately reviewed threat model.
 - Review server license acceptance, telemetry defaults, extension marketplace/auth providers and distribution notices before release.
 
+## v0.0.56 Tauri IPC Content Security Policy
+
+- The Workbench HTML is served by the localhost REH HTTP server and receives its own CSP response header from `webClientServer.ts`. Do not assume that the CSP in `tauri.conf.json` replaces or extends this response header.
+- The Tauri overlay adds only the Tauri IPC connect sources (`ipc:` and `http://ipc.localhost`) and only when the Rust-owned server process receives `VSCODE_TAURI_ENABLE_IPC_CSP=1`.
+- Normal REH/browser launches must not receive this environment flag and must retain the upstream `connect-src` policy.
+- Do not solve the IPC error with `connect-src *`, `default-src *`, CSP disabling, or broader Tauri plugin permissions.
+
 ## v0.0.13 native bridge
 
 - The remote Dialog plugin capability is scoped to the `main` window and the app's `http://127.0.0.1:*` Workbench origin. It grants only the Dialog open/save/message commands, not `core:default`; do not broaden it to public origins.

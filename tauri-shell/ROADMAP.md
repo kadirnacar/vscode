@@ -2,7 +2,7 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.54  
+**Roadmap revision:** 0.0.56  
 **Baseline branch:** feat/tauri-shell-clean-start  
 **Baseline commit audited:** bec937b615796a34883bad40427d3127aabb484d  
 **Audit date:** 2026-12-26  
@@ -125,6 +125,21 @@ The operator rerun confirmed all 20 packaged browser extension entrypoints and b
 - [ ] Operator rerun of `./tauri-shell/scripts/validate-overlay.sh` against v0.0.55; the latest pasted full run preceded this validator correction.
 - [x] Run `cargo test`: **39 passed, 0 failed, 0 ignored** (operator output, 2026-12-26).
 - [ ] Confirm `cargo fmt --check` separately; its output was not included in the supplied result.
+
+## 2.4 Tauri notification IPC and REH response CSP (v0.0.56)
+
+The first macOS runtime log showed that the Workbench reached its authenticated localhost origin and connected to the renderer and Extension Host sockets, but Tauri's notification plugin could not use its `ipc://localhost` custom-protocol request because the REH response's `connect-src` policy allowed only the upstream browser sources. `tauri.conf.json` already allows Tauri IPC for Tauri-owned assets, but the Workbench document is served by the separate REH HTTP server and receives its own CSP response header from `src/vs/server/node/webClientServer.ts`.
+
+- [x] Add an idempotent Tauri overlay patcher for the REH server's Workbench CSP source.
+- [x] Keep the policy unchanged for normal REH sessions; append `ipc:` and `http://ipc.localhost` only when `VSCODE_TAURI_ENABLE_IPC_CSP=1`.
+- [x] Set that environment flag only on the REH child process launched by the Tauri Rust shell.
+- [x] Add an isolated patcher fixture and idempotence check to the Workbench integration validator.
+- [x] Restore the tracked `README-placeholder.txt` resource marker removed when the operator staged the real server package, so fresh checkouts remain buildable before staging.
+- [ ] Rebuild and restage the REH package; verify the notification plugin no longer reports the blocked IPC custom-protocol request and complete a real notification permission/send test.
+- [ ] Inspect `Extension Host (Web)` logs for the GitHub authentication extension activation timeout. Its browser entrypoint exists in the verified package; do not mask the upstream 5-second provider-registration timeout without evidence of the activation failure.
+- [ ] Retest Chat/Agent Host authentication and session-bound skills/MCP listing after GitHub provider registration succeeds.
+
+The `vsda.js` / `vsda_bg.wasm` 404s are not treated as a Tauri packaging regression: the OSS REH package does not include that optional Microsoft VS Code debug-handshake module. Missing source maps are diagnostics-only unless a separate runtime failure is observed.
 
 ## 3. Baseline audit at 0.0.36
 
