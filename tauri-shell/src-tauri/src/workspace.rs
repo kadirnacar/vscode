@@ -1,6 +1,6 @@
 use std::fs;
 use std::io;
-use std::path::{Path,PathBuf};
+use std::path::{Path, PathBuf};
 use tauri::Manager;
 use url::Url;
 
@@ -14,7 +14,10 @@ pub(crate) fn open_paths_or_queue<R: tauri::Runtime>(
         return Ok(());
     }
     let state = app_handle.try_state::<ServerProcess>().ok_or_else(|| {
-        io::Error::new(io::ErrorKind::NotConnected, "VS Code server state is unavailable")
+        io::Error::new(
+            io::ErrorKind::NotConnected,
+            "VS Code server state is unavailable",
+        )
     })?;
     let Some(base_url) = state.workbench_url_or_queue(&paths)? else {
         return Ok(());
@@ -27,7 +30,9 @@ pub(crate) fn open_paths_or_queue<R: tauri::Runtime>(
     let _ = window.unminimize();
     let _ = window.show();
     let _ = window.set_focus();
-    window.navigate(target_url).map_err(|error| io::Error::other(error.to_string()))
+    window
+        .navigate(target_url)
+        .map_err(|error| io::Error::other(error.to_string()))
 }
 
 pub(crate) fn build_open_target_url(base_url: &Url, paths: &[PathBuf]) -> io::Result<Url> {
@@ -42,7 +47,9 @@ pub(crate) fn build_open_target_url(base_url: &Url, paths: &[PathBuf]) -> io::Re
         // `vscode-remote://<authority>/...` URIs.
         let workspace_path = workspace.to_string_lossy();
         let mut target_url = base_url.clone();
-        target_url.query_pairs_mut().append_pair("workspace", &workspace_path);
+        target_url
+            .query_pairs_mut()
+            .append_pair("workspace", &workspace_path);
         return Ok(target_url);
     }
 
@@ -55,21 +62,27 @@ pub(crate) fn build_open_target_url(base_url: &Url, paths: &[PathBuf]) -> io::Re
         // configured remote authority.
         let folder_path = folder.to_string_lossy();
         let mut target_url = base_url.clone();
-        target_url.query_pairs_mut().append_pair("folder", &folder_path);
+        target_url
+            .query_pairs_mut()
+            .append_pair("folder", &folder_path);
         return Ok(target_url);
     }
 
     let files: Vec<&PathBuf> = valid_paths.iter().filter(|path| path.is_file()).collect();
     if files.is_empty() {
-        return Err(io::Error::new(io::ErrorKind::NotFound, "none of the opened paths are files, folders, or workspaces"));
+        return Err(io::Error::new(
+            io::ErrorKind::NotFound,
+            "none of the opened paths are files, folders, or workspaces",
+        ));
     }
 
     // Keep the folder context when all files share a parent. For files from
     // different directories, the Workbench payload opens each remote URI
     // independently and does not invent a single workspace root.
-    let common_parent = files.first().and_then(|path| path.parent()).filter(|parent| {
-        files.iter().all(|path| path.parent() == Some(*parent))
-    });
+    let common_parent = files
+        .first()
+        .and_then(|path| path.parent())
+        .filter(|parent| files.iter().all(|path| path.parent() == Some(*parent)));
 
     // Web/REH consumes a JSON array of ["openFile", "vscode-remote://..."]
     // pairs. Keep all files from a Finder batch instead of selecting just one.
@@ -77,21 +90,29 @@ pub(crate) fn build_open_target_url(base_url: &Url, paths: &[PathBuf]) -> io::Re
     for file in &files {
         payload_items.push(("openFile", build_remote_file_uri(base_url, file.as_path())?));
     }
-    let payload = serde_json::to_string(&payload_items)
-        .map_err(|error| io::Error::other(format!("could not encode file-open payload: {error}")))?;
+    let payload = serde_json::to_string(&payload_items).map_err(|error| {
+        io::Error::other(format!("could not encode file-open payload: {error}"))
+    })?;
 
     let mut target_url = base_url.clone();
     if let Some(parent) = common_parent {
         let parent_path = parent.to_string_lossy();
-        target_url.query_pairs_mut().append_pair("folder", &parent_path);
+        target_url
+            .query_pairs_mut()
+            .append_pair("folder", &parent_path);
     }
-    target_url.query_pairs_mut().append_pair("payload", &payload);
+    target_url
+        .query_pairs_mut()
+        .append_pair("payload", &payload);
     Ok(target_url)
 }
 
 fn canonicalize_open_paths(paths: &[PathBuf]) -> io::Result<Vec<PathBuf>> {
     if paths.is_empty() {
-        return Err(io::Error::new(io::ErrorKind::InvalidInput, "no filesystem paths were supplied"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "no filesystem paths were supplied",
+        ));
     }
 
     let mut valid = Vec::with_capacity(paths.len());
@@ -99,11 +120,17 @@ fn canonicalize_open_paths(paths: &[PathBuf]) -> io::Result<Vec<PathBuf>> {
         match fs::canonicalize(path) {
             Ok(path) => valid.push(path),
             Err(error) if paths.len() == 1 => return Err(error),
-            Err(error) => eprintln!("Ignoring unavailable Finder/dropped path {}: {error}", path.display()),
+            Err(error) => eprintln!(
+                "Ignoring unavailable Finder/dropped path {}: {error}",
+                path.display()
+            ),
         }
     }
     if valid.is_empty() {
-        return Err(io::Error::new(io::ErrorKind::NotFound, "none of the opened paths exist"));
+        return Err(io::Error::new(
+            io::ErrorKind::NotFound,
+            "none of the opened paths exist",
+        ));
     }
     Ok(valid)
 }

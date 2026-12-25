@@ -2,7 +2,9 @@
 mod app;
 mod commands;
 mod server;
-mod workspace;
 #[cfg(test)]
 mod tests;
-fn main() { app::run(); }
+mod workspace;
+fn main() {
+    app::run();
+}

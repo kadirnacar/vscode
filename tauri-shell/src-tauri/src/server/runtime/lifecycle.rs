@@ -1,7 +1,7 @@
 use std::io;
 use std::process::Child;
 use std::thread;
-use std::time::{Duration,Instant};
+use std::time::{Duration, Instant};
 use tauri::Manager;
 
 #[cfg(unix)]
@@ -9,7 +9,9 @@ use super::ownership::terminate_owned_process_group;
 use super::process::ServerProcess;
 
 pub(crate) fn stop_managed_server(app_handle: &tauri::AppHandle) {
-    if let Some(state) = app_handle.try_state::<ServerProcess>() { let _ = state.stop(); }
+    if let Some(state) = app_handle.try_state::<ServerProcess>() {
+        let _ = state.stop();
+    }
 }
 
 pub(crate) fn stop_child_preserving_handle<F>(
@@ -36,7 +38,10 @@ where
     }
 
     if let Err(error) = child.wait() {
-        eprintln!("Could not reap VS Code server launcher process {}: {error}", child.id());
+        eprintln!(
+            "Could not reap VS Code server launcher process {}: {error}",
+            child.id()
+        );
         return false;
     }
 
@@ -92,4 +97,3 @@ pub(crate) fn wait_for_process_group_exit(
         thread::sleep(Duration::from_millis(100));
     }
 }
-

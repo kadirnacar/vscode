@@ -1,7 +1,7 @@
+use crate::server::ServerProcess;
 use std::process::Command;
 use tauri::Manager;
 use url::Url;
-use crate::server::ServerProcess;
 
 /// Opens a validated external URL with the macOS default application.
 ///
@@ -51,5 +51,3 @@ pub(crate) fn open_external_url(app: tauri::AppHandle, target: String) -> Result
         Err("external URL opening is currently implemented for macOS only".to_string())
     }
 }
-
-

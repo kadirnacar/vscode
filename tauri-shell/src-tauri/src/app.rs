@@ -1,23 +1,23 @@
 mod lifecycle;
 
-use std::fs::{self,OpenOptions};
-use std::io;
-use std::path::PathBuf;
-use std::process::{Command,Stdio};
-use std::sync::mpsc;
-use std::thread;
-#[cfg(unix)]
-use std::os::unix::process::CommandExt;
-use tauri::Manager;
-use url::Url;
-use crate::commands::{install_native_menu,NativeMenuCommandState};
+use crate::commands::{install_native_menu, NativeMenuCommandState};
 use crate::server::{
- load_or_create_server_port,prepare_private_directory,restore_tauri_chat_features,
- resolve_server_directory,set_file_permissions_private,stop_managed_server,stop_server,
- stream_server_output,wait_for_server_port,wait_for_tcp_listener,RuntimeLock,ServerProcess,
- HTTP_READY_TIMEOUT,RUNTIME_LOCK_FILE,SERVER_EXECUTABLE,STARTUP_TIMEOUT,
+    load_or_create_server_port, prepare_private_directory, resolve_server_directory,
+    restore_tauri_chat_features, set_file_permissions_private, stop_managed_server, stop_server,
+    stream_server_output, wait_for_server_port, wait_for_tcp_listener, RuntimeLock, ServerProcess,
+    HTTP_READY_TIMEOUT, RUNTIME_LOCK_FILE, SERVER_EXECUTABLE, STARTUP_TIMEOUT,
 };
 use crate::workspace::build_open_target_url;
+use std::fs::{self, OpenOptions};
+use std::io;
+#[cfg(unix)]
+use std::os::unix::process::CommandExt;
+use std::path::PathBuf;
+use std::process::{Command, Stdio};
+use std::sync::mpsc;
+use std::thread;
+use tauri::Manager;
+use url::Url;
 
 pub(crate) fn run() {
     let app = tauri::Builder::default()
@@ -268,5 +268,3 @@ pub(crate) fn run() {
 
     app.run(lifecycle::handle_event);
 }
-
-

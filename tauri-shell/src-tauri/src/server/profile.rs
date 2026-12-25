@@ -1,9 +1,9 @@
-use std::fs::{self,OpenOptions};
-use std::io::{self,Write};
+use std::fs::{self, OpenOptions};
+use std::io::{self, Write};
 use std::net::TcpListener;
-use std::path::Path;
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
 const SERVER_PORT_FILE: &str = "server-port";
 const CHAT_FEATURES_RESTORED_MARKER: &str = "chat-features-restored-v1";
 const CHAT_FEATURES_SETTING: &str = "chat.disableAIFeatures";
@@ -83,7 +83,6 @@ pub(crate) fn set_file_permissions_private(path: &Path) -> io::Result<()> {
     Ok(())
 }
 
-
 /// One-time migration for Tauri profiles created while built-in Chat/Agents were forcibly disabled.
 /// It reverses only that setting, preserves unrelated JSONC content, and leaves future changes
 /// under the user's control instead of reapplying a Tauri-specific opt-out on every launch.
@@ -112,7 +111,10 @@ pub(crate) fn restore_tauri_chat_features(user_data_dir: &Path) -> io::Result<()
         fs::rename(&temp, &settings_path)?;
     }
 
-    let mut marker = OpenOptions::new().write(true).create_new(true).open(&marker_path)?;
+    let mut marker = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&marker_path)?;
     marker.write_all(b"built-in Chat and Agents restored\n")?;
     marker.sync_all()?;
     set_file_permissions_private(&marker_path)?;
@@ -123,7 +125,10 @@ fn set_jsonc_boolean_setting(contents: &str, key: &str, value: bool) -> io::Resu
     let bytes = contents.as_bytes();
     let first = skip_jsonc_trivia(bytes, 0, bytes.len())?;
     if first >= bytes.len() || bytes[first] != b'{' {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "Tauri user settings must contain a top-level JSON object"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "Tauri user settings must contain a top-level JSON object",
+        ));
     }
     let close = find_jsonc_object_end(bytes, first)?;
     let mut cursor = first + 1;
@@ -132,49 +137,104 @@ fn set_jsonc_boolean_setting(contents: &str, key: &str, value: bool) -> io::Resu
     let mut ranges = Vec::new();
     loop {
         cursor = skip_jsonc_trivia(bytes, cursor, close)?;
-        if cursor >= close { break; }
-        if bytes[cursor] == b',' { trailing_comma = true; cursor += 1; continue; }
+        if cursor >= close {
+            break;
+        }
+        if bytes[cursor] == b',' {
+            trailing_comma = true;
+            cursor += 1;
+            continue;
+        }
         if bytes[cursor] != b'"' {
-            return Err(io::Error::new(io::ErrorKind::InvalidData, "unsupported top-level JSONC property"));
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "unsupported top-level JSONC property",
+            ));
         }
         let key_end = jsonc_string_end(bytes, cursor, close)?;
-        let property: String = serde_json::from_str(&contents[cursor..key_end])
-            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, format!("invalid settings key: {e}")))?;
+        let property: String = serde_json::from_str(&contents[cursor..key_end]).map_err(|e| {
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("invalid settings key: {e}"),
+            )
+        })?;
         cursor = skip_jsonc_trivia(bytes, key_end, close)?;
         if cursor >= close || bytes[cursor] != b':' {
-            return Err(io::Error::new(io::ErrorKind::InvalidData, "settings property is missing ':'"));
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "settings property is missing ':'",
+            ));
         }
         let start = skip_jsonc_trivia(bytes, cursor + 1, close)?;
         let end = scan_jsonc_value_end(bytes, start, close)?;
-        if end <= start { return Err(io::Error::new(io::ErrorKind::InvalidData, "settings property has no value")); }
-        if property == key { ranges.push((start,end)); }
+        if end <= start {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "settings property has no value",
+            ));
+        }
+        if property == key {
+            ranges.push((start, end));
+        }
         saw_property = true;
         cursor = skip_jsonc_trivia(bytes, end, close)?;
-        if cursor < close && bytes[cursor] == b',' { trailing_comma = true; cursor += 1; }
-        else if cursor >= close { trailing_comma = false; break; }
-        else { return Err(io::Error::new(io::ErrorKind::InvalidData, "invalid settings property separator")); }
+        if cursor < close && bytes[cursor] == b',' {
+            trailing_comma = true;
+            cursor += 1;
+        } else if cursor >= close {
+            trailing_comma = false;
+            break;
+        } else {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "invalid settings property separator",
+            ));
+        }
     }
     let mut output = contents.to_string();
     if !ranges.is_empty() {
-        for (start,end) in ranges.into_iter().rev() {
+        for (start, end) in ranges.into_iter().rev() {
             output.replace_range(start..end, if value { "true" } else { "false" });
         }
         return Ok(output);
     }
-    let separator = if saw_property && !trailing_comma { "," } else { "" };
-    output.insert_str(close, &format!("{separator}\n  \"{key}\": {}\n", if value { "true" } else { "false" }));
+    let separator = if saw_property && !trailing_comma {
+        ","
+    } else {
+        ""
+    };
+    output.insert_str(
+        close,
+        &format!(
+            "{separator}\n  \"{key}\": {}\n",
+            if value { "true" } else { "false" }
+        ),
+    );
     Ok(output)
 }
 
 fn skip_jsonc_trivia(bytes: &[u8], mut i: usize, end: usize) -> io::Result<usize> {
     loop {
-        while i < end && bytes[i].is_ascii_whitespace() { i += 1; }
-        if i + 1 >= end || bytes[i] != b'/' { return Ok(i); }
-        match bytes[i+1] {
-            b'/' => { i += 2; while i < end && bytes[i] != b'\n' && bytes[i] != b'\r' { i += 1; } }
+        while i < end && bytes[i].is_ascii_whitespace() {
+            i += 1;
+        }
+        if i + 1 >= end || bytes[i] != b'/' {
+            return Ok(i);
+        }
+        match bytes[i + 1] {
+            b'/' => {
+                i += 2;
+                while i < end && bytes[i] != b'\n' && bytes[i] != b'\r' {
+                    i += 1;
+                }
+            }
             b'*' => {
-                let close = bytes[i+2..end].windows(2).position(|p| p == b"*/")
-                    .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "unterminated JSONC comment"))?;
+                let close = bytes[i + 2..end]
+                    .windows(2)
+                    .position(|p| p == b"*/")
+                    .ok_or_else(|| {
+                        io::Error::new(io::ErrorKind::InvalidData, "unterminated JSONC comment")
+                    })?;
                 i += close + 4;
             }
             _ => return Ok(i),
@@ -187,31 +247,54 @@ fn jsonc_string_end(bytes: &[u8], start: usize, end: usize) -> io::Result<usize>
     let mut escaped = false;
     while i < end {
         let b = bytes[i];
-        if escaped { escaped = false; }
-        else if b == b'\\' { escaped = true; }
-        else if b == b'"' { return Ok(i+1); }
+        if escaped {
+            escaped = false;
+        } else if b == b'\\' {
+            escaped = true;
+        } else if b == b'"' {
+            return Ok(i + 1);
+        }
         i += 1;
     }
-    Err(io::Error::new(io::ErrorKind::InvalidData, "unterminated JSONC string"))
+    Err(io::Error::new(
+        io::ErrorKind::InvalidData,
+        "unterminated JSONC string",
+    ))
 }
 
 fn find_jsonc_object_end(bytes: &[u8], start: usize) -> io::Result<usize> {
     let mut i = start;
     let mut depth = 0usize;
     while i < bytes.len() {
-        if bytes[i] == b'"' { i = jsonc_string_end(bytes,i,bytes.len())?; continue; }
+        if bytes[i] == b'"' {
+            i = jsonc_string_end(bytes, i, bytes.len())?;
+            continue;
+        }
         if bytes[i] == b'/' {
-            let next = skip_jsonc_trivia(bytes,i,bytes.len())?;
-            if next != i { i = next; continue; }
+            let next = skip_jsonc_trivia(bytes, i, bytes.len())?;
+            if next != i {
+                i = next;
+                continue;
+            }
         }
         match bytes[i] {
             b'{' => depth += 1,
-            b'}' => { depth = depth.checked_sub(1).ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData,"unbalanced settings object"))?; if depth == 0 { return Ok(i); } }
+            b'}' => {
+                depth = depth.checked_sub(1).ok_or_else(|| {
+                    io::Error::new(io::ErrorKind::InvalidData, "unbalanced settings object")
+                })?;
+                if depth == 0 {
+                    return Ok(i);
+                }
+            }
             _ => {}
         }
         i += 1;
     }
-    Err(io::Error::new(io::ErrorKind::InvalidData,"settings object is not closed"))
+    Err(io::Error::new(
+        io::ErrorKind::InvalidData,
+        "settings object is not closed",
+    ))
 }
 
 fn scan_jsonc_value_end(bytes: &[u8], start: usize, end: usize) -> io::Result<usize> {
@@ -220,20 +303,46 @@ fn scan_jsonc_value_end(bytes: &[u8], start: usize, end: usize) -> io::Result<us
     let mut arrays = 0usize;
     let mut last = start;
     while i < end {
-        if bytes[i] == b'"' { i = jsonc_string_end(bytes,i,end)?; last = i; continue; }
+        if bytes[i] == b'"' {
+            i = jsonc_string_end(bytes, i, end)?;
+            last = i;
+            continue;
+        }
         if bytes[i] == b'/' {
-            let next = skip_jsonc_trivia(bytes,i,end)?;
-            if next != i { i = next; continue; }
+            let next = skip_jsonc_trivia(bytes, i, end)?;
+            if next != i {
+                i = next;
+                continue;
+            }
         }
         match bytes[i] {
-            b'{' => { objects += 1; i += 1; last = i; }
-            b'}' if objects > 0 => { objects -= 1; i += 1; last = i; }
+            b'{' => {
+                objects += 1;
+                i += 1;
+                last = i;
+            }
+            b'}' if objects > 0 => {
+                objects -= 1;
+                i += 1;
+                last = i;
+            }
             b'}' if objects == 0 && arrays == 0 => break,
-            b'[' => { arrays += 1; i += 1; last = i; }
-            b']' if arrays > 0 => { arrays -= 1; i += 1; last = i; }
+            b'[' => {
+                arrays += 1;
+                i += 1;
+                last = i;
+            }
+            b']' if arrays > 0 => {
+                arrays -= 1;
+                i += 1;
+                last = i;
+            }
             b',' if objects == 0 && arrays == 0 => break,
             b if b.is_ascii_whitespace() => i += 1,
-            _ => { i += 1; last = i; }
+            _ => {
+                i += 1;
+                last = i;
+            }
         }
     }
     Ok(last)
@@ -245,7 +354,12 @@ mod policy_tests {
 
     #[test]
     fn restores_chat_setting_without_replacing_existing_settings() {
-        let updated = set_jsonc_boolean_setting("{\n  \"editor.fontSize\": 14\n}\n", "chat.disableAIFeatures", false).unwrap();
+        let updated = set_jsonc_boolean_setting(
+            "{\n  \"editor.fontSize\": 14\n}\n",
+            "chat.disableAIFeatures",
+            false,
+        )
+        .unwrap();
         let parsed: serde_json::Value = serde_json::from_str(&updated).unwrap();
         assert_eq!(parsed["editor.fontSize"], 14);
         assert_eq!(parsed["chat.disableAIFeatures"], false);
@@ -253,7 +367,12 @@ mod policy_tests {
 
     #[test]
     fn overrides_previous_true_and_is_idempotent() {
-        let first = set_jsonc_boolean_setting("{\"chat.disableAIFeatures\": true}", "chat.disableAIFeatures", false).unwrap();
+        let first = set_jsonc_boolean_setting(
+            "{\"chat.disableAIFeatures\": true}",
+            "chat.disableAIFeatures",
+            false,
+        )
+        .unwrap();
         let second = set_jsonc_boolean_setting(&first, "chat.disableAIFeatures", false).unwrap();
         assert_eq!(first, second);
         let parsed: serde_json::Value = serde_json::from_str(&second).unwrap();
@@ -262,7 +381,12 @@ mod policy_tests {
 
     #[test]
     fn preserves_comments_and_trailing_comma() {
-        let updated = set_jsonc_boolean_setting("{\n // retained comment\n \"editor.tabSize\": 2,\n}\n", "chat.disableAIFeatures", false).unwrap();
+        let updated = set_jsonc_boolean_setting(
+            "{\n // retained comment\n \"editor.tabSize\": 2,\n}\n",
+            "chat.disableAIFeatures",
+            false,
+        )
+        .unwrap();
         assert!(updated.contains("// retained comment"));
         assert!(updated.contains("\"editor.tabSize\": 2"));
         assert!(updated.contains("\"chat.disableAIFeatures\": false"));
@@ -270,14 +394,23 @@ mod policy_tests {
 
     #[test]
     fn overrides_duplicate_setting_entries() {
-        let updated = set_jsonc_boolean_setting("{\"chat.disableAIFeatures\": true,\"chat.disableAIFeatures\": true}", "chat.disableAIFeatures", false).unwrap();
-        assert_eq!(updated.matches("\"chat.disableAIFeatures\": false").count(), 2);
+        let updated = set_jsonc_boolean_setting(
+            "{\"chat.disableAIFeatures\": true,\"chat.disableAIFeatures\": true}",
+            "chat.disableAIFeatures",
+            false,
+        )
+        .unwrap();
+        assert_eq!(
+            updated.matches("\"chat.disableAIFeatures\": false").count(),
+            2
+        );
         assert!(!updated.contains("\"chat.disableAIFeatures\": true"));
     }
 
     #[test]
     fn restores_chat_once_then_leaves_later_user_changes_untouched() {
-        let root = std::env::temp_dir().join(format!("tauri-chat-restore-{}", uuid::Uuid::new_v4()));
+        let root =
+            std::env::temp_dir().join(format!("tauri-chat-restore-{}", uuid::Uuid::new_v4()));
         let user = root.join("User");
         std::fs::create_dir_all(&user).unwrap();
         let settings = user.join("settings.json");

@@ -2,8 +2,11 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 
 use serde::Deserialize;
-use tauri::menu::{CheckMenuItemBuilder,Menu,MenuBuilder,MenuItemBuilder,PredefinedMenuItem,Submenu,SubmenuBuilder};
-use tauri::{Emitter,Manager};
+use tauri::menu::{
+    CheckMenuItemBuilder, Menu, MenuBuilder, MenuItemBuilder, PredefinedMenuItem, Submenu,
+    SubmenuBuilder,
+};
+use tauri::{Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::workspace::open_paths_or_queue;
@@ -52,12 +55,14 @@ pub(crate) enum NativeMenuItem {
     },
 }
 
-
 /// Builds a native macOS menu tree from the menu actions resolved by VS Code's
 /// IMenuService. The Web Workbench owns visibility, enablement, checked state,
 /// extension contributions and command execution; Tauri only renders the tree.
 #[tauri::command]
-pub(crate) fn sync_native_menubar(app: tauri::AppHandle, model: NativeMenuModel) -> Result<(), String> {
+pub(crate) fn sync_native_menubar(
+    app: tauri::AppHandle,
+    model: NativeMenuModel,
+) -> Result<(), String> {
     let generation = uuid::Uuid::new_v4().simple().to_string();
     let mut command_map = HashMap::new();
 
@@ -66,12 +71,17 @@ pub(crate) fn sync_native_menubar(app: tauri::AppHandle, model: NativeMenuModel)
         .map_err(|error| format!("could not create application menu: {error}"))?;
     let about = PredefinedMenuItem::about(&app, Some("About Code - OSS"), None)
         .map_err(|error| format!("could not create About menu item: {error}"))?;
-    application_menu.append(&about).map_err(|error| error.to_string())?;
-
-    let test_notification = MenuItemBuilder::with_id("test-system-notification", "Send Test Notification…")
-        .build(&app)
+    application_menu
+        .append(&about)
         .map_err(|error| error.to_string())?;
-    application_menu.append(&test_notification).map_err(|error| error.to_string())?;
+
+    let test_notification =
+        MenuItemBuilder::with_id("test-system-notification", "Send Test Notification…")
+            .build(&app)
+            .map_err(|error| error.to_string())?;
+    application_menu
+        .append(&test_notification)
+        .map_err(|error| error.to_string())?;
     append_predefined(&application_menu, PredefinedMenuItem::separator(&app))?;
 
     let preferences = build_dynamic_submenu(
@@ -82,18 +92,24 @@ pub(crate) fn sync_native_menubar(app: tauri::AppHandle, model: NativeMenuModel)
         &generation,
         &mut command_map,
     )?;
-    application_menu.append(&preferences).map_err(|error| error.to_string())?;
+    application_menu
+        .append(&preferences)
+        .map_err(|error| error.to_string())?;
     append_predefined(&application_menu, PredefinedMenuItem::separator(&app))?;
     append_predefined(&application_menu, PredefinedMenuItem::services(&app, None))?;
     append_predefined(&application_menu, PredefinedMenuItem::separator(&app))?;
     append_predefined(&application_menu, PredefinedMenuItem::hide(&app, None))?;
-    append_predefined(&application_menu, PredefinedMenuItem::hide_others(&app, None))?;
+    append_predefined(
+        &application_menu,
+        PredefinedMenuItem::hide_others(&app, None),
+    )?;
     append_predefined(&application_menu, PredefinedMenuItem::show_all(&app, None))?;
     append_predefined(&application_menu, PredefinedMenuItem::separator(&app))?;
     append_predefined(&application_menu, PredefinedMenuItem::quit(&app, None))?;
 
     let menu = Menu::new(&app).map_err(|error| format!("could not create native menu: {error}"))?;
-    menu.append(&application_menu).map_err(|error| error.to_string())?;
+    menu.append(&application_menu)
+        .map_err(|error| error.to_string())?;
 
     for (menu_index, definition) in model.menus.iter().enumerate() {
         let submenu = if definition.id == "window" {
@@ -135,14 +151,15 @@ pub(crate) fn sync_native_menubar(app: tauri::AppHandle, model: NativeMenuModel)
                 if !definition.items.is_empty() {
                     append_predefined(&view, PredefinedMenuItem::separator(&app))?;
                 }
-                let developer_tools = MenuItemBuilder::with_id(
-                    "toggle-developer-tools",
-                    "Toggle Developer Tools",
-                )
-                .accelerator("CmdOrCtrl+Alt+I")
-                .build(&app)
-                .map_err(|error| format!("could not create Developer Tools menu item: {error}"))?;
-                view.append(&developer_tools).map_err(|error| error.to_string())?;
+                let developer_tools =
+                    MenuItemBuilder::with_id("toggle-developer-tools", "Toggle Developer Tools")
+                        .accelerator("CmdOrCtrl+Alt+I")
+                        .build(&app)
+                        .map_err(|error| {
+                            format!("could not create Developer Tools menu item: {error}")
+                        })?;
+                view.append(&developer_tools)
+                    .map_err(|error| error.to_string())?;
             }
             view
         } else {
@@ -206,10 +223,19 @@ fn append_dynamic_items<R: tauri::Runtime, M: tauri::Manager<R>>(
         let item_path = format!("{path}-{index}");
         match item {
             NativeMenuItem::Separator => {
-                let separator = PredefinedMenuItem::separator(manager).map_err(|error| error.to_string())?;
-                submenu.append(&separator).map_err(|error| error.to_string())?;
+                let separator =
+                    PredefinedMenuItem::separator(manager).map_err(|error| error.to_string())?;
+                submenu
+                    .append(&separator)
+                    .map_err(|error| error.to_string())?;
             }
-            NativeMenuItem::Action { action_token, title, enabled, checked, accelerator } => {
+            NativeMenuItem::Action {
+                action_token,
+                title,
+                enabled,
+                checked,
+                accelerator,
+            } => {
                 if title.trim().is_empty() {
                     continue;
                 }
@@ -219,21 +245,29 @@ fn append_dynamic_items<R: tauri::Runtime, M: tauri::Manager<R>>(
                         .enabled(*enabled)
                         .checked(*is_checked);
                     let item = match accelerator.as_deref() {
-                        Some(value) if !value.is_empty() => builder
-                            .accelerator(value)
-                            .build(manager)
-                            .or_else(|_| CheckMenuItemBuilder::with_id(native_id.clone(), title).enabled(*enabled).checked(*is_checked).build(manager)),
+                        Some(value) if !value.is_empty() => {
+                            builder.accelerator(value).build(manager).or_else(|_| {
+                                CheckMenuItemBuilder::with_id(native_id.clone(), title)
+                                    .enabled(*enabled)
+                                    .checked(*is_checked)
+                                    .build(manager)
+                            })
+                        }
                         _ => builder.build(manager),
                     }
                     .map_err(|error| format!("could not create menu action '{title}': {error}"))?;
                     submenu.append(&item).map_err(|error| error.to_string())?;
                 } else {
-                    let builder = MenuItemBuilder::with_id(native_id.clone(), title).enabled(*enabled);
+                    let builder =
+                        MenuItemBuilder::with_id(native_id.clone(), title).enabled(*enabled);
                     let item = match accelerator.as_deref() {
-                        Some(value) if !value.is_empty() => builder
-                            .accelerator(value)
-                            .build(manager)
-                            .or_else(|_| MenuItemBuilder::with_id(native_id.clone(), title).enabled(*enabled).build(manager)),
+                        Some(value) if !value.is_empty() => {
+                            builder.accelerator(value).build(manager).or_else(|_| {
+                                MenuItemBuilder::with_id(native_id.clone(), title)
+                                    .enabled(*enabled)
+                                    .build(manager)
+                            })
+                        }
                         _ => builder.build(manager),
                     }
                     .map_err(|error| format!("could not create menu action '{title}': {error}"))?;
@@ -259,8 +293,9 @@ fn append_dynamic_items<R: tauri::Runtime, M: tauri::Manager<R>>(
 
 pub(crate) fn install_native_menu<R: tauri::Runtime>(app: &tauri::App<R>) -> tauri::Result<()> {
     // macOS interprets the first top-level submenu as the application menu.
-    let test_notification = MenuItemBuilder::with_id("test-system-notification", "Send Test Notification…")
-        .build(app)?;
+    let test_notification =
+        MenuItemBuilder::with_id("test-system-notification", "Send Test Notification…")
+            .build(app)?;
     let app_menu = SubmenuBuilder::new(app, "Code - OSS")
         .about(None)
         .item(&test_notification)
@@ -309,12 +344,10 @@ pub(crate) fn install_native_menu<R: tauri::Runtime>(app: &tauri::App<R>) -> tau
     view_menu.append(&reload)?;
     #[cfg(debug_assertions)]
     {
-        let developer_tools = MenuItemBuilder::with_id(
-            "toggle-developer-tools",
-            "Toggle Developer Tools",
-        )
-        .accelerator("CmdOrCtrl+Alt+I")
-        .build(app)?;
+        let developer_tools =
+            MenuItemBuilder::with_id("toggle-developer-tools", "Toggle Developer Tools")
+                .accelerator("CmdOrCtrl+Alt+I")
+                .build(app)?;
         view_menu.append(&developer_tools)?;
     }
 
@@ -435,4 +468,3 @@ pub(crate) fn install_native_menu<R: tauri::Runtime>(app: &tauri::App<R>) -> tau
 
     Ok(())
 }
-

@@ -1,14 +1,14 @@
-use std::fs::{File,OpenOptions};
-use std::io::{self,Read,Seek,SeekFrom,Write};
-use std::path::{Path,PathBuf};
-use std::process::{Child,Command};
+use std::fs::{File, OpenOptions};
+use std::io::{self, Read, Seek, SeekFrom, Write};
 #[cfg(unix)]
 use std::os::fd::AsRawFd;
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command};
 
-use crate::server::profile::set_file_permissions_private;
 #[cfg(unix)]
 use super::lifecycle::wait_for_process_group_exit;
-use super::{PROCESS_KILL_GRACE,PROCESS_TERM_GRACE};
+use super::{PROCESS_KILL_GRACE, PROCESS_TERM_GRACE};
+use crate::server::profile::set_file_permissions_private;
 
 pub(crate) struct RuntimeLock {
     file: File,
@@ -73,7 +73,11 @@ impl RuntimeLock {
         }
     }
 
-    pub(crate) fn mark_starting(&mut self, session_id: &str, server_executable: &Path) -> io::Result<()> {
+    pub(crate) fn mark_starting(
+        &mut self,
+        session_id: &str,
+        server_executable: &Path,
+    ) -> io::Result<()> {
         if session_id.is_empty() || session_id.contains('\n') || session_id.contains('\r') {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -96,7 +100,11 @@ impl RuntimeLock {
     ) -> io::Result<()> {
         let pid = i32::try_from(pid)
             .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "server PID exceeds i32"))?;
-        if pid <= 1 || session_id.is_empty() || session_id.contains('\n') || session_id.contains('\r') {
+        if pid <= 1
+            || session_id.is_empty()
+            || session_id.contains('\n')
+            || session_id.contains('\r')
+        {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "invalid server runtime ownership metadata",
@@ -210,16 +218,16 @@ pub(crate) fn parse_runtime_record(contents: &str) -> Option<RuntimeRecord> {
             }
         }
         "starting" => {
-            if pid != 0
-                || pgid != 0
-                || session_id.is_empty()
-                || !server_executable.is_absolute()
-            {
+            if pid != 0 || pgid != 0 || session_id.is_empty() || !server_executable.is_absolute() {
                 return None;
             }
         }
         "stopped" => {
-            if pid != 0 || pgid != 0 || !session_id.is_empty() || !server_executable.as_os_str().is_empty() {
+            if pid != 0
+                || pgid != 0
+                || !session_id.is_empty()
+                || !server_executable.as_os_str().is_empty()
+            {
                 return None;
             }
         }
@@ -304,13 +312,19 @@ fn process_group_matches_record(record: &RuntimeRecord, process_group: i32) -> i
         .args(["-ww", "-axo", "pid=,pgid=,command="])
         .output()?;
     if !output.status.success() {
-        return Err(io::Error::other("could not inspect process table for stale server recovery"));
+        return Err(io::Error::other(
+            "could not inspect process table for stale server recovery",
+        ));
     }
 
     for line in String::from_utf8_lossy(&output.stdout).lines() {
         let mut fields = line.split_whitespace();
-        let Some(pid_text) = fields.next() else { continue };
-        let Some(pgid_text) = fields.next() else { continue };
+        let Some(pid_text) = fields.next() else {
+            continue;
+        };
+        let Some(pgid_text) = fields.next() else {
+            continue;
+        };
         let (Ok(pid), Ok(pgid)) = (pid_text.parse::<i32>(), pgid_text.parse::<i32>()) else {
             continue;
         };
@@ -328,13 +342,19 @@ fn find_process_group_for_record(record: &RuntimeRecord) -> io::Result<Option<i3
         .args(["-ww", "-axo", "pid=,pgid=,command="])
         .output()?;
     if !output.status.success() {
-        return Err(io::Error::other("could not inspect process table for startup recovery"));
+        return Err(io::Error::other(
+            "could not inspect process table for startup recovery",
+        ));
     }
 
     for line in String::from_utf8_lossy(&output.stdout).lines() {
         let mut fields = line.split_whitespace();
-        let Some(pid_text) = fields.next() else { continue };
-        let Some(pgid_text) = fields.next() else { continue };
+        let Some(pid_text) = fields.next() else {
+            continue;
+        };
+        let Some(pgid_text) = fields.next() else {
+            continue;
+        };
         let (Ok(pid), Ok(pgid)) = (pid_text.parse::<i32>(), pgid_text.parse::<i32>()) else {
             continue;
         };
@@ -355,7 +375,10 @@ fn terminate_process_group(process_group: i32) -> io::Result<()> {
 }
 
 #[cfg(unix)]
-pub(crate) fn terminate_owned_process_group(process_group: i32, child: &mut Child) -> io::Result<()> {
+pub(crate) fn terminate_owned_process_group(
+    process_group: i32,
+    child: &mut Child,
+) -> io::Result<()> {
     terminate_process_group_inner(process_group, Some(child))
 }
 
@@ -411,4 +434,3 @@ fn terminate_process_group_inner(
         ))
     }
 }
-

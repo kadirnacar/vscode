@@ -3,7 +3,7 @@ use std::io::{self, BufRead, BufReader, Write};
 use std::net::TcpStream;
 use std::sync::mpsc;
 use std::thread;
-use std::time::{Duration,Instant};
+use std::time::{Duration, Instant};
 use tauri::Manager;
 use url::Url;
 
@@ -51,7 +51,10 @@ pub(crate) fn parse_listening_port(line: &str) -> Option<u16> {
     }
 
     if let Some((_, suffix)) = line.rsplit_once(WEB_UI_MARKER) {
-        let address = suffix.split_whitespace().next()?.trim_end_matches(|ch: char| matches!(ch, '.' | ',' | ';'));
+        let address = suffix
+            .split_whitespace()
+            .next()?
+            .trim_end_matches(|ch: char| matches!(ch, '.' | ',' | ';'));
         let url = Url::parse(address).ok()?;
         return url.port().filter(|port| *port != 0);
     }
@@ -61,7 +64,11 @@ pub(crate) fn parse_listening_port(line: &str) -> Option<u16> {
 
 pub(crate) fn parse_port_token(suffix: &str) -> Option<u16> {
     let token = suffix.trim().split_whitespace().next()?;
-    let port_text = token.rsplit(':').next().unwrap_or(token).trim_end_matches(|ch: char| matches!(ch, ')' | ',' | ';'));
+    let port_text = token
+        .rsplit(':')
+        .next()
+        .unwrap_or(token)
+        .trim_end_matches(|ch: char| matches!(ch, ')' | ',' | ';'));
     port_text.parse::<u16>().ok().filter(|port| *port != 0)
 }
 
@@ -102,7 +109,9 @@ pub(crate) fn wait_for_server_port(
     }
 }
 
-fn server_exit_status(app_handle: &tauri::AppHandle) -> io::Result<Option<std::process::ExitStatus>> {
+fn server_exit_status(
+    app_handle: &tauri::AppHandle,
+) -> io::Result<Option<std::process::ExitStatus>> {
     let Some(state) = app_handle.try_state::<ServerProcess>() else {
         return Ok(None);
     };
@@ -131,4 +140,3 @@ pub(crate) fn wait_for_tcp_listener(port: u16, timeout: Duration) -> io::Result<
         }
     }
 }
-

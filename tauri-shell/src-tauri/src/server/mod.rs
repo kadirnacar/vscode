@@ -2,9 +2,9 @@ mod bundle;
 mod profile;
 mod runtime;
 
-pub(crate) use bundle::{resolve_server_directory, SERVER_EXECUTABLE};
 #[cfg(test)]
 pub(crate) use bundle::validate_server_bundle_directory;
+pub(crate) use bundle::{resolve_server_directory, SERVER_EXECUTABLE};
 
 pub(crate) use profile::{
     load_or_create_server_port, prepare_private_directory, restore_tauri_chat_features,

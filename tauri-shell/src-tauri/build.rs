@@ -13,21 +13,36 @@ fn required_string<'a>(product: &'a Value, field: &str, product_path: &Path) -> 
         .get(field)
         .and_then(Value::as_str)
         .filter(|value| !value.trim().is_empty())
-        .unwrap_or_else(|| fail(format!("missing non-empty product.json field '{field}' in {}", product_path.display())))
+        .unwrap_or_else(|| {
+            fail(format!(
+                "missing non-empty product.json field '{field}' in {}",
+                product_path.display()
+            ))
+        })
 }
 
 fn require_executable(path: &Path) {
-    let metadata = fs::metadata(path)
-        .unwrap_or_else(|error| fail(format!("required server executable {} is missing: {error}", path.display())));
+    let metadata = fs::metadata(path).unwrap_or_else(|error| {
+        fail(format!(
+            "required server executable {} is missing: {error}",
+            path.display()
+        ))
+    });
     if !metadata.is_file() {
-        fail(format!("required server executable is not a regular file: {}", path.display()));
+        fail(format!(
+            "required server executable is not a regular file: {}",
+            path.display()
+        ));
     }
 
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         if metadata.permissions().mode() & 0o111 == 0 {
-            fail(format!("required server executable has no executable bit: {}", path.display()));
+            fail(format!(
+                "required server executable has no executable bit: {}",
+                path.display()
+            ));
         }
     }
 }
@@ -37,7 +52,12 @@ fn require_architecture(path: &Path, expected_arch: &str) {
         .arg("-archs")
         .arg(path)
         .output()
-        .unwrap_or_else(|error| fail(format!("could not inspect Mach-O architecture for {}: {error}", path.display())));
+        .unwrap_or_else(|error| {
+            fail(format!(
+                "could not inspect Mach-O architecture for {}: {error}",
+                path.display()
+            ))
+        });
     if !output.status.success() {
         fail(format!(
             "lipo could not inspect {}: {}",
@@ -46,7 +66,10 @@ fn require_architecture(path: &Path, expected_arch: &str) {
         ));
     }
     let architectures = String::from_utf8_lossy(&output.stdout);
-    if !architectures.split_whitespace().any(|arch| arch == expected_arch) {
+    if !architectures
+        .split_whitespace()
+        .any(|arch| arch == expected_arch)
+    {
         fail(format!(
             "{} does not contain required {expected_arch} architecture (found: {})",
             path.display(),
@@ -70,7 +93,8 @@ fn main() {
     let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
     let target_arch = env::var("CARGO_CFG_TARGET_ARCH").unwrap_or_default();
     let release = profile == "release";
-    let manifest_dir = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR missing"));
+    let manifest_dir =
+        PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR missing"));
     let server_dir = manifest_dir.join("resources").join("vscode-server-web");
     let product_path = server_dir.join("product.json");
 
@@ -88,10 +112,18 @@ fn main() {
         return;
     }
 
-    let bytes = fs::read(&product_path)
-        .unwrap_or_else(|error| fail(format!("could not read {}: {error}", product_path.display())));
-    let product: Value = serde_json::from_slice(&bytes)
-        .unwrap_or_else(|error| fail(format!("invalid JSON in {}: {error}", product_path.display())));
+    let bytes = fs::read(&product_path).unwrap_or_else(|error| {
+        fail(format!(
+            "could not read {}: {error}",
+            product_path.display()
+        ))
+    });
+    let product: Value = serde_json::from_slice(&bytes).unwrap_or_else(|error| {
+        fail(format!(
+            "invalid JSON in {}: {error}",
+            product_path.display()
+        ))
+    });
     let commit = required_string(&product, "commit", &product_path);
     let version = required_string(&product, "version", &product_path);
 
@@ -101,15 +133,23 @@ fn main() {
     require_executable(&node);
 
     if !server_dir.join("out").join("server-main.js").is_file() {
-        fail(format!("server-main.js is missing from {}", server_dir.display()));
+        fail(format!(
+            "server-main.js is missing from {}",
+            server_dir.display()
+        ));
     }
     if !server_dir.join("node_modules").is_dir() {
-        fail(format!("node_modules is missing from {}", server_dir.display()));
+        fail(format!(
+            "node_modules is missing from {}",
+            server_dir.display()
+        ));
     }
     if !server_dir.join("extensions").is_dir() {
-        fail(format!("extensions directory is missing from {}", server_dir.display()));
+        fail(format!(
+            "extensions directory is missing from {}",
+            server_dir.display()
+        ));
     }
-
 
     if release {
         if target_os != "macos" || target_arch != "aarch64" {
@@ -122,5 +162,7 @@ fn main() {
 
     println!("cargo:rustc-env=VSCODE_TAURI_EXPECTED_SERVER_COMMIT={commit}");
     println!("cargo:rustc-env=VSCODE_TAURI_EXPECTED_SERVER_VERSION={version}");
-    println!("cargo:warning=Validated staged VS Code server package: commit={commit} version={version}");
+    println!(
+        "cargo:warning=Validated staged VS Code server package: commit={commit} version={version}"
+    );
 }

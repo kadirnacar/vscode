@@ -1,8 +1,8 @@
 use std::fs;
 use std::io;
-use std::path::{Path,PathBuf};
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
 use tauri::Manager;
 
 pub(crate) const SERVER_EXECUTABLE: &str = "code-server-oss";
@@ -37,7 +37,10 @@ fn require_server_executable(path: &Path) -> io::Result<()> {
     if !metadata.is_file() {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
-            format!("server runtime component is not a regular file: {}", path.display()),
+            format!(
+                "server runtime component is not a regular file: {}",
+                path.display()
+            ),
         ));
     }
 
@@ -46,7 +49,10 @@ fn require_server_executable(path: &Path) -> io::Result<()> {
         if metadata.permissions().mode() & 0o111 == 0 {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
-                format!("server runtime component is not executable: {}", path.display()),
+                format!(
+                    "server runtime component is not executable: {}",
+                    path.display()
+                ),
             ));
         }
     }
@@ -63,13 +69,19 @@ pub(crate) fn validate_server_bundle_directory(
     let product_bytes = fs::read(&product_path).map_err(|error| {
         io::Error::new(
             error.kind(),
-            format!("server product metadata is unavailable at {}: {error}", product_path.display()),
+            format!(
+                "server product metadata is unavailable at {}: {error}",
+                product_path.display()
+            ),
         )
     })?;
     let product: serde_json::Value = serde_json::from_slice(&product_bytes).map_err(|error| {
         io::Error::new(
             io::ErrorKind::InvalidData,
-            format!("server product metadata is invalid JSON at {}: {error}", product_path.display()),
+            format!(
+                "server product metadata is invalid JSON at {}: {error}",
+                product_path.display()
+            ),
         )
     })?;
 
@@ -83,7 +95,10 @@ pub(crate) fn validate_server_bundle_directory(
             .ok_or_else(|| {
                 io::Error::new(
                     io::ErrorKind::InvalidData,
-                    format!("server product metadata is missing non-empty '{field}': {}", product_path.display()),
+                    format!(
+                        "server product metadata is missing non-empty '{field}': {}",
+                        product_path.display()
+                    ),
                 )
             })
     };
@@ -123,12 +138,13 @@ pub(crate) fn validate_server_bundle_directory(
         if !required.exists() {
             return Err(io::Error::new(
                 io::ErrorKind::NotFound,
-                format!("required server package component is missing: {}", required.display()),
+                format!(
+                    "required server package component is missing: {}",
+                    required.display()
+                ),
             ));
         }
     }
-
-
 
     Ok(identity)
 }
@@ -167,19 +183,29 @@ pub(crate) fn resolve_server_directory(handle: &tauri::AppHandle) -> io::Result<
     }
 
     let resource_dir = handle.path().resource_dir().map_err(|error| {
-        io::Error::other(format!("could not resolve the Tauri application resource directory: {error}"))
+        io::Error::other(format!(
+            "could not resolve the Tauri application resource directory: {error}"
+        ))
     })?;
     let canonical_resource_dir = fs::canonicalize(&resource_dir).map_err(|error| {
         io::Error::new(
             error.kind(),
-            format!("Tauri application resource directory is unavailable: {}: {error}", resource_dir.display()),
+            format!(
+                "Tauri application resource directory is unavailable: {}: {error}",
+                resource_dir.display()
+            ),
         )
     })?;
-    let packaged = canonical_resource_dir.join("resources").join(SERVER_DIRECTORY_NAME);
+    let packaged = canonical_resource_dir
+        .join("resources")
+        .join(SERVER_DIRECTORY_NAME);
     let canonical_packaged = fs::canonicalize(&packaged).map_err(|error| {
         io::Error::new(
             error.kind(),
-            format!("packaged VS Code server directory is unavailable: {}: {error}", packaged.display()),
+            format!(
+                "packaged VS Code server directory is unavailable: {}: {error}",
+                packaged.display()
+            ),
         )
     })?;
 
@@ -192,4 +218,3 @@ pub(crate) fn resolve_server_directory(handle: &tauri::AppHandle) -> io::Result<
 
     validate_and_canonicalize_server_directory(&canonical_packaged)
 }
-
