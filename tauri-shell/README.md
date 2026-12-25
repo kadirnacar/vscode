@@ -1,6 +1,6 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.53**
+**Overlay version: v0.0.54**
 
 ## Restored upstream Workbench feature behavior (v0.0.39)
 
@@ -20,7 +20,7 @@ The v0.0.25 server-bundle validator now checks the actual `resolve_server_direct
 
 ## Unified clean-start validation (v0.0.50)
 
-Native Workbench patchers, MenuRegistry bridge source, Rust native-menu IPC, scoped event permissions, debug-only Web Inspector and current-fork patch anchors are checked by `scripts/validate-workbench-integration.py`. The test exercises both patchers against isolated fixtures and verifies repeated application is byte-identical. Server package identity and release-bundle checks remain in the main overlay validator. The obsolete root-level `patches/` regression scripts are not part of the clean-start overlay.
+Native Workbench patchers, MenuRegistry bridge source, Rust native-menu IPC, scoped event permissions, debug-only Web Inspector and current-fork patch anchors are checked by `scripts/validate-workbench-integration.py`. The test exercises both patchers against isolated fixtures and verifies repeated application is byte-identical. The packaged browser-extension verifier parses each extension manifest and resolves its declared browser entry; `validate-overlay.sh` also runs that verifier against an isolated fixture so JSON parsing and TypeScript asset checks are covered before scanning a real REH package. Server package identity and release-bundle checks remain in the main overlay validator. The obsolete root-level `patches/` regression scripts are not part of the clean-start overlay.
 
 ## Operator script executable modes (v0.0.30)
 

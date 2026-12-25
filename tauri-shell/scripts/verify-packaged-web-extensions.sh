@@ -15,6 +15,7 @@ fi
 
 [[ -d "$SERVER_DIR/extensions" ]] || { printf '[FAIL] No extensions directory: %s\n' "$SERVER_DIR" >&2; exit 2; }
 python3 - "$SERVER_DIR" <<'PY'
+import json
 import pathlib
 import sys
 

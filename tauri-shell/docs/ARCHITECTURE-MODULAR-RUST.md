@@ -26,6 +26,16 @@ src/
 └── tests.rs
 ```
 
+## Explicit feature boundary map
+
+The canonical source boundaries checked by `validate-overlay.sh` are:
+
+- `commands.rs` and `commands/`: Tauri command registration and native platform operations.
+- `server/runtime.rs` and `server/runtime/`: server process lifecycle, readiness, ownership and crash recovery.
+- `workspace.rs`: Finder and drag/drop path conversion into authenticated Workbench navigation.
+
+These source paths are listed explicitly as an operator-facing map as well as in the tree above, so a documentation drift failure identifies the module boundary that needs review.
+
 ## Dependency direction
 
 - `main.rs` delegates to `app::run`; it is only the composition root.

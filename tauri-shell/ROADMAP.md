@@ -2,7 +2,7 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.53  
+**Roadmap revision:** 0.0.54  
 **Baseline branch:** feat/tauri-shell-clean-start  
 **Baseline commit audited:** bec937b615796a34883bad40427d3127aabb484d  
 **Audit date:** 2026-12-26  
@@ -105,6 +105,16 @@ The clean-start archive retained the Rust native command layer and its documenta
 - [ ] Runtime-accept native File/Folder/Workspace/Save dialogs, external HTTP/HTTPS/mailto handling, and all ten native menu sections and representative actions.
 
 The patchers modify only the Tauri web build's Workbench source inputs. They do not modify `build/gulpfile.reh.ts`, root `product.json`, root `README.md`, or upstream Copilot/Chat/Agents packaging policy. The generated TypeScript source diff remains visible for review.
+
+## 2.2 Packaged browser-extension manifest verification (v0.0.54)
+
+The operator’s latest Web/REH build log shows both `vscode-reh-web-darwin-arm64-min-ci` and `vscode-reh-web-darwin-arm64-min` completing. The post-build browser-extension verifier then failed to parse every packaged `package.json` because its Python script called `json.loads` without importing `json`; this is a verifier defect, not evidence that the extension manifests are malformed. The two required TypeScript browser assets were present. The same overlay run reported a missing architecture-boundary documentation check; v0.0.54 makes the canonical module paths explicit and prints any missing path when that check fails.
+
+- [x] Import Python’s standard-library `json` module in the packaged browser-extension verifier.
+- [x] Add an isolated verifier fixture containing a browser extension manifest and both required TypeScript assets; run it from `validate-overlay.sh`.
+- [x] Make the architecture note name the three guarded feature paths and make the validator report each missing path.
+- [ ] Operator rerun of `./tauri-shell/scripts/validate-overlay.sh`.
+- [ ] Confirm all packaged browser extension manifests and entrypoints pass against the real REH output.
 
 ## 3. Baseline audit at 0.0.36
 

@@ -1,3 +1,13 @@
+## Packaged browser-extension verifier correction — v0.0.54 — 2026-12-26
+
+- [x] Operator's REH log shows `vscode-reh-web-darwin-arm64-min-ci` and `vscode-reh-web-darwin-arm64-min` both completed.
+- [x] The post-build verifier failed for every extension manifest with `name 'json' is not defined`; the failure was caused by a missing Python `json` import in the verifier.
+- [x] The verifier separately confirmed `typescript-language-features/dist/browser/extension.js` and `typescript/tsserver.web.js` exist. The remaining browser entrypoints could not be assessed in that run.
+- [x] The architecture feature-boundary check also reported a failure. The source-controlled architecture note now has an explicit boundary map, and the check reports the exact missing module paths on any subsequent failure.
+- [x] v0.0.54 imports `json` and adds an isolated verifier fixture that exercises a manifest, a browser entrypoint and both required TypeScript assets.
+- [ ] Operator rerun of `./tauri-shell/scripts/validate-overlay.sh`.
+- [ ] Confirm all real packaged extension manifests and browser entrypoints pass, then proceed with runtime acceptance.
+
 ## MenuRegistry patcher fixture directory correction — v0.0.53 — 2026-12-26
 
 - [x] Operator pulled v0.0.52; Python AST checks and native menu contract checks passed.

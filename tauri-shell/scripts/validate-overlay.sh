@@ -176,6 +176,39 @@ pass 'Server startup diagnostics script present'
 pass 'Runtime ownership inspection script present'
 [[ -x "$SCRIPT_DIR/verify-packaged-web-extensions.sh" ]] || fail 'Packaged web-extension verifier is missing or not executable'
 pass 'Packaged web-extension verifier present'
+
+python3 - "$SCRIPT_DIR/verify-packaged-web-extensions.sh" <<'PY'
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+verifier = Path(sys.argv[1])
+with tempfile.TemporaryDirectory(prefix="tauri-web-extension-fixture-") as temp:
+    server = Path(temp)
+    extension = server / "extensions" / "fixture-browser-extension"
+    browser_asset = extension / "dist" / "browser" / "extension.js"
+    browser_asset.parent.mkdir(parents=True)
+    browser_asset.write_text("// fixture browser entry\\n", encoding="utf-8")
+    (extension / "package.json").write_text(
+        json.dumps({"name": "fixture-browser-extension", "browser": "./dist/browser/extension"}),
+        encoding="utf-8",
+    )
+    ts_dir = server / "extensions" / "typescript-language-features" / "dist" / "browser"
+    ts_dir.joinpath("typescript").mkdir(parents=True)
+    (ts_dir / "extension.js").write_text("// fixture TypeScript extension\\n", encoding="utf-8")
+    (ts_dir / "typescript" / "tsserver.web.js").write_text("// fixture web tsserver\\n", encoding="utf-8")
+    result = subprocess.run([str(verifier), str(server)], capture_output=True, text=True)
+    print(result.stdout, end="")
+    if result.stderr:
+        print(result.stderr, file=sys.stderr, end="")
+    if result.returncode != 0:
+        raise SystemExit(result.returncode)
+    if "Browser entrypoints checked: 1" not in result.stdout:
+        raise SystemExit("Verifier fixture did not report its browser entrypoint count.")
+print("[PASS] packaged web-extension verifier parses JSON manifests and resolves browser assets")
+PY
 [[ -x "$SCRIPT_DIR/register-macos-associations.sh" ]] || fail 'macOS Launch Services registration helper is missing or not executable'
 pass 'macOS Launch Services registration helper present'
 
@@ -196,13 +229,17 @@ workbench_entry = Path(sys.argv[8]).read_text(encoding="utf-8")
 workspace_navigation = Path(sys.argv[9]).read_text(encoding="utf-8")
 workspace_navigation_tests = Path(sys.argv[10]).read_text(encoding="utf-8")
 
+architecture_boundaries = ("server/runtime.rs", "commands.rs", "workspace.rs")
+missing_architecture_boundaries = [path for path in architecture_boundaries if path not in architecture]
+
 checks = {
     "Tauri REH build preserves upstream Copilot packaging": "VSCODE_TAURI_DISABLE_COPILOT" not in build,
     "upstream Gulp has no Tauri-specific Copilot transform": "tauriDisableCopilot" not in gulp and "github.copilot-chat" not in gulp,
     "browser verifier validates assets without Copilot exclusion policy": 'extensions / "copilot"' not in verify and '"defaultChatAgent"' not in verify and "github.copilot-chat" not in verify,
+    "packaged browser verifier imports the JSON parser": "import json" in verify,
     "server staging preserves upstream Copilot files and metadata": 'extensions", "copilot"' not in copy and "defaultChatAgent" not in copy and "github.copilot-chat" not in copy,
     "Tauri build leaves built-in Chat metadata untouched": "VSCODE_TAURI_DISABLE_CHAT" not in build and "tauriDisableBuiltInChat" not in gulp,
-    "architecture note lists feature boundaries": all(name in architecture for name in ('server/runtime.rs','commands.rs','workspace.rs')),
+    "architecture note lists feature boundaries": not missing_architecture_boundaries,
     "architecture note preserves upstream Chat and Agents feature behavior": 'built-in Chat, Agents' in architecture,
     "Tauri REH workspace provider uses token-preserving navigation": "buildTauriWorkspaceNavigationUrl" in workbench_entry and "__TAURI__" in workbench_entry,
     "Tauri workspace route decodes remote paths before URL encoding": "decodeURIComponent(this.encodeWorkspacePath" in workbench_entry,
@@ -212,6 +249,8 @@ checks = {
 failed = [name for name, ok in checks.items() if not ok]
 for name, ok in checks.items():
     print(f"[{'PASS' if ok else 'FAIL'}] {name}")
+if missing_architecture_boundaries:
+    print("[INFO] Architecture note missing required module paths: " + ", ".join(missing_architecture_boundaries))
 if failed:
     raise SystemExit(1)
 PY

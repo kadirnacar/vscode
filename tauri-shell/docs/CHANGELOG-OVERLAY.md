@@ -1,3 +1,10 @@
+## v0.0.54 — repair packaged browser-extension manifest validation
+
+- Import Python's standard-library `json` module before parsing packaged extension `package.json` files. The operator's build completed both REH Gulp targets, but the verifier reported `name 'json' is not defined` for each manifest; those reports were verifier exceptions, not evidence of malformed extension manifests.
+- Add a small isolated package fixture to `validate-overlay.sh`. It exercises manifest parsing, browser entrypoint resolution and both required TypeScript web assets through the real verifier script.
+- Make the modular Rust architecture note explicitly map `commands.rs`, `server/runtime.rs` and `workspace.rs`; when this documentation check fails, the validator now prints the exact missing paths.
+- The operator log confirmed the two required TypeScript browser assets existed. Full packaged extension-entrypoint acceptance remains pending the corrected verifier rerun.
+
 ## v0.0.53 — create native menubar output directory in patcher
 
 - Fix the MenuRegistry patcher so it creates the destination `src/vs/workbench/browser/` directory before writing `tauriNativeMenu.ts`. The v0.0.52 fixture exposed that the isolated checkout creates only `src/vs/workbench/`, causing a `FileNotFoundError` during the first patch application.
