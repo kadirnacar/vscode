@@ -65,10 +65,29 @@ PY
 
 "$SCRIPT_DIR/prepare-icons.sh"
 
-RESOURCE_PLACEHOLDER="$TAURI_ROOT/resources/vscode-server-web/README-placeholder.txt"
-[[ -f "$RESOURCE_PLACEHOLDER" ]] || fail 'Tauri server resource directory placeholder is missing; fresh-checkout cargo test cannot start.'
+RESOURCE_DIRECTORY="$TAURI_ROOT/resources/vscode-server-web"
+RESOURCE_PLACEHOLDER="$RESOURCE_DIRECTORY/README-placeholder.txt"
+RESOURCE_PRODUCT="$RESOURCE_DIRECTORY/product.json"
+
+if [[ -f "$RESOURCE_PRODUCT" ]]; then
+  # copy-server-bundle.sh uses rsync --delete, so a complete staged REH
+  # package correctly replaces the fresh-checkout placeholder. Validate the
+  # real package instead of requiring a file that staging intentionally removes.
+  [[ -x "$RESOURCE_DIRECTORY/bin/code-server-oss" ]] || fail 'Staged Tauri server package is missing its executable bin/code-server-oss launcher.'
+  [[ -x "$RESOURCE_DIRECTORY/node" ]] || fail 'Staged Tauri server package is missing its executable Node runtime.'
+  [[ -f "$RESOURCE_DIRECTORY/out/server-main.js" ]] || fail 'Staged Tauri server package is missing out/server-main.js.'
+  [[ -d "$RESOURCE_DIRECTORY/node_modules" ]] || fail 'Staged Tauri server package is missing node_modules/.'
+  [[ -d "$RESOURCE_DIRECTORY/extensions" ]] || fail 'Staged Tauri server package is missing extensions/.'
+  [[ -x "$SCRIPT_DIR/verify-packaged-web-extensions.sh" ]] || fail 'Packaged web-extension verifier is missing or not executable.'
+  "$SCRIPT_DIR/verify-packaged-web-extensions.sh" "$RESOURCE_DIRECTORY"
+  pass 'Staged Tauri server package replaces the fresh-checkout resource placeholder'
+else
+  [[ -f "$RESOURCE_PLACEHOLDER" ]] || fail 'Tauri server resource directory is missing both the fresh-checkout placeholder and a staged VS Code server package.'
+  pass 'Tauri resource placeholder keeps fresh-checkout debug Rust tests buildable before server staging'
+fi
+
 grep -Fqx '!/resources/vscode-server-web/README-placeholder.txt' "$TAURI_ROOT/.gitignore" || fail 'Tauri resource placeholder is ignored by Git.'
-pass 'Tauri resource directory placeholder keeps debug Rust tests buildable before server staging'
+pass 'Tauri resource placeholder remains Git-trackable for fresh checkouts'
 
 python3 - "$TAURI_ROOT/.gitignore" "$SCRIPT_DIR/prepare-icons.sh" <<'PY'
 from pathlib import Path
