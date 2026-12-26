@@ -1,3 +1,13 @@
+## Branch documentation, platform analysis and staged-resource validation — v0.0.60 — 2026-12-26
+
+- [x] Operator supplied a fresh validation run that passed shell syntax, startup diagnostics, Tauri config/permissions and icon assets before failing because `README-placeholder.txt` was absent.
+- [x] Source audit traced the mismatch: `copy-server-bundle.sh` copies the complete REH directory with `rsync -a --delete`, intentionally replacing the tracked placeholder with the real package contents.
+- [x] Update `validate-overlay.sh` to accept either a fresh checkout with the tracked placeholder or a staged REH package with the launcher, Node runtime, server entrypoint, node_modules, extensions and valid browser extension assets.
+- [x] Add a branch-specific root README and expand the master roadmap with explicit Windows/Linux dependencies, source blockers, platform-port plans and independent acceptance gates.
+- [ ] Operator rerun of `./tauri-shell/scripts/validate-overlay.sh` against v0.0.60. The new code has not been run in the operator's macOS checkout.
+- [ ] Operator `cargo fmt --check`, `cargo test`, Web/REH rebuild and runtime acceptance remain separate gates.
+- [ ] Windows and Linux remain unimplemented future targets; this revision records the source audit and planned work, not cross-platform compatibility.
+
 ## Single-WebView Close Folder and macOS Keychain secret storage — v0.0.59 — 2026-12-26
 
 - [x] Source audit confirmed that the Tauri workspace URL builder already emits the empty-workspace route, but WorkspaceProvider.open() routed that request through window.open() when reuse was false.
