@@ -31,6 +31,7 @@ src/
 
 The canonical source boundaries checked by `validate-overlay.sh` are:
 
+- `app/startup.rs`: REH package/profile preparation, runtime-lock acquisition, token/log setup, server launch and readiness-driven Workbench navigation.
 - `commands.rs` and `commands/`: Tauri command registration and native platform operations.
 - `server/runtime.rs` and `server/runtime/`: server process lifecycle, readiness, ownership and crash recovery.
 - `workspace.rs`: Finder and drag/drop path conversion into authenticated Workbench navigation.
