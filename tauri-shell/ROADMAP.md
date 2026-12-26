@@ -137,7 +137,8 @@ The first macOS runtime log showed that the Workbench reached its authenticated 
 - [x] Restore the tracked `README-placeholder.txt` resource marker removed when the operator staged the real server package, so fresh checkouts remain buildable before staging.
 - [x] Operator rebuilt and restaged the identity-verified 1.152.0 REH package; the native-menu test notification now succeeds without the prior IPC/CSP error.
 - [x] Operator runtime confirms GitHub provider registration, successful GitHub sign-in and working Agent Host agent execution after the v0.0.57 activation-order correction.
-- [ ] Confirm session-bound Skills/MCP installation receipts load successfully after sign-in. The supplied log's authentication-required errors occurred before the user authenticated; retest the listing with the now-active session.
+- [x] Operator confirms that the session-bound Skills list is visible after GitHub sign-in.
+- [ ] Confirm the separate MCP server/installation-receipt listing loads with the authenticated session; this has not yet been explicitly verified.
 
 The `vsda.js` / `vsda_bg.wasm` 404s are not treated as a Tauri packaging regression: the OSS REH package does not include that optional Microsoft VS Code debug-handshake module. Missing source maps are diagnostics-only unless a separate runtime failure is observed.
 
@@ -151,7 +152,8 @@ The packaged browser verifier confirms that the GitHub Authentication browser en
 - [x] Add an isolated fixture that verifies the conditional path and patch idempotence.
 - [x] Operator runtime confirms that the GitHub Authentication extension activates and the provider registers without the previous five-second timeout.
 - [x] GitHub sign-in succeeds; the user confirms an authenticated session and successful Agent Host agent execution.
-- [ ] Reopen or refresh the session-bound Skills/MCP installation list after authentication and confirm receipts load. The supplied startup log includes pre-authentication `requires authentication` failures, so this subtest is not yet accepted.
+- [x] Operator confirms that the session-bound Skills list appears after GitHub sign-in.
+- [ ] Confirm the separate MCP server/installation-receipt listing after authentication; current operator confirmation covers Skills only.
 
 Do not increase the upstream five-second timeout or suppress GitHub Authentication/Chat/Agents/Agent Host/MCP to hide this issue. If the timeout remains after this change, inspect **Developer: Show Logs… → Extension Host (Remote)** to capture the underlying extension activation exception.
 
