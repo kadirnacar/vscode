@@ -673,7 +673,7 @@ fn native_menu_model_preserves_action_state_and_snake_case_tokens() {
 
     assert_eq!(action_token, "cut-command");
     assert_eq!(title, "Cut");
-    assert!(!enabled);
+    assert!(!*enabled);
     assert_eq!(*checked, Some(true));
     assert_eq!(accelerator.as_deref(), Some("Cmd+X"));
 }
