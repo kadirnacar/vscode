@@ -124,9 +124,9 @@ mod platform {
         let mut keys = read_index()?;
         let is_new = !keys.iter().any(|existing| existing == key);
         let secret = entry(&secret_account(key))?;
-        secret
-            .set_password(value)
-            .map_err(|error| format!("Could not save an extension secret in the macOS Keychain: {error}"))?;
+        secret.set_password(value).map_err(|error| {
+            format!("Could not save an extension secret in the macOS Keychain: {error}")
+        })?;
 
         if is_new {
             keys.push(key.to_string());

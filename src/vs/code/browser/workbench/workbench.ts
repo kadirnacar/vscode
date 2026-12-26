@@ -188,6 +188,46 @@ class ServerKeyedAESCrypto implements ISecretStorageCrypto {
 	}
 }
 
+interface ITauriSecretStorageApi {
+	core?: {
+		invoke<T>(command: string, args?: Record<string, unknown>): Promise<T>;
+	};
+}
+
+/**
+ * Stores Workbench extension secrets in the macOS Keychain through the narrow
+ * Tauri command surface. Secret values never pass through localStorage or app data.
+ */
+class TauriKeychainSecretStorageProvider implements ISecretStorageProvider {
+	type: 'persisted' = 'persisted';
+
+	constructor(private readonly api: ITauriSecretStorageApi) { }
+
+	private invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+		const core = this.api.core;
+		if (!core?.invoke) {
+			return Promise.reject(new Error('Tauri Keychain secret storage is unavailable.'));
+		}
+		return core.invoke<T>(command, args);
+	}
+
+	get(key: string): Promise<string | undefined> {
+		return this.invoke<string | null>('secret_storage_get', { key }).then(value => value ?? undefined);
+	}
+
+	set(key: string, value: string): Promise<void> {
+		return this.invoke<void>('secret_storage_set', { key, value });
+	}
+
+	delete(key: string): Promise<void> {
+		return this.invoke<void>('secret_storage_delete', { key });
+	}
+
+	keys(): Promise<string[]> {
+		return this.invoke<string[]>('secret_storage_keys');
+	}
+}
+
 export class LocalStorageSecretStorageProvider implements ISecretStorageProvider {
 
 	private readonly storageKey = 'secrets.provider';
@@ -497,6 +537,13 @@ class WorkspaceProvider implements IWorkspaceProvider {
 
 		const targetHref = this.createTargetUrl(workspace, options);
 		if (targetHref) {
+			// TAURI_SINGLE_WEBVIEW_CLOSE_FOLDER_V0_0_59
+			// A Tauri shell has one WKWebView: an empty-workspace transition must
+			// replace this document instead of asking WebKit to open a new window.
+			if (!workspace && (mainWindow as Window & { __TAURI__?: unknown }).__TAURI__) {
+				mainWindow.location.href = targetHref;
+				return true;
+			}
 			if (options?.reuse) {
 				mainWindow.location.href = targetHref;
 				return true;
@@ -632,6 +679,11 @@ function readCookie(name: string): string | undefined {
 		throw new Error('Missing web configuration element');
 	}
 	const config: IWorkbenchConstructionOptions & { folderUri?: UriComponents; workspaceUri?: UriComponents; callbackRoute: string } = JSON.parse(configElementAttribute);
+	/* TAURI_MACOS_KEYCHAIN_SECRET_STORAGE_V0_0_59 */
+	const tauriSecretStorageApi = (globalThis as typeof globalThis & { __TAURI__?: ITauriSecretStorageApi }).__TAURI__;
+	const tauriSecretStorageProvider: ISecretStorageProvider | undefined = tauriSecretStorageApi?.core?.invoke
+		? new TauriKeychainSecretStorageProvider(tauriSecretStorageApi)
+		: undefined;
 	const secretStorageKeyPath = readCookie('vscode-secret-key-path');
 	const secretStorageCrypto = secretStorageKeyPath && ServerKeyedAESCrypto.supported()
 		? new ServerKeyedAESCrypto(secretStorageKeyPath) : new TransparentCrypto();
@@ -643,8 +695,9 @@ function readCookie(name: string): string | undefined {
 		settingsSyncOptions: config.settingsSyncOptions ? { enabled: config.settingsSyncOptions.enabled, } : undefined,
 		workspaceProvider: WorkspaceProvider.create(config),
 		urlCallbackProvider: new LocalStorageURLCallbackProvider(config.callbackRoute),
-		secretStorageProvider: config.remoteAuthority && !secretStorageKeyPath
-			? undefined /* with a remote without embedder-preferred storage, store on the remote */
-			: new LocalStorageSecretStorageProvider(secretStorageCrypto),
+		secretStorageProvider: tauriSecretStorageProvider
+			?? (config.remoteAuthority && !secretStorageKeyPath
+				? undefined /* non-Tauri remote without embedder-preferred storage keeps upstream behavior */
+				: new LocalStorageSecretStorageProvider(secretStorageCrypto)),
 	});
 })();
