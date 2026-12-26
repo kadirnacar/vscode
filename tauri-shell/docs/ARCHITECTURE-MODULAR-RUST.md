@@ -7,7 +7,8 @@ src/
 ├── main.rs
 ├── app.rs
 ├── app/
-│   └── lifecycle.rs
+│   ├── lifecycle.rs
+│   └── startup.rs
 ├── commands.rs
 ├── commands/
 │   ├── external_url.rs
@@ -39,7 +40,8 @@ These source paths are listed explicitly as an operator-facing map as well as in
 ## Dependency direction
 
 - `main.rs` delegates to `app::run`; it is only the composition root.
-- `app.rs` composes native commands and server startup; `app::lifecycle` owns Tauri RunEvent/WindowEvent routing (Finder open, Dock reopen, drag/drop, close-to-hide and process cleanup).
+- `app.rs` is the thin Tauri builder/composition root. `app::startup::StartupContext` prepares the server package, private profile, single-instance lock, token and per-session logs before launching the REH process; its explicit preparation outcome distinguishes a ready server from a handled setup state.
+- `app::lifecycle` owns Tauri RunEvent/WindowEvent routing (Finder open, Dock reopen, drag/drop, close-to-hide and process cleanup).
 - `commands` is the native platform boundary. External URL opening and native menu synchronization are separate sub-features.
 - `workspace` translates Finder and drag/drop events into Workbench URLs.
 - `server::bundle`, `server::profile` and `server::runtime` separate package identity, private profile management and process supervision.
@@ -91,3 +93,13 @@ The v0.0.42 pass also removes stale unused imports from process shutdown, owners
 
 The macOS Finder-open adapter explicitly collects `Vec<PathBuf>`, avoiding ambiguous `collect()` inference when the empty-path guard is evaluated before passing the collection into the workspace adapter. Runtime test helpers (record parsers, package/runtime test types, readiness parsers and the child-handle shutdown test helper) are re-exported only under `cfg(test)`; production composition sees only the runtime APIs it actually consumes.
 
+## Startup coordinator boundary (v0.0.64)
+
+The Tauri builder in app.rs now delegates its setup hook to app::startup::initialize. The startup module owns an explicit StartupContext with two stages:
+
+1. prepare resolves and validates the REH package, prepares the private profile and persistent loopback port, acquires the runtime lock, creates per-session log files and a token file, and records the starting session.
+2. launch configures and spawns the server, registers its ServerProcess owner, starts stdout/stderr readiness readers and monitors HTTP readiness before navigating the Workbench.
+
+StartupPreparation::Handled represents the two existing non-error paths (missing development package and an already-owned profile). The refactor preserves their existing user-visible behavior and does not move process ownership out of server::runtime. The lifecycle adapter remains independent.
+
+The overlay validator requires the setup delegation, explicit preparation state, split prepare/launch methods and thin app composition root. Run the macOS validator and Rust test suite after pulling; the source refactor is not runtime-accepted merely because it is committed.
