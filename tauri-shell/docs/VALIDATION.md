@@ -6,7 +6,8 @@
 - [x] v0.0.57 applies normal activation only for Web `server-distro`; desktop remote and other environments retain Immediate activation.
 - [x] Operator runtime confirms GitHub Authentication is active and the previous five-second provider-registration timeout no longer prevents authentication.
 - [x] Operator confirms GitHub sign-in succeeds and the authenticated Agent Host agent runs successfully.
-- [ ] Verify that session-bound Skills/MCP installation receipts load after authentication. The supplied log's `No signed-in session resolved` and `Listing installed skills and MCP servers requires authentication` messages are from the pre-authentication startup period; post-sign-in listing success has not yet been shown.
+- [x] Operator confirms that the session-bound Skills list appears after GitHub authentication.
+- [ ] Verify that the separate MCP server list/installation receipts load after authentication; this remains unconfirmed.
 - [ ] Record the full `validate-overlay.sh`, Web/REH build and Rust formatting/test output for this version if not already captured.
 
 ## Tauri Workbench notification IPC CSP correction — v0.0.56 — 2026-12-26
