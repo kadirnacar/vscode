@@ -153,7 +153,7 @@ checks = {
     "Workbench token preserved in base URL": 'connection-token-file' in rust,
     "stable Workbench origin port file": 'SERVER_PORT_FILE: &str = "server-port"' in rust,
     "persistent Workbench port selection": 'fn load_or_create_server_port' in rust and 'TcpListener::bind(("127.0.0.1", 0))' in rust,
-    "server no longer requests a fresh port every launch": '.arg("--port")\n                .arg(server_port.to_string())' in rust and '.arg("--port")\n                .arg("0")' not in rust,
+    "server uses the persisted Workbench port": '.arg("--port")' in startup_source and '.arg(server_port.to_string())' in startup_source and '.arg("0")' not in startup_source,
     "port collision fails closed": 'refusing to change the browser origin' in rust,
     "stable port regression tests": 'workbench_server_port_is_allocated_once_and_reused' in rust and 'occupied_persisted_workbench_port_fails_without_rotating_origin' in rust and 'invalid_persisted_workbench_port_fails_closed' in rust,
     "stdout and stderr share ready detection": 'stream_server_output("stdout"' in rust and 'stream_server_output("stderr"' in rust,
@@ -255,7 +255,7 @@ workbench_entry = Path(sys.argv[8]).read_text(encoding="utf-8")
 workspace_navigation = Path(sys.argv[9]).read_text(encoding="utf-8")
 workspace_navigation_tests = Path(sys.argv[10]).read_text(encoding="utf-8")
 
-architecture_boundaries = ("server/runtime.rs", "commands.rs", "workspace.rs")
+architecture_boundaries = ("app/startup.rs", "server/runtime.rs", "commands.rs", "workspace.rs")
 missing_architecture_boundaries = [path for path in architecture_boundaries if path not in architecture]
 
 checks = {
