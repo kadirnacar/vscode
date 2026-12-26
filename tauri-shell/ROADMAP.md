@@ -2,9 +2,9 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.61  
+**Roadmap revision:** 0.0.62  
 **Baseline branch:** feat/tauri-shell-clean-start  
-**Latest branch HEAD reviewed before v0.0.61:** 87b4747fffc0b5ba68d0b23eec71d510626f2c7c  
+**Latest operator-verified source baseline before v0.0.62:** 42552e45343d7210b9f1d19bd8a3eaaca9e986c9  
 **Audit date:** 2026-12-26  
 **Current target:** macOS Apple Silicon (aarch64), Tauri v2, Rust native shell, VS Code Web/Remote Extension Host (REH) runtime.
 
@@ -219,8 +219,26 @@ The operator reran the v0.0.60 instructions on macOS. The staged REH resource ga
 - [x] Make both fixture directory-creation calls idempotent with `exist_ok=True`.
 - [x] Keep the two fixture source files and their existing patch/idempotence assertions unchanged.
 - [x] Record the operator's 41/41 Cargo test result and formatting check in docs/VALIDATION.md.
-- [ ] Operator rerun of `./tauri-shell/scripts/validate-overlay.sh`; complete Workbench integration and remaining final static checks are still unverified.
+- [x] Operator reran `./tauri-shell/scripts/validate-overlay.sh` on v0.0.61; all Workbench fixtures, integration checks, release-bundle source checks and final overlay static validation passed (2026-12-26).
 - [ ] Re-run Cargo formatting/tests only if the operator wants a full version-matched evidence set; the v0.0.61 source delta is confined to the Python validator plus version/docs.
+
+## 2.10 Full overlay static validation accepted by operator (v0.0.62)
+
+The operator pulled the v0.0.61 fix and reran `./tauri-shell/scripts/validate-overlay.sh` on macOS. The complete script reached its final success marker.
+
+- [x] Fresh/staged Tauri server-resource validation passed for the real staged package.
+- [x] All 20 packaged browser extension entrypoints passed, including GitHub Authentication.
+- [x] Both required TypeScript browser assets passed.
+- [x] Native dialog/external URL, REH CSP, GitHub activation, Marketplace inventory refresh, Close Folder and Keychain patcher fixtures passed.
+- [x] Patcher idempotence checks passed for the applied integrations.
+- [x] Native menu DTO/IPC/permission and Rust architecture boundary checks passed.
+- [x] Release bundle source checks passed, including macOS arm64 target restrictions, Node architecture validation, staged identity and resource containment.
+- [x] Final output: `[PASS] Overlay static validation complete`.
+- [ ] Build and package a fresh Web/REH runtime after the applied Tauri Workbench patchers, then stage it and inspect package identity.
+- [ ] Re-run `cargo fmt --check` and `cargo test` on the latest pulled revision if a version-matched operator evidence record is required; the previously supplied run passed formatting and **41/41 Rust tests**, and v0.0.61 changed only the Python validation fixture plus documentation/version records.
+- [ ] Launch the freshly built Tauri app and accept Close Folder in the same WKWebView and GitHub Keychain persistence across a full quit/relaunch.
+
+This acceptance is for static overlay validation. It does not certify the Web/REH compilation, Rust compilation after the latest revision, macOS runtime behavior, signing/notarization or production release.
 
 ## 3. Baseline audit at 0.0.36
 
@@ -600,7 +618,8 @@ Continue Phase 1. The cancelled Chat/Agents suppression initiative must not be r
 8. **Close Folder and Keychain persistence — IMPLEMENTED IN v0.0.59, OPERATOR ACCEPTANCE PENDING:** rebuild the Web/REH runtime, stage the package, run Cargo checks and verify same-window Close Folder plus GitHub sign-in persistence across a full application restart.
 9. **Branch README and staged-resource validation — IMPLEMENTED IN v0.0.60, OPERATOR RERUN PENDING:** the new root README and platform roadmap are in place. The validator now accepts either the clean-checkout placeholder or a complete staged REH package; rerun `validate-overlay.sh` after pulling.
 10. **Platform expansion — ANALYSIS DOCUMENTED, IMPLEMENTATION PENDING:** after macOS release gates stabilize, start with Linux x86_64; then implement Windows x86_64/MSVC with Job Object process supervision and Windows credential storage.
-11. **Marketplace auth-refresh fixture — FIXED IN v0.0.61, OPERATOR RERUN PENDING:** the two fixture source paths share a parent; both `mkdir` calls now use `exist_ok=True`. Rerun the full overlay validator to confirm the remaining Workbench fixtures and final static checks pass.
+11. **Marketplace auth-refresh fixture — USER-VERIFIED FIX IN v0.0.61:** after changing both `mkdir` calls to `exist_ok=True`, the complete operator run passes the Marketplace authentication-refresh fixture and all remaining overlay checks.
+12. **Next acceptance — Web/REH build and macOS runtime:** rebuild the browser extensions and `vscode-reh-web-darwin-arm64-min`, stage the matching server, run version-matched Cargo checks, then verify Close Folder and GitHub Keychain persistence in the running Tauri app.
 
 **Operator evidence (2026-12-26):** Chat/Agents surfaces visible; Chat answered a greeting after popup dismissal; native file/folder opening and file drag/drop reported working; Cmd+Q leaves runtime ownership stopped and no owned processes/listeners in the supplied diagnostics. REH readiness was previously accepted with management connection, Extension Host and Agent Host active.
 
