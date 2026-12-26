@@ -1,3 +1,12 @@
+## v0.0.65 — align startup coordinator with Tauri's default Wry runtime
+
+- Fix the four E0308 compile errors reported by the operator: the new StartupContext had been generic over Runtime, but the existing server package resolver, readiness and shutdown APIs accept Tauri's default Wry AppHandle.
+- Use the default Wry App and WebviewWindow types throughout StartupPreparation, StartupContext, initialize, prepare and launch.
+- Apply the rustfmt layout corrections reported by cargo fmt --check.
+- Extend the overlay validator to guard the default-Wry coordinator type contract.
+- Record the successful REH packaging identity and preserve it as usable input because the compared changes since that build only touched Rust startup code and its validator.
+- Cargo formatting, tests and macOS runtime regression checks remain pending operator rerun.
+
 ## v0.0.64 — extract Tauri server startup coordinator
 
 - Move REH package resolution, profile and runtime-lock preparation, port/token/log setup, process launch and readiness-driven Workbench navigation from app.rs into app/startup.rs.
