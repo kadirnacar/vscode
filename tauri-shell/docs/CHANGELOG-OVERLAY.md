@@ -1,3 +1,10 @@
+## v0.0.62 — accept complete operator overlay validation
+
+- Record the operator's successful v0.0.61 macOS run of `./tauri-shell/scripts/validate-overlay.sh`, ending with `[PASS] Overlay static validation complete`.
+- Confirm all 20 packaged browser extension entrypoints, both required TypeScript browser assets, native dialog/external URL, REH CSP, GitHub activation, Marketplace inventory refresh, Close Folder, Keychain, native-menu/IPC, Rust source-boundary and release-bundle static checks passed.
+- The Marketplace auth-refresh fixture correction from v0.0.61 is now operator-verified.
+- Keep Web/REH compilation, fresh server staging, version-matched Cargo checks and runtime acceptance as separate pending gates; static validation does not compile the Workbench or the Tauri executable.
+
 ## v0.0.61 — make Marketplace auth-refresh validation fixture idempotent
 
 - Fix the isolated Workbench integration fixture: the Agent Host chat and Marketplace provider source files share one parent directory, so the second `Path.mkdir(parents=True)` raised `FileExistsError`. Both fixture directory setup calls now use `exist_ok=True`.
