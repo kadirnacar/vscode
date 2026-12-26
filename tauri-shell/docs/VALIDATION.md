@@ -40,3 +40,28 @@ Evidence qualification: the runtime result above is operator-reported. No exact 
 - [ ] Operator runs cargo tauri dev and confirms normal startup, empty-workspace Close Folder, GitHub restart persistence and Cmd+Q cleanup.
 
 No local compile, test or runtime result is claimed in this record. This is an implementation commit awaiting target-Mac acceptance.
+
+## Startup coordinator Wry type correction — v0.0.65 — 2026-12-26
+
+Operator build/staging evidence before the Rust compile failure:
+
+- [x] All 20 packaged browser extension entrypoints passed.
+- [x] Both TypeScript browser assets passed.
+- [x] The complete staged REH package was copied and identity-verified: `commit=dc94ba35ea0b6b5bf5f64b2e81232b381f2ef7e1`, `version=1.152.0`, **4,319 files**.
+- [x] GitHub compare confirms that the source changes after that package commit and before the reported Cargo run touched only `tauri-shell/src-tauri/src/app/startup.rs` and `tauri-shell/scripts/validate-overlay.sh`; no Workbench or REH inputs changed.
+
+Operator-reported failure:
+
+- [ ] `cargo fmt --check` reported formatting differences in the new `app/startup.rs`.
+- [ ] `cargo test` failed to compile with four E0308 mismatches: generic `AppHandle<R>` values were passed to existing functions expecting the default Wry `AppHandle`.
+- [ ] `cargo tauri dev` retried compilation and failed with the same four E0308 errors; no runtime session started from this attempt.
+
+Correction committed in v0.0.65:
+
+- [x] Use Tauri's default Wry runtime types for `StartupContext`, `StartupPreparation`, `initialize`, `prepare` and `launch`.
+- [x] Apply the reported rustfmt layout changes.
+- [x] Add a static regression check requiring the default-Wry type contract.
+
+- [ ] Operator reruns `./tauri-shell/scripts/validate-overlay.sh`.
+- [ ] Operator reruns `cargo fmt --check` and `cargo test`; success is not claimed until output is supplied.
+- [ ] On success, launch with `cargo tauri dev` and recheck the runtime regressions.
