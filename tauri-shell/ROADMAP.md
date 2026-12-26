@@ -327,7 +327,7 @@ The current bridge mirrors eight actual VS Code menubar MenuIds (File, Edit, Sel
 
 The existing menu notes described an eight-step interactive acceptance, but the executable validator mainly checked source anchors and DTO deserialization. v0.0.69 adds a dedicated static coverage gate and a detailed operator matrix so source wiring and real click behavior are no longer conflated.
 
-- [x] Define and enforce the exact nine native top-level menu entries: Code - OSS application menu, File, Edit, Selection, View, Go, Run, Window and Help; Preferences is nested under Code - OSS.
+- [x] Define and enforce the nine Workbench menu definitions: File, Edit, Selection, View, Go, Run, Terminal, Window and Help. These appear alongside the Code - OSS application menu, giving ten top-level native sections; Preferences is nested under Code - OSS.
 - [x] Static-check that each Workbench menu maps to the expected MenuId and that Window uses native macOS roles.
 - [x] Static-check recursive nested submenu serialization, `MenuItemAction.run()`, context/checked-state propagation, accelerator fallback and keybinding/menu change subscriptions.
 - [x] Static-check application, Window, bootstrap file-dialog, test-notification, reload, debug-inspector and Quit/managed-server lifecycle handlers.

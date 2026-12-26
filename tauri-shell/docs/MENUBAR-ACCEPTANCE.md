@@ -13,7 +13,7 @@ The static verifier proves source wiring and menu-contract coverage. It does **n
 - [ ] In `tauri-shell/src-tauri`, run `cargo fmt --check` and `cargo test`.
 - [ ] Start the actual Tauri app with `cargo tauri dev`; wait until the Workbench is restored and the native menus have replaced the bootstrap menu.
 - [ ] Use a disposable test folder with one text/source file, one `.code-workspace` file, and a simple launch configuration. Keep important work backed up before testing Save, Quit or debug actions.
-- [ ] Confirm all ten top-level menu sections are visible: Code - OSS, File, Edit, Selection, View, Go, Run, Window and Help, with Preferences nested under Code - OSS.
+- [ ] Confirm all ten top-level menu sections are visible: Code - OSS, File, Edit, Selection, View, Go, Run, Terminal, Window and Help, with Preferences nested under Code - OSS.
 
 ## 2. Menu-by-menu interactive acceptance
 
