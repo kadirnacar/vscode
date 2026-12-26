@@ -1,3 +1,11 @@
+## v0.0.72 — record Open VSX runtime acceptance
+
+- Record the operator's 2026-12-27 validation of the generated Tauri REH package: all four Open VSX gallery endpoints were present.
+- Record the runtime package identity reported by the operator: commit `d22db4b3aa14dc079071a0b3847bfa55db737eb2`, version `1.152.0`.
+- Record successful Extensions listing, search, extension details and extension installation in the live Tauri application.
+- Keep installed-extension browser/workspace target compatibility and activation as separate pending evidence; installation alone does not prove activation.
+- Move the next interactive acceptance focus to the native macOS menubar checklist. This documentation-only increment does not change Rust, Tauri or Workbench runtime code.
+
 ## v0.0.71 — align debug REH selection with staged package precedence
 
 - Correct the Rust debug server resolver to use the same candidate order as `copy-server-bundle.sh`: current adjacent Gulp output first, CI-renamed sibling next, then checkout-local fallbacks.

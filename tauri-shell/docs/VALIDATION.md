@@ -1,3 +1,16 @@
+## Open VSX gallery runtime acceptance — v0.0.72 — 2026-12-27
+
+- [x] Generated Tauri REH package reports commit `d22db4b3aa14dc079071a0b3847bfa55db737eb2`.
+- [x] REH package version reported as `1.152.0`.
+- [x] All four Open VSX gallery endpoints validated in the package.
+- [x] Live Tauri Workbench Extensions listing passed.
+- [x] Live extension search passed.
+- [x] Extension details page opened successfully.
+- [x] Extension installation completed successfully.
+- [ ] Verify the installed extension's target compatibility and actual activation in its intended browser/workspace host.
+
+Evidence boundary: package identity and successful list/search/details/install are operator-reported. No extension identifier/version or post-install activation evidence was supplied.
+
 ## Operator validation — v0.0.70 — 2026-12-27
 
 - [x] `./tauri-shell/scripts/validate-overlay.sh` completed successfully with `[PASS] Overlay static validation complete`.

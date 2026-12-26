@@ -2,7 +2,7 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.71  
+**Roadmap revision:** 0.0.72  
 **Baseline branch:** feat/tauri-shell-clean-start  
 **Latest operator-verified source baseline before v0.0.65:** 767205387302580d0c20d8ec740b91298736f197  
 **Audit date:** 2026-12-27  
@@ -304,7 +304,7 @@ Scope boundary: upstream VS Code/Workbench/extension/Copilot/Agent Host/Skills/M
 
 ## 2.15 Tauri-only Open VSX extension gallery configuration (v0.0.68)
 
-**Status: IMPLEMENTED; debug package selection aligned with staging; macOS REH rebuild and interactive gallery acceptance pending.**
+**Status: IMPLEMENTED; package selection and live gallery workflow operator-verified; installed-extension target compatibility remains pending.**
 
 The Extensions view was empty because the generated REH product metadata had no `extensionsGallery.serviceUrl`. In this fork's current implementation, `ExtensionGalleryManifestService` reports the gallery as unavailable and returns no manifest when that field is absent. The Tauri-specific server package now receives the public Open VSX configuration after Gulp packaging; the root `product.json`, normal VS Code builds and upstream Workbench sources remain unchanged.
 
@@ -315,8 +315,10 @@ The Extensions view was empty because the generated REH product metadata had no 
 - [x] Align the debug resolver's development-package precedence with `copy-server-bundle.sh`: prefer the current adjacent Gulp output before renamed/checkout-local fallbacks.
 - [x] Add a Rust regression test that pins the resolver/staging candidate order.
 - [x] Operator's v0.0.70 static validation confirms the Open VSX fixture passes (2026-12-27).
-- [ ] Operator rebuilds the Web/REH package, stages it, and confirms the exact runtime-selected path contains all four Open VSX endpoints.
-- [ ] In the running Tauri app, verify extension list/search results, open an extension details page, install an extension, and confirm its browser/workspace target compatibility.
+- [x] Operator rebuilt/staged the Tauri REH package and confirmed all four Open VSX gallery endpoints (operator report, 2026-12-27).
+- [x] Operator confirmed Extensions listing, search, extension details and extension installation all work in the running Tauri app (operator report, 2026-12-27).
+- [x] The runtime package reported commit `d22db4b3aa14dc079071a0b3847bfa55db737eb2`, version `1.152.0`.
+- [ ] Confirm the installed extension's browser/workspace target compatibility and activation; installation success alone does not establish activation.
 - [ ] Re-run `cargo fmt --check` and `cargo test` after the v0.0.71 resolver-order test is pulled; the v0.0.70 operator result was 43/43.
 
 **Boundary:** this is a Tauri REH packaging configuration only. It does not change the repository root `product.json`, `build/gulpfile.reh.ts`, upstream Workbench/Extension Management TypeScript or non-Tauri builds.
@@ -753,7 +755,7 @@ Continue Phase 1. The cancelled Chat/Agents suppression initiative must not be r
 10. **Platform expansion — ANALYSIS DOCUMENTED, IMPLEMENTATION PENDING:** after macOS release gates stabilize, start with Linux x86_64; then implement Windows x86_64/MSVC with Job Object process supervision and Windows credential storage.
 11. **Marketplace auth-refresh fixture — USER-VERIFIED FIX IN v0.0.61:** after changing both `mkdir` calls to `exist_ok=True`, the complete operator run passes the Marketplace authentication-refresh fixture and all remaining overlay checks.
 12. **v0.0.67 Rust/Tauri validation — USER-VERIFIED PASS, extended by v0.0.70:** the operator's current static validation passed, `cargo fmt --check` passed after a direct rustfmt correction, and `cargo test` passed 43/43. v0.0.71 adds the resolver-order test; rerun Cargo checks after pulling.
-13. **Current acceptance — v0.0.68 Open VSX gallery:** static fixture PASS (operator output, 2026-12-27); v0.0.71 makes debug runtime package selection follow the same candidate priority as staging. Next: rebuild/stage REH, verify all four endpoints in the exact startup-selected package, then test Extensions list/search/details/install in the Tauri WKWebView.
+13. **v0.0.68 Open VSX gallery — RUNTIME USER-VERIFIED PASS:** REH package commit `d22db4b3aa14dc079071a0b3847bfa55db737eb2`, version `1.152.0`; four endpoints, Extensions list/search/details/install all passed on 2026-12-27. Installed extension activation/target compatibility remains to be checked.
 14. **Next acceptance — v0.0.69 native menubar:** static structural gate and Rust DTO tests passed (operator output, 2026-12-27); complete the interactive checklist in `docs/MENUBAR-ACCEPTANCE.md` for all top-level menus and visible enabled descendants, including context refresh, extension contributions, shortcuts, native macOS roles, external links and Quit cleanup.
 15. **v0.0.70 Keychain identity — INITIAL RUNTIME USER-VERIFIED PASS:** the operator launched and fully restarted the app; GitHub authentication persisted and no Keychain access/password dialog appeared. One additional post-relink restart is retained as a final regression check.
 
@@ -761,7 +763,7 @@ Continue Phase 1. The cancelled Chat/Agents suppression initiative must not be r
 
 **Earlier operator evidence (2026-12-26):** Chat/Agents surfaces visible; Chat answered a greeting after popup dismissal; native file/folder opening and file drag/drop work; File → Close Folder works in the active WKWebView; GitHub authentication survives a full Tauri application quit/relaunch through the Keychain-backed secret-storage path; Cmd+Q leaves runtime ownership stopped and no owned processes/listeners in the supplied diagnostics. REH readiness was previously accepted with management connection, Extension Host and Agent Host active.
 
-**Not yet accepted:** the v0.0.71 resolver-order test still needs operator Cargo validation; Open VSX REH rebuild/staging and interactive Extensions view acceptance; item-by-item native menubar runtime acceptance; another post-relink Keychain restart; repeated process lifecycle checks; Dock reopen/close-to-hide; Finder associations; and packaged release integrity. GitHub Authentication persistence and the first no-prompt full restart are user-verified PASS. Copilot Chat, Agent, Skills/MCP and unrelated Workbench behavior are outside active scope. Keep Phase 1 IN PROGRESS until applicable Rust/Tauri exit-gate evidence is collected.
+**Not yet accepted:** the v0.0.71 resolver-order test still needs operator Cargo validation; installed Open VSX extension target compatibility/activation; item-by-item native menubar runtime acceptance; another post-relink Keychain restart; repeated process lifecycle checks; Dock reopen/close-to-hide; Finder associations; and packaged release integrity. GitHub Authentication persistence and the first no-prompt full restart are user-verified PASS. Copilot Chat, Agent, Skills/MCP and unrelated Workbench behavior are outside active scope. Keep Phase 1 IN PROGRESS until applicable Rust/Tauri exit-gate evidence is collected.
 
 ## 8. Key project documentation
 

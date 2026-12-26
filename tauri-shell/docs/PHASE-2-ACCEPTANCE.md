@@ -1,3 +1,16 @@
+## v0.0.72 Open VSX gallery acceptance — 2026-12-27
+
+Target: macOS Apple Silicon / Tauri v2 / VS Code REH Web Workbench.
+
+Operator-reported results:
+
+- Generated REH package commit: `d22db4b3aa14dc079071a0b3847bfa55db737eb2`.
+- Generated REH version: `1.152.0`.
+- All four Open VSX gallery endpoints validated.
+- Extensions list, search, extension details and extension installation all worked in the running Tauri application.
+
+Still pending: verify that the installed extension is compatible with its intended browser/workspace host and that it activates successfully. The extension identifier and version were not supplied, so no broader compatibility claim is recorded.
+
 # Phase 2 acceptance record
 
 Date: 2026-12-24 (user-reported runtime output)
