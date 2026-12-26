@@ -104,3 +104,8 @@ The Tauri builder in app.rs now delegates its setup hook to app::startup::initia
 StartupPreparation::Handled represents the two existing non-error paths (missing development package and an already-owned profile). The refactor preserves their existing user-visible behavior and does not move process ownership out of server::runtime. The lifecycle adapter remains independent.
 
 The overlay validator requires the setup delegation, explicit preparation state, split prepare/launch methods and thin app composition root. Run the macOS validator and Rust test suite after pulling; the source refactor is not runtime-accepted merely because it is committed.
+
+
+## Default Wry startup window type (v0.0.66)
+
+The startup coordinator uses Tauri's default Wry runtime consistently with the existing server APIs. In particular, `StartupContext.window` stores a plain `WebviewWindow`; it must not retain a `WebviewWindow<R>` type parameter after `StartupContext` itself is made non-generic. The overlay validator checks this invariant and also rejects unresolved generic `AppHandle<R>` and `<R: Runtime>` references in `app/startup.rs`.
