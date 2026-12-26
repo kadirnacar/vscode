@@ -27,7 +27,7 @@ enum StartupPreparation {
 /// Owns the ordered setup of the local REH server and Workbench navigation.
 /// Preparation is explicit and completes before the server process is spawned.
 struct StartupContext {
-    window: WebviewWindow<R>,
+    window: WebviewWindow,
     server_dir: PathBuf,
     executable: PathBuf,
     server_data_dir: PathBuf,
