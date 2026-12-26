@@ -1,3 +1,15 @@
+## Marketplace auth-refresh validator fixture correction — v0.0.61 — 2026-12-26
+
+- [x] Operator ran `git pull --ff-only origin feat/tauri-shell-clean-start` and advanced to the v0.0.60 documentation/validator commit.
+- [x] The staged server resource gate passed; the complete REH package replaced the fresh-checkout placeholder as expected.
+- [x] All **20 packaged browser extension entrypoints** passed, including `github-authentication`; both required TypeScript browser assets passed.
+- [x] Tauri config, native integration, Rust source-boundary and initial Workbench patcher checks passed up to Marketplace auth-refresh fixture execution.
+- [x] Operator `cargo fmt --check` completed without diagnostics.
+- [x] Operator `cargo test`: **41 passed, 0 failed, 0 ignored**.
+- [x] Identify the validation failure as duplicate creation of the shared Agent Host fixture directory at `validate-workbench-integration.py` lines 220–221.
+- [x] Change both directory setup calls to `mkdir(parents=True, exist_ok=True)`; no Workbench production patcher or Rust runtime source changed.
+- [ ] Operator rerun of `./tauri-shell/scripts/validate-overlay.sh` against v0.0.61. The patch is committed but not yet executed in the operator's macOS checkout.
+
 ## Branch documentation, platform analysis and staged-resource validation — v0.0.60 — 2026-12-26
 
 - [x] Operator supplied a fresh validation run that passed shell syntax, startup diagnostics, Tauri config/permissions and icon assets before failing because `README-placeholder.txt` was absent.
