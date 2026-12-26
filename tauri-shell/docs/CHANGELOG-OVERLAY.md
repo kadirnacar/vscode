@@ -1,3 +1,9 @@
+## v0.0.61 — make Marketplace auth-refresh validation fixture idempotent
+
+- Fix the isolated Workbench integration fixture: the Agent Host chat and Marketplace provider source files share one parent directory, so the second `Path.mkdir(parents=True)` raised `FileExistsError`. Both fixture directory setup calls now use `exist_ok=True`.
+- Keep fixture source anchors, patcher behavior and idempotence assertions unchanged; only the test setup is corrected.
+- Operator v0.0.60 run: staged REH resource validation passed, 20 browser extension entrypoints passed, `cargo fmt --check` completed without diagnostics, and `cargo test` passed 41/41. The overall overlay validator stopped at this fixture setup exception; full validation after this fix remains pending.
+
 ## v0.0.60 — branch README, platform compatibility roadmap and staged-resource validation
 
 - Publish a branch-specific root README that explains the Tauri product, three-layer architecture, current feature scope, measured advantages/trade-offs, macOS Apple Silicon build workflow, release status and platform support matrix while retaining the upstream Code - OSS project information below it.
