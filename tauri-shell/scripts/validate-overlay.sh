@@ -111,6 +111,8 @@ import sys
 cargo = Path(sys.argv[1]).read_text(encoding="utf-8")
 rust_root = Path(sys.argv[2])
 rust = "\n".join(path.read_text(encoding="utf-8") for path in sorted(rust_root.rglob("*.rs")))
+app_source = (rust_root / "app.rs").read_text(encoding="utf-8")
+startup_source = (rust_root / "app" / "startup.rs").read_text(encoding="utf-8")
 checks = {
     "tauri-plugin-dialog dependency": 'tauri-plugin-dialog = "2"' in cargo,
     "dialog plugin registration": '.plugin(tauri_plugin_dialog::init())' in rust,
@@ -176,8 +178,12 @@ checks = {
     "Tauri profile has a one-time migration to restore built-in Chat": 'restore_tauri_chat_features(&user_data_dir)?' in rust and 'chat.disableAIFeatures' in rust,
     "one-time Chat profile migration preserves user changes": 'restores_chat_once_then_leaves_later_user_changes_untouched' in rust and 'preserves_comments_and_trailing_comma' in rust,
     "ServerProcess encapsulates runtime state": 'pub(crate) fn publish_workbench_url' in rust and 'pub(crate) fn workbench_url_or_queue' in rust and 'pub(crate) fn stop(&self)' in rust,
-    "feature-owned Rust modules exist": all((rust_root / path).is_file() for path in ('app.rs','commands.rs','workspace.rs','server/mod.rs','server/bundle.rs','server/profile.rs','server/runtime.rs','server/runtime/ownership.rs','server/runtime/process.rs','server/runtime/readiness.rs','server/runtime/lifecycle.rs','commands/external_url.rs','commands/native_menu.rs','tests.rs')),
+    "feature-owned Rust modules exist": all((rust_root / path).is_file() for path in ('app.rs','app/startup.rs','commands.rs','workspace.rs','server/mod.rs','server/bundle.rs','server/profile.rs','server/runtime.rs','server/runtime/ownership.rs','server/runtime/process.rs','server/runtime/readiness.rs','server/runtime/lifecycle.rs','commands/external_url.rs','commands/native_menu.rs','tests.rs')),
     "ServerProcess owns its external URL and readiness accessors": 'pub(crate) fn current_workbench_url' in rust and 'pub(crate) fn try_wait' in rust,
+    "app builder delegates setup to startup coordinator": "mod startup;" in app_source and ".setup(|app| startup::initialize(app))" in app_source,
+    "startup coordinator exposes explicit preparation states": "enum StartupPreparation" in startup_source and "Ready(StartupContext" in startup_source and "Handled" in startup_source,
+    "startup context separates preparation from process launch": "struct StartupContext" in startup_source and "fn prepare(" in startup_source and "fn launch(" in startup_source,
+    "app.rs remains a thin application composition root": len(app_source.splitlines()) <= 60,
     "runtime stream output is exported across module boundary": 'pub(crate) fn stream_server_output' in rust,
     "Unix process-group helpers are platform-gated": '#[cfg(unix)]\nuse super::lifecycle::wait_for_process_group_exit' in rust and '#[cfg(unix)]\nuse super::ownership::terminate_owned_process_group' in rust,
     "main.rs is a thin composition root": len((rust_root / 'main.rs').read_text(encoding='utf-8').splitlines()) <= 12,
