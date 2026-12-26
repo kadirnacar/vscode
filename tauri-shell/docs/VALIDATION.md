@@ -65,3 +65,21 @@ Correction committed in v0.0.65:
 - [ ] Operator reruns `./tauri-shell/scripts/validate-overlay.sh`.
 - [ ] Operator reruns `cargo fmt --check` and `cargo test`; success is not claimed until output is supplied.
 - [ ] On success, launch with `cargo tauri dev` and recheck the runtime regressions.
+
+
+## Startup coordinator final Wry type fix — v0.0.66 — 2026-12-26
+
+Operator-reported result after the v0.0.65 correction:
+
+- [ ] `cargo test` did not compile: E0425 reported that type parameter `R` was not in scope at `src/app/startup.rs:30`, on the remaining `window: WebviewWindow<R>` field.
+- [x] Correct `StartupContext.window` to use `WebviewWindow`, matching Tauri's default Wry runtime and the now non-generic `StartupContext`.
+- [x] Extend the startup source contract to reject any remaining `WebviewWindow<R>`, `AppHandle<R>` or `<R: Runtime>` occurrence.
+- [x] Keep the correction limited to `tauri-shell/src-tauri/src/app/startup.rs`, the static validator and documentation. No Web/REH build input or upstream VS Code source is changed; the staged REH package identity remains `dc94ba35ea0b6b5bf5f64b2e81232b381f2ef7e1 / 1.152.0`.
+
+Pending operator acceptance:
+
+- [ ] Pull the latest branch and run `./tauri-shell/scripts/validate-overlay.sh`.
+- [ ] Run `cargo fmt --check` and `cargo test`; both must complete successfully before claiming Rust acceptance.
+- [ ] Then run `cargo tauri dev` and recheck Workbench startup, Close Folder, GitHub authentication persistence and Cmd+Q process cleanup.
+
+No successful compile, test or runtime result is claimed for v0.0.66 yet.
