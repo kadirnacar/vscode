@@ -272,20 +272,21 @@ impl StartupContext {
                     let target = format!("http://127.0.0.1:{port}/?tkn={token}");
                     match Url::parse(&target) {
                         Ok(url) => {
-                            let pending_requests =
-                                if let Some(state) = app_handle.try_state::<ServerProcess>() {
-                                    match state.publish_workbench_url(url.clone()) {
-                                        Ok(pending) => pending,
-                                        Err(error) => {
-                                            eprintln!(
-                                                "Could not read pending Finder open requests: {error}"
-                                            );
-                                            Vec::new()
-                                        }
+                            let pending_requests = if let Some(state) =
+                                app_handle.try_state::<ServerProcess>()
+                            {
+                                match state.publish_workbench_url(url.clone()) {
+                                    Ok(pending) => pending,
+                                    Err(error) => {
+                                        eprintln!(
+                                            "Could not read pending Finder open requests: {error}"
+                                        );
+                                        Vec::new()
                                     }
-                                } else {
-                                    Vec::new()
-                                };
+                                }
+                            } else {
+                                Vec::new()
+                            };
                             let pending_paths: Vec<PathBuf> =
                                 pending_requests.into_iter().flatten().collect();
                             let target = if pending_paths.is_empty() {

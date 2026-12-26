@@ -693,7 +693,10 @@ fn native_menu_model_rejects_actions_without_tokens() {
             }]
         }"#,
     );
-    assert!(result.is_err(), "every action must carry its Workbench callback token");
+    assert!(
+        result.is_err(),
+        "every action must carry its Workbench callback token"
+    );
 }
 
 #[test]
