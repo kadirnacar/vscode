@@ -296,26 +296,11 @@ After the v0.0.65 generic-runtime cleanup, the operator's next `cargo test` repo
 - [x] Operator reran the full overlay validator; it completed with `[PASS] Overlay static validation complete`.
 - [x] Operator ran `cargo test`: **41 passed, 0 failed, 0 ignored**.
 - [x] Operator launched `cargo tauri dev`; the token resolved, Workbench management socket connected, Extension Host socket connected, and Remote Agent Host initialized and connected.
-- [ ] `cargo fmt --check` showed one remaining formatting difference; v0.0.67 applies that exact rustfmt layout, pending a clean rerun.
-- [ ] Full interactive runtime regressions remain to be completed.
+- [x] GitHub Authentication is user-confirmed successful and persists across a full Tauri quit/relaunch through the native Keychain-backed secret-storage bridge.
+- [ ] `cargo fmt --check` showed one remaining formatting difference; v0.0.67 applies the exact reported formatting, pending a clean rerun.
+- [ ] Re-run `cargo test` after the formatting-only change and recheck startup/shutdown, process cleanup, Tauri IPC and native integrations.
 
-The staged server package identity reported by Cargo remains `dc94ba35ea0b6b5bf5f64b2e81232b381f2ef7e1 / 1.152.0`. The supplied runtime log proves the Tauri startup and host-connection path, not full Copilot/Agent acceptance.
-
-## 2.15 Correct dynamic extension batches and local Copilot development packaging (v0.0.67)
-
-The v0.0.66 runtime log showed a duplicate `vscode.typescript-language-features` registration in the Extension Host's dynamic delta path. Source inspection traced this to `AbstractExtensionService._deltaExtensions`: each candidate was checked against the existing registry, but identifiers already accepted earlier in the same `_toAdd` batch were not checked. The same log showed Copilot's development-only `configureDevPackages` attempting to require `source-map-support`, while the REH Gulp invocation had externalized that dependency even though the packaged Copilot manifest remained `buildType=dev`.
-
-- [x] Add a Tauri-only, idempotent patch that retains the first accepted instance of each extension ID in one dynamic delta batch and logs both extension locations when skipping a duplicate.
-- [x] Add a Tauri-only, idempotent Gulp adapter that passes Copilot's `--dev` esbuild flag only for the local Tauri package build, keeping its dev manifest and helper dependencies consistent.
-- [x] Add isolated fixtures and apply both adapters only from `build-web-runtime-macos-arm64.sh`.
-- [x] Apply the exact startup rustfmt layout reported by the operator.
-- [ ] Operator reruns the full overlay validator and `cargo fmt --check`.
-- [ ] Operator rebuilds and restages the Web/REH package; these adapters change packaged runtime output, so the previous staged package must not be reused.
-- [ ] Confirm the duplicate TypeScript registration error is absent (or replaced by the path-aware duplicate warning) and Copilot loads without `source-map-support` MODULE_NOT_FOUND.
-- [ ] Sign into GitHub and confirm Copilot token acquisition, `ConversationFeature` activation, default Agent registration, and Skills/MCP installation receipt listing.
-- [ ] Recheck Close Folder, GitHub persistence across a full restart, and Cmd+Q process cleanup.
-
-Runtime interpretation: `ConversationFeature` registers Copilot chat participants only after a Copilot token or BYOK model is available. The supplied log first reports no resolved GitHub session and later reports authentication attempts, but contains no confirmed post-authentication success. The `No default agent registered` message is therefore consistent with a pre-token startup; it is not evidence that the Tauri server failed.
+Scope boundary: upstream VS Code/Workbench/extension/Copilot/Agent Host/Skills/MCP errors are not Rust/Tauri integration work and are intentionally excluded unless evidence directly ties one to a native Tauri defect.
 
 ## 3. Baseline audit at 0.0.36
 
@@ -696,12 +681,11 @@ Continue Phase 1. The cancelled Chat/Agents suppression initiative must not be r
 9. **Branch README and staged-resource validation — USER-VERIFIED PASS:** the operator reran the complete validator against the staged REH package; all checks passed, ending with `[PASS] Overlay static validation complete` (see §2.10).
 10. **Platform expansion — ANALYSIS DOCUMENTED, IMPLEMENTATION PENDING:** after macOS release gates stabilize, start with Linux x86_64; then implement Windows x86_64/MSVC with Job Object process supervision and Windows credential storage.
 11. **Marketplace auth-refresh fixture — USER-VERIFIED FIX IN v0.0.61:** after changing both `mkdir` calls to `exist_ok=True`, the complete operator run passes the Marketplace authentication-refresh fixture and all remaining overlay checks.
-12. **Startup coordinator — PARTIAL USER-VERIFIED PASS:** v0.0.66 static validation passed and `cargo test` passed 41/41; `cargo tauri dev` resolved the token and connected Workbench management, Extension Host and Remote Agent Host. The single rustfmt difference is corrected in v0.0.67, pending rerun.
-13. **Next acceptance — v0.0.67 Workbench runtime:** run `validate-overlay.sh`, `cargo fmt --check`, then rebuild and restage Web/REH. Verify extension delta de-duplication, Copilot dev helper packaging, GitHub sign-in/token activation, default Agent registration, Skills/MCP receipts, Close Folder, GitHub restart persistence and Cmd+Q cleanup.
+12. **Next acceptance — v0.0.67 Rust/Tauri validation:** run `validate-overlay.sh`, `cargo fmt --check` and `cargo test`, then check `cargo tauri dev`, managed REH process ownership, startup/shutdown lifecycle, Tauri IPC, native menus/dialogs and Keychain persistence. GitHub Authentication is already user-verified successful and persistent. Do not expand this gate into unrelated VS Code/Workbench/extension issues.
 
 **Operator evidence (2026-12-26):** Chat/Agents surfaces visible; Chat answered a greeting after popup dismissal; native file/folder opening and file drag/drop work; File → Close Folder works in the active WKWebView; GitHub authentication survives a full Tauri application quit/relaunch through the Keychain-backed secret-storage path; Cmd+Q leaves runtime ownership stopped and no owned processes/listeners in the supplied diagnostics. REH readiness was previously accepted with management connection, Extension Host and Agent Host active.
 
-**Not yet accepted:** upstream Copilot Chat install/sign-in/Agent-binding behavior after a clean REH rebuild; end-to-end tool-using Agent task; Dock reopen, close-to-hide, full Finder associations and repeated lifecycle cycles. Fresh Web/REH package identity and current-revision Cargo checks are also pending. Keep Phase 1 IN PROGRESS until all exit-gate evidence is collected.
+**Not yet accepted:** Rust/Tauri release gates still include current-revision Cargo validation, repeated process lifecycle checks, Dock reopen/close-to-hide, Finder associations and packaged release integrity. GitHub Authentication persistence is user-verified PASS. Copilot Chat, Agent, Skills/MCP and unrelated Workbench behavior are outside active scope. Keep Phase 1 IN PROGRESS until applicable Rust/Tauri exit-gate evidence is collected.
 
 ## 8. Key project documentation
 

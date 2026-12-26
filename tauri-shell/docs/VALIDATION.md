@@ -84,24 +84,12 @@ Pending operator acceptance:
 
 No successful compile, test or runtime result is claimed for v0.0.66 yet.
 
-## Operator verification and runtime diagnostics — v0.0.66 / v0.0.67 — 2026-12-26
+## Scope clarification and operator acceptance — 2026-12-26
 
-Operator results on v0.0.66:
-
-- [x] `./tauri-shell/scripts/validate-overlay.sh` completed with `[PASS] Overlay static validation complete`.
-- [x] `cargo test` completed: **41 passed, 0 failed, 0 ignored**.
-- [ ] `cargo fmt --check` reported one remaining formatting difference in `app/startup.rs`; v0.0.67 applies the exact rustfmt layout, pending a clean rerun.
-- [x] `cargo tauri dev` reached runtime startup: token resolved on `127.0.0.1:61939`, Workbench management socket connected, Extension Host socket connected, and Remote Agent Host completed initialization and connected.
-- [ ] Full interactive acceptance is not complete.
-
-Runtime diagnostics and source-level corrections:
-
-- [x] The `vscode.typescript-language-features is already registered` stack enters the dynamic `AbstractExtensionService._deltaExtensions` path. The routine checked additions against the existing registry but did not de-duplicate identifiers inside the current event batch. v0.0.67 adds a Tauri-only first-wins guard and logs both extension paths when a duplicate is skipped.
-- [x] Copilot's local package manifest remains `buildType=dev`, but the Gulp invocation previously omitted `--dev`; Copilot esbuild therefore externalized `source-map-support` and `dotenv` even though `configureDevPackages` requires them. v0.0.67 adds `--dev` only to the explicitly marked local Tauri REH build.
-- [x] Source inspection confirms Copilot's `ConversationFeature` registers chat participants only after a Copilot token or BYOK model is available. The supplied log reports no GitHub session initially and later shows authentication attempts, but no confirmed completion. `No default agent registered` is consistent with a pre-token startup; sign-in/token acceptance is still pending.
-- [ ] Fresh Web/REH build and package staging after v0.0.67. The prior staged package must not be reused because the adapters change Workbench/runtime build output.
-- [ ] Confirm no duplicate TypeScript registration error (or that a path-aware warning replaces it), no `source-map-support` MODULE_NOT_FOUND, Copilot token acquisition, default Agent registration, and successful Skills/MCP receipt listing after GitHub sign-in.
-- [ ] `vsda.js` / `vsda_bg.wasm`, `managed_settings`, `mcp_registry` and source-map 404s remain separately observed. They are not changed by this increment; judge their relevance from post-authentication behavior instead of assuming every 404 is fatal.
-
-Evidence qualification: this runtime log demonstrates native startup and the Workbench/REH host connection path. It does not establish successful GitHub authentication in this specific run, Copilot token availability, default Agent registration, Skills/MCP inventory access, or complete runtime acceptance.
+- [x] User confirms GitHub Authentication succeeds and is remembered across full application restarts. This is accepted for the native Keychain-backed persistence path.
+- [x] The v0.0.66 runtime session resolved its connection token, connected the Workbench management socket and Extension Host socket, and initialized/connected Remote Agent Host.
+- [x] The v0.0.66 static overlay validator completed successfully and `cargo test` passed 41/41.
+- [ ] v0.0.67 applies the one remaining `cargo fmt --check` correction; rerun formatting and tests against the current revision.
+- [ ] Continue validation only for Rust/Tauri integration: Rust coordinator, process ownership, server lifecycle, Tauri IPC, native window/menu/dialog/Keychain features and package integrity.
+- [ ] Duplicate TypeScript extension registration, Copilot `source-map-support`, Agent Host/Skills/MCP catalog messages, `vsda` resources and source-map 404s are not active tasks; they are upstream product behavior outside the chosen scope unless directly tied to a Rust/Tauri defect.
 

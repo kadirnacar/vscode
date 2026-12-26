@@ -270,8 +270,6 @@ checks = {
     "Tauri REH build applies the scoped server CSP adapter": "apply-server-csp-integration.py" in build,
     "Tauri REH build applies server-distro auth activation ordering": "apply-server-distro-auth-activation.py" in build,
     "Tauri REH build refreshes Marketplace inventories after authentication": "apply-server-distro-marketplace-auth-refresh.py" in build,
-    "Tauri REH build de-duplicates dynamic extension deltas": "apply-tauri-extension-delta-dedup.py" in build,
-    "Tauri local Copilot build bundles dev-only runtime helpers": "apply-tauri-copilot-dev-build.py" in build,
     "architecture note lists feature boundaries": not missing_architecture_boundaries,
     "architecture note preserves upstream Chat and Agents feature behavior": 'built-in Chat, Agents' in architecture,
     "Tauri REH workspace provider uses token-preserving navigation": "buildTauriWorkspaceNavigationUrl" in workbench_entry and "__TAURI__" in workbench_entry,

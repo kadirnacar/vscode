@@ -14,8 +14,6 @@ AUTH_PATCHER = SCRIPTS / "apply-server-distro-auth-activation.py"
 MARKETPLACE_AUTH_PATCHER = SCRIPTS / "apply-server-distro-marketplace-auth-refresh.py"
 CLOSE_FOLDER_PATCHER = SCRIPTS / "apply-tauri-single-webview-close-folder.py"
 KEYCHAIN_SECRET_STORAGE_PATCHER = SCRIPTS / "apply-tauri-keychain-secret-storage.py"
-EXTENSION_DELTA_DEDUP_PATCHER = SCRIPTS / "apply-tauri-extension-delta-dedup.py"
-COPILOT_DEV_BUILD_PATCHER = SCRIPTS / "apply-tauri-copilot-dev-build.py"
 DEFAULT_ACCOUNT_SOURCE = ROOT / "src/vs/workbench/services/accounts/browser/defaultAccount.ts"
 MENU_SOURCE = SHELL / "workbench" / "tauriNativeMenu.ts"
 SERVER_WEB_CLIENT = ROOT / "src/vs/server/node/webClientServer.ts"
@@ -41,7 +39,7 @@ def run_patcher(script: Path, checkout: Path) -> None:
         print(result.stdout, end="" if result.stdout.endswith("\n") else "\n")
 
 
-for path in (DIALOG_PATCHER, MENU_PATCHER, CSP_PATCHER, AUTH_PATCHER, MARKETPLACE_AUTH_PATCHER, CLOSE_FOLDER_PATCHER, KEYCHAIN_SECRET_STORAGE_PATCHER, EXTENSION_DELTA_DEDUP_PATCHER, COPILOT_DEV_BUILD_PATCHER):
+for path in (DIALOG_PATCHER, MENU_PATCHER, CSP_PATCHER, AUTH_PATCHER, MARKETPLACE_AUTH_PATCHER, CLOSE_FOLDER_PATCHER, KEYCHAIN_SECRET_STORAGE_PATCHER):
     ast.parse(path.read_text(encoding="utf-8"))
 check("Workbench patcher Python syntax", True)
 
@@ -476,67 +474,5 @@ check("Keychain secret-storage permission is limited to four commands and the ma
 check("Tauri build applies the single-WebView Close Folder and Keychain patchers",
       "apply-tauri-single-webview-close-folder.py" in (SCRIPTS / "build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8")
       and "apply-tauri-keychain-secret-storage.py" in (SCRIPTS / "build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8"))
-build_script = (SCRIPTS / "build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8")
-check("Tauri build applies extension delta dedup and local Copilot dev packaging",
-      "apply-tauri-extension-delta-dedup.py" in build_script
-      and "apply-tauri-copilot-dev-build.py" in build_script
-      and "VSCODE_TAURI_LOCAL_BUILD=1" in build_script)
-
-
-with tempfile.TemporaryDirectory(prefix="tauri-extension-delta-dedup-fixture-") as temp:
-    root = Path(temp)
-    target = root / "src/vs/workbench/services/extensions/common/abstractExtensionService.ts"
-    target.parent.mkdir(parents=True)
-    lines = [
-        "private async _deltaExtensions(lock: ExtensionDescriptionRegistryLock, _toAdd: IExtension[], _toRemove: string[] | IExtension[]): Promise<void> {",
-        "\t\tconst toAdd: IExtensionDescription[] = [];",
-        "\t\tfor (let i = 0, len = _toAdd.length; i < len; i++) {",
-        "\t\t\tconst extension = _toAdd[i];",
-        "",
-        "\t\t\tconst extensionDescription = toExtensionDescription(extension, false);",
-        "\t\t\tif (!extensionDescription) {",
-        "\t\t\t\t// could not scan extension...",
-        "\t\t\t\tcontinue;",
-        "\t\t\t}",
-        "",
-        "\t\t\tif (!this._canAddExtension(extensionDescription, toRemove)) {",
-        "\t\t\t\tcontinue;",
-        "\t\t\t}",
-        "",
-        "\t\t\ttoAdd.push(extensionDescription);",
-        "\t\t}",
-        "}",
-    ]
-    target.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    run_patcher(EXTENSION_DELTA_DEDUP_PATCHER, root)
-    patched = target.read_text(encoding="utf-8")
-    check("dynamic extension delta de-duplication patch applied",
-          "TAURI_EXTENSION_DELTA_DEDUP_V0_0_67" in patched
-          and "addedExtensionLocations.get(extensionId)" in patched
-          and "First location:" in patched and "duplicate location:" in patched)
-    digest = hashlib.sha256(target.read_bytes()).hexdigest()
-    run_patcher(EXTENSION_DELTA_DEDUP_PATCHER, root)
-    check("dynamic extension delta patch is idempotent",
-          hashlib.sha256(target.read_bytes()).hexdigest() == digest)
-
-with tempfile.TemporaryDirectory(prefix="tauri-copilot-dev-build-fixture-") as temp:
-    root = Path(temp)
-    target = root / "build/lib/extensions.ts"
-    target.parent.mkdir(parents=True)
-    target.write_text(
-        "const esbuildScriptsByExtension = {\n"
-        "\t'copilot': { script: '.esbuild.mts', args: ['--sourcemaps', '--shipped-bundles-only'], typeCheckAfterBuild: true },\n"
-        "};\n",
-        encoding="utf-8",
-    )
-    run_patcher(COPILOT_DEV_BUILD_PATCHER, root)
-    patched = target.read_text(encoding="utf-8")
-    check("Copilot local build adapter enables dev helper bundling",
-          "TAURI_COPILOT_DEV_BUILD_V0_0_67" in patched
-          and "VSCODE_TAURI_LOCAL_BUILD === '1' ? ['--dev'] : []" in patched)
-    digest = hashlib.sha256(target.read_bytes()).hexdigest()
-    run_patcher(COPILOT_DEV_BUILD_PATCHER, root)
-    check("Copilot dev-build patch is idempotent",
-          hashlib.sha256(target.read_bytes()).hexdigest() == digest)
 
 print("[PASS] Tauri Workbench integration validation complete")

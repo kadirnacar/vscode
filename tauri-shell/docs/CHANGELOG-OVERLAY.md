@@ -1,11 +1,11 @@
-## v0.0.67 — repair Tauri REH extension startup and Copilot development packaging
+## v0.0.67 — Rust startup formatting correction and scope clarification
 
-- Apply the exact rustfmt layout reported for `StartupContext.launch`; this formatting-only correction does not change startup behavior.
-- Add a Tauri-only adapter to `AbstractExtensionService._deltaExtensions`: a single dynamic extension event batch submits each extension identifier once. It keeps the first accepted candidate and logs both paths when skipping duplicates. This targets the reported `vscode.typescript-language-features is already registered` stack in the dynamic delta path.
-- Add a Tauri-only Gulp adapter that passes Copilot's `--dev` esbuild flag only for the local Tauri package build. The manifest remains `buildType=dev`, while Copilot esbuild bundles the dev-only `source-map-support` and `dotenv` helpers used by `configureDevPackages`. Other Gulp invocations keep their existing argument set.
-- Add isolated fixtures and idempotence checks for both patchers; apply adapters from the macOS Tauri REH build script only. The committed upstream Gulp source, `AbstractExtensionService`, `build/gulpfile.reh.ts` and root `product.json` remain unchanged.
-- Record v0.0.66 operator evidence: static overlay validation PASS, `cargo test` 41/41 PASS, and `cargo tauri dev` established token, Workbench management, Extension Host and Remote Agent Host connections. `cargo fmt --check` showed the one formatting block corrected here.
-- GitHub sign-in, Copilot token acquisition, default Agent registration, Skills/MCP receipt listing and the new extension/build adapters need a fresh Web/REH build and operator runtime retest. The supplied log shows authentication attempts but no confirmed post-authentication completion.
+- Apply the exact `rustfmt` layout reported in `app/startup.rs`; this is a Rust formatting-only correction and does not change startup behavior.
+- Keep the startup coordinator on Tauri's default Wry types. This increment does not add Workbench, TypeScript extension, Copilot, Agent Host, Skills/MCP or other upstream VS Code bug fixes.
+- Record operator acceptance evidence from v0.0.66: the full static overlay validator passed, `cargo test` passed 41/41, and `cargo tauri dev` resolved the connection token and connected Workbench management, Extension Host and Remote Agent Host.
+- GitHub Authentication is user-confirmed successful and remains available after a full application quit/relaunch through the existing Keychain-backed secret-storage integration.
+- Duplicate TypeScript registration, missing Copilot `source-map-support`, Agent/Skills/MCP catalog messages, `vsda` asset 404s and source-map 404s are outside the selected Rust/Tauri integration scope. They are not blockers or active work items.
+- A clean `cargo fmt --check`, repeat `cargo test`, runtime lifecycle checks and native Tauri integration regressions remain the next engineering acceptance items.
 
 ## v0.0.66 — remove the final unresolved Wry runtime parameter
 
