@@ -1,3 +1,11 @@
+## v0.0.64 — extract Tauri server startup coordinator
+
+- Move REH package resolution, profile and runtime-lock preparation, port/token/log setup, process launch and readiness-driven Workbench navigation from app.rs into app/startup.rs.
+- Introduce StartupContext with explicit prepare and launch stages plus a StartupPreparation result that distinguishes a ready server from handled setup exits.
+- Keep app.rs as the Tauri builder/composition root; keep Tauri event routing in app/lifecycle.rs and server/process ownership in server::runtime.
+- Extend static validation to enforce the startup context boundary and thin app composition root; update the architecture note, roadmap and package inventory.
+- Structural refactor only. Operator must run the overlay validator, Rust formatting/tests and macOS runtime regression checks before acceptance.
+
 ## v0.0.63 — accept Close Folder and persisted GitHub authentication at runtime
 
 - Record the operator's macOS runtime confirmation that File → Close Folder works in the active single WKWebView.
