@@ -36,6 +36,118 @@ rm -rf "$DIAG_FIXTURE"
 trap - EXIT
 pass 'startup diagnostics runtime smoke test'
 
+python3 - "$SCRIPT_DIR/tauri-macos-cargo-runner.sh" "$SCRIPT_DIR/sign-macos-dev-binary.sh" "$TAURI_ROOT/tauri.macos.conf.json" <<'PY'
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+cargo_runner = Path(sys.argv[1]).resolve()
+signing_runner = Path(sys.argv[2]).resolve()
+mac_config = json.loads(Path(sys.argv[3]).read_text(encoding="utf-8"))
+assert mac_config["build"]["runner"]["cmd"] == "../scripts/tauri-macos-cargo-runner.sh"
+assert mac_config["build"]["runner"]["cwd"] == "."
+assert "CARGO_TARGET_" in cargo_runner.read_text(encoding="utf-8")
+assert "codesign --force --sign" in signing_runner.read_text(encoding="utf-8")
+assert "codesign --verify --strict" in signing_runner.read_text(encoding="utf-8")
+assert "security find-identity -v -p codesigning" in signing_runner.read_text(encoding="utf-8")
+
+with tempfile.TemporaryDirectory(prefix="tauri-keychain-signing-fixture-") as temp:
+    root = Path(temp)
+    mock_bin = root / "bin"
+    mock_bin.mkdir()
+    cargo_env = root / "cargo-runner-env.txt"
+    cargo_args = root / "cargo-args.txt"
+
+    (mock_bin / "rustc").write_text(r'''#!/bin/sh
+printf '%s\\n' 'host: aarch64-apple-darwin'
+''', encoding="utf-8")
+    (mock_bin / "cargo").write_text(r'''#!/bin/sh
+printf '%s' "${CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER:-}" > "$MOCK_CARGO_ENV"
+printf '%s\\n' "$@" > "$MOCK_CARGO_ARGS"
+''', encoding="utf-8")
+    for executable in (mock_bin / "rustc", mock_bin / "cargo"):
+        executable.chmod(0o755)
+
+    env = os.environ.copy()
+    env["PATH"] = str(mock_bin) + os.pathsep + env["PATH"]
+    env["MOCK_CARGO_ENV"] = str(cargo_env)
+    env["MOCK_CARGO_ARGS"] = str(cargo_args)
+    env.pop("CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER", None)
+    subprocess.run(
+        [str(cargo_runner), "run", "--target", "aarch64-apple-darwin", "--features", "fixture", "--", "--probe"],
+        env=env, check=True, capture_output=True, text=True,
+    )
+    assert cargo_env.read_text(encoding="utf-8") == str(signing_runner)
+    assert cargo_args.read_text(encoding="utf-8").splitlines() == [
+        "run", "--target", "aarch64-apple-darwin", "--features", "fixture", "--", "--probe"
+    ]
+
+    env.pop("CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER", None)
+    subprocess.run(
+        [str(cargo_runner), "build", "--release"],
+        env=env, check=True, capture_output=True, text=True,
+    )
+    assert cargo_env.read_text(encoding="utf-8") == "", "cargo build must not set a dev signing runner"
+    assert cargo_args.read_text(encoding="utf-8").splitlines() == ["build", "--release"]
+
+    (mock_bin / "security").write_text(r'''#!/bin/sh
+echo '  1) ABCDEF0123456789 "Fixture Signing Identity"'
+echo '  1 valid identities found'
+''', encoding="utf-8")
+    codesign_calls = root / "codesign-calls.txt"
+    signed_marker = root / "signed.marker"
+    (mock_bin / "codesign").write_text(r'''#!/bin/sh
+case "$1" in
+  -dv)
+    if [ -f "$MOCK_SIGNED_MARKER" ]; then
+      echo 'Identifier=com.kadirnacar.code-tauri' >&2
+      echo 'Authority=Fixture Signing Identity' >&2
+      exit 0
+    fi
+    exit 1
+    ;;
+  --verify)
+    [ -f "$MOCK_SIGNED_MARKER" ] && exit 0 || exit 1
+    ;;
+  --force)
+    printf '%s\\n' "$*" >> "$MOCK_CODESIGN_CALLS"
+    touch "$MOCK_SIGNED_MARKER"
+    exit 0
+    ;;
+esac
+exit 2
+''', encoding="utf-8")
+    for executable in (mock_bin / "security", mock_bin / "codesign"):
+        executable.chmod(0o755)
+
+    app_args = root / "app-args.txt"
+    app = root / "fixture-app"
+    app.write_text(r'''#!/bin/sh
+printf '%s\\n' "$@" >> "$MOCK_APP_ARGS"
+''', encoding="utf-8")
+    app.chmod(0o755)
+    env["MOCK_SIGNED_MARKER"] = str(signed_marker)
+    env["MOCK_CODESIGN_CALLS"] = str(codesign_calls)
+    env["MOCK_APP_ARGS"] = str(app_args)
+    env["APPLE_SIGNING_IDENTITY"] = "Fixture Signing Identity"
+
+    for _ in range(2):
+        subprocess.run(
+            [str(signing_runner), str(app), "--fixture-arg"],
+            env=env, check=True, capture_output=True, text=True,
+        )
+
+    assert codesign_calls.read_text(encoding="utf-8").count("--force") == 1
+    assert app_args.read_text(encoding="utf-8").splitlines() == [
+        "--fixture-arg", "--fixture-arg"
+    ]
+
+print("[PASS] macOS Keychain signing runner preserves Cargo args and reuses stable signatures across restarts")
+PY
+
 python3 - "$SCRIPT_DIR/configure-open-vsx-gallery.py" <<'PY'
 import hashlib
 import json
