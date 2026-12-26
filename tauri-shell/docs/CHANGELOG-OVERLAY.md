@@ -1,3 +1,11 @@
+## v0.0.63 — accept Close Folder and persisted GitHub authentication at runtime
+
+- Record the operator's macOS runtime confirmation that File → Close Folder works in the active single WKWebView.
+- Record that GitHub authentication remains available after fully quitting and reopening the Tauri application; the Keychain-backed secret-storage path successfully persists and restores the session.
+- Mark these two runtime acceptance criteria USER-VERIFIED PASS in the authoritative roadmap.
+- Keep fresh Web/REH rebuild/staging with exact package identity and current-revision Cargo formatting/tests as independent pending evidence gates; do not infer them from the runtime report.
+- Documentation/version update only; no application source or runtime behavior changes in this increment.
+
 ## v0.0.62 — accept complete operator overlay validation
 
 - Record the operator's successful v0.0.61 macOS run of `./tauri-shell/scripts/validate-overlay.sh`, ending with `[PASS] Overlay static validation complete`.
