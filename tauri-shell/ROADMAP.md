@@ -4,7 +4,7 @@
 
 **Roadmap revision:** 0.0.60  
 **Baseline branch:** feat/tauri-shell-clean-start  
-**Latest branch HEAD reviewed before v0.0.60:** ae1df64cbaa89f2811d8715e739417d4cafc85c5  
+**Latest branch HEAD reviewed before v0.0.60:** 13ad83a440e35fd4c56116640e455e4b366c3b95  
 **Audit date:** 2026-12-26  
 **Current target:** macOS Apple Silicon (aarch64), Tauri v2, Rust native shell, VS Code Web/Remote Extension Host (REH) runtime.
 
@@ -185,7 +185,8 @@ Two Tauri-specific gaps were isolated. First, the Workbench already generated th
 - [x] Scope the four secret-storage commands to the main window localhost capability and add an explicit custom Tauri permission.
 - [x] Add Rust key validation tests, patcher source-anchor/idempotence fixtures and static ACL/command-registration checks.
 - [x] Apply both Tauri-only Workbench patchers before compile-web.
-- [ ] Operator runs validate-overlay.sh, the Web/REH build, bundle staging, cargo fmt --check and cargo test; allow Cargo to update Cargo.lock for the new macOS-only Keychain dependency and review that diff.
+- [x] The pinned macOS-only Keychain dependency is recorded in Cargo.lock (operator commit [13ad83a](https://github.com/kadirnacar/vscode/commit/13ad83a440e35fd4c56116640e455e4b366c3b95)).
+- [ ] Operator runs validate-overlay.sh, the Web/REH build, bundle staging, cargo fmt --check and cargo test against the complete v0.0.60 branch.
 - [ ] Runtime-accept File → Close Folder: the active WKWebView must transition to the empty Workbench without opening a popup and must retain its tkn connection parameter.
 - [ ] Runtime-accept GitHub persistence: sign in once, quit the Tauri app completely, relaunch with cargo tauri dev, and confirm that GitHub Authentication and Agent Host resolve the existing session without another login.
 - [ ] Confirm Keychain access/authorization behavior with the actual macOS dev build signature; first access may cause macOS to request user approval.
