@@ -29,3 +29,14 @@ This run validates static overlay integration and staged Web extension resources
 - [ ] Production app signing, notarization, clean-machine installation and release publication remain pending.
 
 Evidence qualification: the runtime result above is operator-reported. No exact REH package identity, selected runtime path, terminal log, or fresh current-revision Cargo output accompanied the confirmation. It is therefore a feature runtime acceptance for the tested development build, not a claim that the remaining build and release gates passed.
+
+## Startup coordinator extraction — v0.0.64 — 2026-12-26
+
+- [x] Extract Tauri setup orchestration from app.rs into app/startup.rs.
+- [x] Add explicit StartupContext, StartupPreparation, prepare and launch boundaries without changing intended runtime policy.
+- [x] Extend static validation to check the module boundary and keep app.rs as a thin composition root.
+- [ ] Operator runs ./tauri-shell/scripts/validate-overlay.sh.
+- [ ] Operator runs cargo fmt --check and cargo test against the pulled v0.0.64 source.
+- [ ] Operator runs cargo tauri dev and confirms normal startup, empty-workspace Close Folder, GitHub restart persistence and Cmd+Q cleanup.
+
+No local compile, test or runtime result is claimed in this record. This is an implementation commit awaiting target-Mac acceptance.
