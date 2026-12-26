@@ -232,7 +232,7 @@ pub(crate) fn resolve_server_directory(handle: &tauri::AppHandle) -> io::Result<
 #[cfg(all(test, debug_assertions))]
 mod tests {
     use super::development_server_candidates;
-    use std::path::{Path, PathBuf};
+    use std::path::Path;
 
     #[test]
     fn development_server_candidates_match_staging_precedence() {
