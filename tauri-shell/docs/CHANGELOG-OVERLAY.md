@@ -1,3 +1,12 @@
+## v0.0.69 — native menubar coverage and item-by-item acceptance matrix
+
+- Add a dedicated source-contract verifier for all nine native top-level menu sections and their exact Workbench MenuId mapping.
+- Verify Preferences, recursive submenus, Workbench command execution, context/checked-state propagation, keybinding updates, accelerator handling, serialized menu replacement and action-token relay.
+- Verify macOS application roles, Window roles, native open-file/folder/workspace bootstrap handlers, test notification, reload/debug-inspector actions, external GitHub release links and Quit-to-server-cleanup wiring.
+- Add Rust DTO tests for disabled/checked state, accelerator retention, snake_case action-token alias and missing action-token rejection.
+- Add `docs/MENUBAR-ACCEPTANCE.md` with the real macOS item-by-item test matrix.
+- No upstream Workbench/Extension Management implementation is modified. Static coverage is implemented; real menu clicks and macOS behavior remain pending operator acceptance.
+
 ## v0.0.68 — configure the public Open VSX gallery for Tauri REH
 
 - Add the four official Open VSX VS Code Gallery API endpoints to the generated Tauri REH package's `product.json`: search service, extension detail page, resource download template and latest-version template.

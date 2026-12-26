@@ -641,6 +641,62 @@ fn native_menu_model_deserializes_nested_vs_code_actions() {
 }
 
 #[test]
+fn native_menu_model_preserves_action_state_and_snake_case_tokens() {
+    let model: NativeMenuModel = serde_json::from_str(
+        r#"{
+            "menus": [{
+                "id": "edit",
+                "title": "Edit",
+                "items": [{
+                    "kind": "action",
+                    "action_token": "cut-command",
+                    "title": "Cut",
+                    "enabled": false,
+                    "checked": true,
+                    "accelerator": "Cmd+X"
+                }]
+            }]
+        }"#,
+    )
+    .expect("snake_case action token alias and menu state should deserialize");
+
+    let NativeMenuItem::Action {
+        action_token,
+        title,
+        enabled,
+        checked,
+        accelerator,
+    } = &model.menus[0].items[0]
+    else {
+        panic!("Edit menu item should be an action");
+    };
+
+    assert_eq!(action_token, "cut-command");
+    assert_eq!(title, "Cut");
+    assert!(!enabled);
+    assert_eq!(*checked, Some(true));
+    assert_eq!(accelerator.as_deref(), Some("Cmd+X"));
+}
+
+#[test]
+fn native_menu_model_rejects_actions_without_tokens() {
+    let result = serde_json::from_str::<NativeMenuModel>(
+        r#"{
+            "menus": [{
+                "id": "file",
+                "title": "File",
+                "items": [{
+                    "kind": "action",
+                    "title": "Open File…",
+                    "enabled": true
+                }]
+            }]
+        }"#,
+    );
+    assert!(result.is_err(), "every action must carry its Workbench callback token");
+}
+
+#[test]
 fn native_menu_model_rejects_unknown_item_kinds() {
     let result = serde_json::from_str::<NativeMenuModel>(
         r#"{

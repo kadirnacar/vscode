@@ -47,3 +47,12 @@ The native menu includes the Workbench MenuRegistry surfaces exposed by the Web/
 The bridge mirrors registered menubar contributions, not every contextual UI surface. Editor context menus, Explorer context menus, title-bar actions, view toolbars, Command Palette entries and extension-specific views remain in the Workbench UI. Electron-only functionality not present in the Web/REH target is outside this bridge.
 
 Menu synchronization is serialized. Each snapshot receives unique action tokens; old tokens remain valid until the replacement native menu is installed successfully, then stale callbacks are discarded. Failed synchronization removes only the callbacks created by that snapshot and keeps the previous native menu mapping.
+
+
+## v0.0.69 item-by-item verification
+
+The source contract is now checked by `scripts/verify-native-menubar-contract.py`, which is part of `validate-overlay.sh`. It checks the exact top-level Workbench MenuId mapping, Preferences, recursive submenus, command/token relay, enablement/checked state, accelerators, native application/Window roles, native file-dialog bootstrap handlers, notification, reload, debug inspector, external release links and Quit/server cleanup wiring.
+
+Rust DTO tests additionally verify disabled/checked action state, accelerator preservation, the snake_case token alias and rejection of actions without callback tokens.
+
+**Interactive acceptance is not yet complete.** Use `docs/MENUBAR-ACCEPTANCE.md` to click every currently visible enabled menu item and nested child in the real macOS app. The static verifier does not simulate a native NSMenu click and cannot replace this step.

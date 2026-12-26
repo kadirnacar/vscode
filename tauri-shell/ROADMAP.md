@@ -2,7 +2,7 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.68  
+**Roadmap revision:** 0.0.69  
 **Baseline branch:** feat/tauri-shell-clean-start  
 **Latest operator-verified source baseline before v0.0.65:** 767205387302580d0c20d8ec740b91298736f197  
 **Audit date:** 2026-12-26  
@@ -316,6 +316,32 @@ The Extensions view was empty because the generated REH product metadata had no 
 - [ ] In the running Tauri app, verify extension list/search results, open an extension details page, install an extension, and confirm its browser/workspace target compatibility.
 
 **Boundary:** this is a Tauri REH packaging configuration only. It does not change the repository root `product.json`, `build/gulpfile.reh.ts`, upstream Workbench/Extension Management TypeScript or non-Tauri builds.
+
+---
+
+## 2.16 Native macOS menubar item-by-item acceptance (v0.0.69)
+
+**Status: SOURCE CONTRACT GATE IMPLEMENTED; interactive macOS acceptance pending.**
+
+The current bridge mirrors eight actual VS Code menubar MenuIds (File, Edit, Selection, View, Go, Debug/Run, Terminal and Help), the Preferences submenu, and native Window roles. Every leaf Workbench item is sent through its original `MenuItemAction.run()`; nested `SubmenuItemAction` entries are recursively resolved. Tauri renders the menu, retains enablement/check state and supported single-stroke accelerators, and routes clicks back through unique action tokens.
+
+The existing menu notes described an eight-step interactive acceptance, but the executable validator mainly checked source anchors and DTO deserialization. v0.0.69 adds a dedicated static coverage gate and a detailed operator matrix so source wiring and real click behavior are no longer conflated.
+
+- [x] Define and enforce the exact nine native top-level menu entries: Code - OSS application menu, File, Edit, Selection, View, Go, Run, Window and Help; Preferences is nested under Code - OSS.
+- [x] Static-check that each Workbench menu maps to the expected MenuId and that Window uses native macOS roles.
+- [x] Static-check recursive nested submenu serialization, `MenuItemAction.run()`, context/checked-state propagation, accelerator fallback and keybinding/menu change subscriptions.
+- [x] Static-check application, Window, bootstrap file-dialog, test-notification, reload, debug-inspector and Quit/managed-server lifecycle handlers.
+- [x] Extend Rust DTO tests for disabled/checked state, accelerator preservation, snake_case action-token alias and missing-token rejection.
+- [x] Add `verify-native-menubar-contract.py` to the full overlay validator.
+- [x] Add `docs/MENUBAR-ACCEPTANCE.md` with the item-by-item macOS interaction matrix.
+- [ ] Operator runs `./tauri-shell/scripts/validate-overlay.sh`; all native-menubar source-contract checks pass.
+- [ ] Operator runs `cargo fmt --check` and `cargo test` on the updated Rust tests.
+- [ ] Operator completes every currently visible enabled menu item and nested child in `docs/MENUBAR-ACCEPTANCE.md`, marking context-dependent items N/A only with a recorded reason.
+- [ ] Verify context refresh, extension-contributed menu additions/removal, single-stroke accelerators, multi-stroke Workbench chords, native external links, notification, Window roles, Dock reopen and Quit cleanup.
+
+**Scope:** Tauri native menu creation, Tauri IPC/action-token relay, Rust-owned native roles and native macOS integration. Do not modify unrelated upstream Workbench or extension bugs.
+
+**Important limitation:** static checks cannot synthesize or click macOS NSMenu items. Do not mark runtime acceptance complete until the operator supplies interactive evidence.
 
 ---
 
@@ -700,6 +726,7 @@ Continue Phase 1. The cancelled Chat/Agents suppression initiative must not be r
 11. **Marketplace auth-refresh fixture — USER-VERIFIED FIX IN v0.0.61:** after changing both `mkdir` calls to `exist_ok=True`, the complete operator run passes the Marketplace authentication-refresh fixture and all remaining overlay checks.
 12. **Next acceptance — v0.0.67 Rust/Tauri validation:** run `validate-overlay.sh`, `cargo fmt --check` and `cargo test`, then check `cargo tauri dev`, managed REH process ownership, startup/shutdown lifecycle, Tauri IPC, native menus/dialogs and Keychain persistence. GitHub Authentication is already user-verified successful and persistent. Do not expand this gate into unrelated VS Code/Workbench/extension issues.
 13. **Next acceptance — v0.0.68 Open VSX gallery:** rebuild and stage the Tauri REH package, verify the configured `extensionsGallery` is present in the selected runtime package, then test extension search/list/details/install in the Tauri WKWebView. This is a package-configuration acceptance item, not a general upstream Workbench bug-fix workstream.
+14. **Next acceptance — v0.0.69 native menubar:** run the structural coverage validator and Rust tests, then complete the interactive checklist in `docs/MENUBAR-ACCEPTANCE.md` for all top-level menus and visible enabled descendants, including context refresh, extension contributions, shortcuts, native macOS roles, external links and Quit cleanup.
 
 **Operator evidence (2026-12-26):** Chat/Agents surfaces visible; Chat answered a greeting after popup dismissal; native file/folder opening and file drag/drop work; File → Close Folder works in the active WKWebView; GitHub authentication survives a full Tauri application quit/relaunch through the Keychain-backed secret-storage path; Cmd+Q leaves runtime ownership stopped and no owned processes/listeners in the supplied diagnostics. REH readiness was previously accepted with management connection, Extension Host and Agent Host active.
 

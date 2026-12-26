@@ -104,3 +104,16 @@ No successful compile, test or runtime result is claimed for v0.0.66 yet.
 - [ ] Operator rebuilds with `./tauri-shell/scripts/build-web-runtime-macos-arm64.sh`, stages with `./tauri-shell/scripts/copy-server-bundle.sh`, and verifies the runtime-selected server package has the configured `extensionsGallery`.
 - [ ] In `cargo tauri dev`, verify Extensions list/search, extension details, download/install and target compatibility. A successful build alone does not accept the feature.
 
+
+
+## Native macOS menubar coverage — v0.0.69 — 2026-12-27
+
+- [x] Add an automated source-contract gate for all native top-level menu mappings, nested menu serialization, Workbench action callbacks, state and accelerator propagation, native application/Window roles and explicit special-item handlers.
+- [x] Add Rust DTO tests for disabled/checked items, accelerators, snake_case action tokens and required callback tokens.
+- [x] Add the item-by-item interactive matrix at `docs/MENUBAR-ACCEPTANCE.md`.
+- [ ] Operator runs `./tauri-shell/scripts/validate-overlay.sh` and confirms `[PASS] Native menubar structural coverage complete`.
+- [ ] Operator runs `cargo fmt --check` and `cargo test`; include the expanded native menu DTO tests in the passing count.
+- [ ] Operator tests every visible enabled native menu item and nested submenu in the real macOS Tauri app; record PASS/FAIL/N/A in the acceptance matrix.
+- [ ] Confirm context-sensitive updates, extension-contributed entries, shortcuts, Help external links, notification, Window roles, Dock reopen and Quit process cleanup.
+
+No interactive menu click is marked as passed by this source update.
