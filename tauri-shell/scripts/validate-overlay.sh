@@ -55,7 +55,7 @@ with tempfile.TemporaryDirectory(prefix="tauri-open-vsx-gallery-fixture-") as te
         "builtInExtensions": [{"name": "GitHub.copilot-chat"}],
         "extensionsGallery": {"controlUrl": "https://fixture.invalid/control"},
     }
-    product_path.write_text(json.dumps(fixture, ensure_ascii=False, indent="\\t") + "\\n", encoding="utf-8")
+    product_path.write_text(json.dumps(fixture, ensure_ascii=False, indent="\t") + "\n", encoding="utf-8")
 
     first = subprocess.run([sys.executable, str(patcher), str(server)], capture_output=True, text=True)
     if first.returncode != 0:
