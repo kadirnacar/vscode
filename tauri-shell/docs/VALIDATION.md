@@ -19,8 +19,6 @@
 
 This run validates static overlay integration and staged Web extension resources. It does not mean that the Web/REH TypeScript build or a production Tauri bundle was compiled during this command.
 
-undefined
-
 ## Runtime acceptance: Close Folder and GitHub session persistence — v0.0.63 — 2026-12-26
 
 - [x] Operator confirms File → Close Folder works in the active Tauri WKWebView.
