@@ -2,7 +2,7 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.65  
+**Roadmap revision:** 0.0.66  
 **Baseline branch:** feat/tauri-shell-clean-start  
 **Latest operator-verified source baseline before v0.0.65:** 767205387302580d0c20d8ec740b91298736f197  
 **Audit date:** 2026-12-26  
@@ -286,6 +286,19 @@ The operator built and staged the Web/REH package successfully, then reported th
 - [ ] Recheck Close Folder, GitHub persistence across full restart and Cmd+Q process cleanup after the startup refactor.
 
 The earlier v0.0.64 build failure is not accepted as a successful Rust build. The type and formatting correction is committed, but remains pending operator-side verification.
+
+## 2.14 Remove the final unresolved startup runtime parameter (v0.0.66)
+
+After the v0.0.65 generic-runtime cleanup, the operator's next `cargo test` reported E0425 because `StartupContext.window` still used `WebviewWindow<R>` even though `R` was no longer declared.
+
+- [x] Change the field to plain `WebviewWindow`, which resolves to Tauri's default Wry runtime type.
+- [x] Strengthen `validate-overlay.sh` so startup source fails validation if it contains `WebviewWindow<R>`, `AppHandle<R>` or `<R: Runtime>`.
+- [x] Update the modular Rust architecture note, package inventory and overlay version metadata.
+- [ ] Operator runs the full overlay validator, `cargo fmt --check` and `cargo test` against v0.0.66.
+- [ ] After Rust checks pass, launch `cargo tauri dev` and repeat the established macOS runtime regressions.
+
+This is a Tauri-only type correction. It does not change Workbench behavior or the staged Web/REH package. No successful compile or test result is claimed until the operator supplies fresh output.
+
 ## 3. Baseline audit at 0.0.36
 
 ### Branch state
@@ -659,13 +672,13 @@ Continue Phase 1. The cancelled Chat/Agents suppression initiative must not be r
 4. **Finder/native opening — USER-VERIFIED PARTIAL PASS:** native file/folder opening, file drag/drop and the v0.0.59 same-WKWebView Close Folder transition work in the operator's runtime. Dock reopen, close-to-hide and broader Finder association cases remain pending.
 5. **Upstream Copilot Chat behavior — RESTORED IN v0.0.47, OPERATOR RETEST PENDING:** remove the Tauri-only `VSCODE_TAURI_DISABLE_COPILOT` flag and all package/staging/runtime rejection gates for the extension, default-agent selection, auto-update registration and auth-trust metadata. The VS Code `build/gulpfile.reh.ts` and root `product.json` remain untouched. Rebuild REH and verify extension availability plus GitHub login/Agent binding against upstream behavior.
 6. **Close Folder single-window route — USER-VERIFIED PASS:** the operator confirms File → Close Folder now works in the active Tauri WKWebView. The implementation preserves the token-bearing empty-workspace route, while generic browser popup/reuse behavior remains unchanged.
-7. **Application startup coordinator — IMPLEMENTED IN v0.0.64; Wry type correction in v0.0.65, VALIDATION PENDING:** app.rs delegates to app/startup.rs; StartupContext::prepare and launch separate startup preparation from REH process launch. The unnecessary generic runtime parameter has been removed to match the default-Wry server APIs. Operator static validation, Cargo checks and runtime regression acceptance are still required.
+7. **Application startup coordinator — IMPLEMENTED IN v0.0.64; default-Wry type corrections in v0.0.65–v0.0.66, VALIDATION PENDING:** app.rs delegates to app/startup.rs; StartupContext::prepare and launch separate startup preparation from REH process launch. Both the coordinator generics and the final WebviewWindow<R> field parameter have been removed to match the existing default-Wry server APIs. Operator static validation, Cargo checks and runtime regression acceptance are still required.
 
 8. **Close Folder and Keychain persistence — RUNTIME USER-VERIFIED PASS:** File → Close Folder works in the active WKWebView, and GitHub authentication persists across a full application quit/relaunch. Fresh Web/REH build/package identity and current-revision Cargo checks remain pending.
 9. **Branch README and staged-resource validation — USER-VERIFIED PASS:** the operator reran the complete validator against the staged REH package; all checks passed, ending with `[PASS] Overlay static validation complete` (see §2.10).
 10. **Platform expansion — ANALYSIS DOCUMENTED, IMPLEMENTATION PENDING:** after macOS release gates stabilize, start with Linux x86_64; then implement Windows x86_64/MSVC with Job Object process supervision and Windows credential storage.
 11. **Marketplace auth-refresh fixture — USER-VERIFIED FIX IN v0.0.61:** after changing both `mkdir` calls to `exist_ok=True`, the complete operator run passes the Marketplace authentication-refresh fixture and all remaining overlay checks.
-12. **Next acceptance — v0.0.65 Rust verification:** run `validate-overlay.sh`, then `cargo fmt --check` and `cargo test`; use the already identity-verified REH package `dc94ba35ea0b6b5bf5f64b2e81232b381f2ef7e1 / 1.152.0` (no Web/REH source changed in the Rust type correction). On success run `cargo tauri dev` and recheck Close Folder, GitHub restart persistence and Cmd+Q cleanup.
+12. **Next acceptance — v0.0.66 Rust verification:** run `validate-overlay.sh`, then `cargo fmt --check` and `cargo test`; use the already identity-verified REH package `dc94ba35ea0b6b5bf5f64b2e81232b381f2ef7e1 / 1.152.0` (this correction changes only the Tauri startup type and validation/docs). On success run `cargo tauri dev` and recheck Close Folder, GitHub restart persistence and Cmd+Q cleanup.
 
 **Operator evidence (2026-12-26):** Chat/Agents surfaces visible; Chat answered a greeting after popup dismissal; native file/folder opening and file drag/drop work; File → Close Folder works in the active WKWebView; GitHub authentication survives a full Tauri application quit/relaunch through the Keychain-backed secret-storage path; Cmd+Q leaves runtime ownership stopped and no owned processes/listeners in the supplied diagnostics. REH readiness was previously accepted with management connection, Extension Host and Agent Host active.
 
