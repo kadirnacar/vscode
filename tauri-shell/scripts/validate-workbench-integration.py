@@ -217,8 +217,10 @@ with tempfile.TemporaryDirectory(prefix="tauri-marketplace-auth-refresh-fixture-
     root = Path(temp)
     chat = root / "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostChatContribution.ts"
     provider = root / "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostCustomizationMarketplaceInstallProvider.ts"
-    chat.parent.mkdir(parents=True)
-    provider.parent.mkdir(parents=True)
+    # Both source files live in the same agentHost directory. Make fixture
+    # setup idempotent so an already-created shared parent is not an error.
+    chat.parent.mkdir(parents=True, exist_ok=True)
+    provider.parent.mkdir(parents=True, exist_ok=True)
     chat.write_text(
         """import { Event } from '../../../../../../base/common/event.js';
 class AgentHostContribution {
