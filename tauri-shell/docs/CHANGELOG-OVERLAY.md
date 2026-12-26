@@ -1,3 +1,12 @@
+## v0.0.67 — repair Tauri REH extension startup and Copilot development packaging
+
+- Apply the exact rustfmt layout reported for `StartupContext.launch`; this formatting-only correction does not change startup behavior.
+- Add a Tauri-only adapter to `AbstractExtensionService._deltaExtensions`: a single dynamic extension event batch submits each extension identifier once. It keeps the first accepted candidate and logs both paths when skipping duplicates. This targets the reported `vscode.typescript-language-features is already registered` stack in the dynamic delta path.
+- Add a Tauri-only Gulp adapter that passes Copilot's `--dev` esbuild flag only for the local Tauri package build. The manifest remains `buildType=dev`, while Copilot esbuild bundles the dev-only `source-map-support` and `dotenv` helpers used by `configureDevPackages`. Other Gulp invocations keep their existing argument set.
+- Add isolated fixtures and idempotence checks for both patchers; apply adapters from the macOS Tauri REH build script only. The committed upstream Gulp source, `AbstractExtensionService`, `build/gulpfile.reh.ts` and root `product.json` remain unchanged.
+- Record v0.0.66 operator evidence: static overlay validation PASS, `cargo test` 41/41 PASS, and `cargo tauri dev` established token, Workbench management, Extension Host and Remote Agent Host connections. `cargo fmt --check` showed the one formatting block corrected here.
+- GitHub sign-in, Copilot token acquisition, default Agent registration, Skills/MCP receipt listing and the new extension/build adapters need a fresh Web/REH build and operator runtime retest. The supplied log shows authentication attempts but no confirmed post-authentication completion.
+
 ## v0.0.66 — remove the final unresolved Wry runtime parameter
 
 - Fix the remaining Rust compile error reported after v0.0.65: `StartupContext.window` still declared `WebviewWindow<R>` after the coordinator's unnecessary `Runtime` generics had been removed. The field now uses Tauri's default-Wry `WebviewWindow` type.

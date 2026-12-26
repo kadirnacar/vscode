@@ -1,6 +1,6 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.66**
+**Overlay version: v0.0.67**
 
 ## Restored upstream Workbench feature behavior (v0.0.39)
 
@@ -131,7 +131,7 @@ The native Rust implementation is split by feature: application composition, nat
 
 Before compiling the Web/REH runtime, the build script applies the Tauri-only Workbench integration adapters from `tauri-shell/scripts/` and `tauri-shell/workbench/`. This idempotently connects VS Code's browser file dialogs and external URL opener to the Tauri native commands, and registers the MenuRegistry-driven native macOS menubar contribution. The patches are applied before `compile-web`, so the changes are included in the packaged browser Workbench. The validator checks the current fork's patch anchors and exercises both patchers against isolated fixtures.
 
-The first build updates these upstream Workbench source files in the checkout: `fileDialogService.ts`, `abstractFileDialogService.ts`, `window.ts`, `workbench.web.main.ts`, and the new `browser/tauriNativeMenu.ts`. Review the resulting `git diff`; the markers make subsequent patch applications idempotent. No Gulp source, root product metadata or root README change is required.
+The Tauri build also applies two Workbench/runtime adapters: dynamic extension deltas skip repeated IDs within one batch with a path-aware warning, and the local Copilot Gulp invocation bundles dev-only `source-map-support` and `dotenv` helpers to match its `buildType=dev` manifest. The Copilot adapter is enabled only for the explicitly marked local Tauri package task. Review the resulting `git diff`; all adapters are idempotent and Tauri-build-only. The committed Gulp source, root `product.json` and root README are not changed.
 
 
 **Important TypeScript/Web Extension Host build requirement (v0.0.7):** the TypeScript extension manifest declares `browser: ./dist/browser/extension`, but that output is not produced by the `vscode-reh-web-darwin-arm64-min` Gulp target alone. The separate root `compile-web` task discovers every `extensions/**/esbuild.browser.mts`, bundles each browser extension, and runs browser typechecks. Run it before packaging the REH server. The packaging task then collects the existing `dist/browser` files using the extension's `.vscodeignore` rules (which do not exclude `dist`).

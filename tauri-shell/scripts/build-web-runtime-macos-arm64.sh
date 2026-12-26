@@ -33,6 +33,7 @@ python3 "$SCRIPT_DIR/apply-menubar-integration.py" "$REPO_ROOT"
 python3 "$SCRIPT_DIR/apply-server-csp-integration.py" "$REPO_ROOT"
 python3 "$SCRIPT_DIR/apply-server-distro-auth-activation.py" "$REPO_ROOT"
 python3 "$SCRIPT_DIR/apply-server-distro-marketplace-auth-refresh.py" "$REPO_ROOT"
+python3 "$SCRIPT_DIR/apply-tauri-extension-delta-dedup.py" "$REPO_ROOT"
 python3 "$SCRIPT_DIR/apply-tauri-single-webview-close-folder.py" "$REPO_ROOT"
 python3 "$SCRIPT_DIR/apply-tauri-keychain-secret-storage.py" "$REPO_ROOT"
 printf '[PASS] Native dialogs, external URL, MenuRegistry, Tauri REH IPC CSP, server-distro authentication, post-auth Marketplace refresh, single-WebView Close Folder and macOS Keychain secret-storage bridges are applied. Review git diff before committing source changes.\n'
@@ -48,7 +49,8 @@ printf '[PASS] TypeScript web tsserver worker: %s\n' "$TS_SOURCE/typescript/tsse
 
 printf '\n== Package the macOS ARM64 REH web server ==\n'
 printf 'The package task runs after compile-web so VSCE can include the browser bundles under dist/browser.\n'
-corepack pnpm run gulp vscode-reh-web-darwin-arm64-min
+python3 "$SCRIPT_DIR/apply-tauri-copilot-dev-build.py" "$REPO_ROOT"
+VSCODE_TAURI_LOCAL_BUILD=1 corepack pnpm run gulp vscode-reh-web-darwin-arm64-min
 
 SERVER_DIR="${VSCODE_TAURI_SERVER_DIR:-$BUILD_ROOT/vscode-reh-web-darwin-arm64}"
 [[ -d "$SERVER_DIR" ]] || fail "REH web package directory not found: $SERVER_DIR"
