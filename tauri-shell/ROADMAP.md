@@ -2,9 +2,9 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.62  
+**Roadmap revision:** 0.0.63  
 **Baseline branch:** feat/tauri-shell-clean-start  
-**Latest operator-verified source baseline before v0.0.62:** 42552e45343d7210b9f1d19bd8a3eaaca9e986c9  
+**Latest operator-verified source baseline before v0.0.63:** 54ad8184292a0f355c86bd3dc476974212421f3f  
 **Audit date:** 2026-12-26  
 **Current target:** macOS Apple Silicon (aarch64), Tauri v2, Rust native shell, VS Code Web/Remote Extension Host (REH) runtime.
 
@@ -186,10 +186,12 @@ Two Tauri-specific gaps were isolated. First, the Workbench already generated th
 - [x] Add Rust key validation tests, patcher source-anchor/idempotence fixtures and static ACL/command-registration checks.
 - [x] Apply both Tauri-only Workbench patchers before compile-web.
 - [x] The pinned macOS-only Keychain dependency is recorded in Cargo.lock (operator commit [13ad83a](https://github.com/kadirnacar/vscode/commit/13ad83a440e35fd4c56116640e455e4b366c3b95)).
-- [ ] Operator runs validate-overlay.sh, the Web/REH build, bundle staging, cargo fmt --check and cargo test against the complete v0.0.60 branch.
-- [ ] Runtime-accept File → Close Folder: the active WKWebView must transition to the empty Workbench without opening a popup and must retain its tkn connection parameter.
-- [ ] Runtime-accept GitHub persistence: sign in once, quit the Tauri app completely, relaunch with cargo tauri dev, and confirm that GitHub Authentication and Agent Host resolve the existing session without another login.
-- [ ] Confirm Keychain access/authorization behavior with the actual macOS dev build signature; first access may cause macOS to request user approval.
+- [x] Operator ran `validate-overlay.sh`; the full static result is recorded in §2.10.
+- [ ] Build a fresh Web/REH runtime after the Tauri Workbench patchers, stage it and inspect the packaged identity.
+- [ ] Re-run `cargo fmt --check` and `cargo test` against the current source revision; the earlier 41/41 result predates v0.0.62.
+- [x] Operator confirms File → Close Folder works in the active Tauri window.
+- [x] Operator confirms GitHub sign-in remains available after a full application quit and relaunch; the session does not need to be recreated.
+- [x] The live restart result confirms the Keychain-backed secret-storage path can persist and retrieve the GitHub session. Whether macOS displayed a first-access authorization prompt was not separately reported.
 
 The native Keychain provider is selected only when Tauri's __TAURI__.core.invoke API exists. Normal browsers and non-Tauri REH sessions retain the existing upstream provider selection.
 
@@ -236,9 +238,23 @@ The operator pulled the v0.0.61 fix and reran `./tauri-shell/scripts/validate-ov
 - [x] Final output: `[PASS] Overlay static validation complete`.
 - [ ] Build and package a fresh Web/REH runtime after the applied Tauri Workbench patchers, then stage it and inspect package identity.
 - [ ] Re-run `cargo fmt --check` and `cargo test` on the latest pulled revision if a version-matched operator evidence record is required; the previously supplied run passed formatting and **41/41 Rust tests**, and v0.0.61 changed only the Python validation fixture plus documentation/version records.
-- [ ] Launch the freshly built Tauri app and accept Close Folder in the same WKWebView and GitHub Keychain persistence across a full quit/relaunch.
+- [x] Operator runtime-tested File → Close Folder in the same WKWebView and confirmed GitHub session persistence across a full application quit/relaunch; see §2.11.
+- [ ] Build and stage a fresh Web/REH package after the Workbench patchers and record its identity.
+- [ ] Run `cargo fmt --check` and `cargo test` against the current revision for version-matched native evidence.
 
 This acceptance is for static overlay validation. It does not certify the Web/REH compilation, Rust compilation after the latest revision, macOS runtime behavior, signing/notarization or production release.
+
+## 2.11 Close Folder and GitHub session persistence accepted (v0.0.63)
+
+On 2026-12-26, the operator confirmed both outstanding v0.0.59 runtime behaviors in the running macOS Tauri application.
+
+- [x] File → Close Folder works in the single active WKWebView.
+- [x] GitHub authentication remains available after fully closing and reopening the Tauri application; the persisted session is recovered without repeating sign-in.
+- [x] This restart result is runtime evidence for the macOS Keychain-backed secret-storage integration, not merely a source or fixture check.
+- [ ] Build a fresh Web/REH runtime after the Tauri Workbench patchers, stage it and record the exact package commit/version and selected runtime path.
+- [ ] Run `cargo fmt --check` and `cargo test` against the current branch revision for version-matched native evidence.
+
+The two runtime items above are **USER-VERIFIED PASS** for the operator's tested development build. The report did not include a REH package identity, selected server path, terminal log or a fresh current-revision Cargo result; those independent evidence gates remain open. This does not certify production signing, notarization or release readiness.
 
 ## 3. Baseline audit at 0.0.36
 
@@ -610,20 +626,20 @@ Continue Phase 1. The cancelled Chat/Agents suppression initiative must not be r
 1. **Rust foundation — PASS:** v0.0.43 formatting and 41/41 Rust tests passed; the REH session reached readiness with Extension Host and Agent Host under one managed process group.
 2. **Cmd+Q shutdown ownership — USER-VERIFIED PASS:** the operator reports runtime state `stopped`, PID/PGID zero, no listed owned PIDs and no remaining REH/Agent Host listeners after Cmd+Q. This accepts complete cleanup for the reported run.
 3. **Built-in Chat/Agents rollback — USER-VERIFIED PARTIAL PASS:** Chat and Agents UI are visible; a Chat greeting returned an AI response after the missing-Copilot-extension popup was dismissed. Run a tool-using Agent task before accepting Agent functionality end-to-end.
-4. **Finder/native opening — USER-VERIFIED PARTIAL PASS:** native file/folder opening and file drag/drop work. v0.0.59 implements a Tauri-only same-WKWebView Close Folder transition; runtime retest is pending. Dock reopen, close-to-hide and broader Finder association cases remain pending.
+4. **Finder/native opening — USER-VERIFIED PARTIAL PASS:** native file/folder opening, file drag/drop and the v0.0.59 same-WKWebView Close Folder transition work in the operator's runtime. Dock reopen, close-to-hide and broader Finder association cases remain pending.
 5. **Upstream Copilot Chat behavior — RESTORED IN v0.0.47, OPERATOR RETEST PENDING:** remove the Tauri-only `VSCODE_TAURI_DISABLE_COPILOT` flag and all package/staging/runtime rejection gates for the extension, default-agent selection, auto-update registration and auth-trust metadata. The VS Code `build/gulpfile.reh.ts` and root `product.json` remain untouched. Rebuild REH and verify extension availability plus GitHub login/Agent binding against upstream behavior.
-6. **Close Folder single-window route — IMPLEMENTED IN v0.0.59, OPERATOR RETEST PENDING:** the latest patch routes the existing token-preserving `ew=true` empty-workspace URL into the current WKWebView rather than `window.open()`. Generic browser popup/reuse behavior remains unchanged. Rebuild Web/REH and verify File → Close Folder in the active Tauri window.
+6. **Close Folder single-window route — USER-VERIFIED PASS:** the operator confirms File → Close Folder now works in the active Tauri WKWebView. The implementation preserves the token-bearing empty-workspace route, while generic browser popup/reuse behavior remains unchanged.
 7. **Next Phase 1 implementation after the v0.0.47 operator validation:** extract server startup orchestration from `app.rs` into `app/startup.rs`, with an explicit startup context/result. Keep process ownership in `server::runtime` and package/profile policy in existing modules.
 
-8. **Close Folder and Keychain persistence — IMPLEMENTED IN v0.0.59, OPERATOR ACCEPTANCE PENDING:** rebuild the Web/REH runtime, stage the package, run Cargo checks and verify same-window Close Folder plus GitHub sign-in persistence across a full application restart.
-9. **Branch README and staged-resource validation — IMPLEMENTED IN v0.0.60, OPERATOR RERUN PENDING:** the new root README and platform roadmap are in place. The validator now accepts either the clean-checkout placeholder or a complete staged REH package; rerun `validate-overlay.sh` after pulling.
+8. **Close Folder and Keychain persistence — RUNTIME USER-VERIFIED PASS:** File → Close Folder works in the active WKWebView, and GitHub authentication persists across a full application quit/relaunch. Fresh Web/REH build/package identity and current-revision Cargo checks remain pending.
+9. **Branch README and staged-resource validation — USER-VERIFIED PASS:** the operator reran the complete validator against the staged REH package; all checks passed, ending with `[PASS] Overlay static validation complete` (see §2.10).
 10. **Platform expansion — ANALYSIS DOCUMENTED, IMPLEMENTATION PENDING:** after macOS release gates stabilize, start with Linux x86_64; then implement Windows x86_64/MSVC with Job Object process supervision and Windows credential storage.
 11. **Marketplace auth-refresh fixture — USER-VERIFIED FIX IN v0.0.61:** after changing both `mkdir` calls to `exist_ok=True`, the complete operator run passes the Marketplace authentication-refresh fixture and all remaining overlay checks.
-12. **Next acceptance — Web/REH build and macOS runtime:** rebuild the browser extensions and `vscode-reh-web-darwin-arm64-min`, stage the matching server, run version-matched Cargo checks, then verify Close Folder and GitHub Keychain persistence in the running Tauri app.
+12. **Next acceptance — fresh Web/REH build and native evidence:** rebuild the browser extensions and `vscode-reh-web-darwin-arm64-min`, stage the matching server, record package identity/selected path, then run `cargo fmt --check` and `cargo test` against the current revision. Close Folder and full-restart GitHub persistence are already user-verified.
 
-**Operator evidence (2026-12-26):** Chat/Agents surfaces visible; Chat answered a greeting after popup dismissal; native file/folder opening and file drag/drop reported working; Cmd+Q leaves runtime ownership stopped and no owned processes/listeners in the supplied diagnostics. REH readiness was previously accepted with management connection, Extension Host and Agent Host active.
+**Operator evidence (2026-12-26):** Chat/Agents surfaces visible; Chat answered a greeting after popup dismissal; native file/folder opening and file drag/drop work; File → Close Folder works in the active WKWebView; GitHub authentication survives a full Tauri application quit/relaunch through the Keychain-backed secret-storage path; Cmd+Q leaves runtime ownership stopped and no owned processes/listeners in the supplied diagnostics. REH readiness was previously accepted with management connection, Extension Host and Agent Host active.
 
-**Not yet accepted:** upstream Copilot Chat install/sign-in/Agent-binding behavior after a clean REH rebuild; Close Folder after the Tauri route fix; end-to-end tool-using Agent task; Dock reopen, close-to-hide, full Finder associations and repeated cycles. Keep Phase 1 IN PROGRESS until all exit-gate evidence is collected.
+**Not yet accepted:** upstream Copilot Chat install/sign-in/Agent-binding behavior after a clean REH rebuild; end-to-end tool-using Agent task; Dock reopen, close-to-hide, full Finder associations and repeated lifecycle cycles. Fresh Web/REH package identity and current-revision Cargo checks are also pending. Keep Phase 1 IN PROGRESS until all exit-gate evidence is collected.
 
 ## 8. Key project documentation
 
