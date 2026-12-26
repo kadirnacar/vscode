@@ -2,9 +2,9 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.59  
+**Roadmap revision:** 0.0.60  
 **Baseline branch:** feat/tauri-shell-clean-start  
-**Baseline commit audited:** bec937b615796a34883bad40427d3127aabb484d  
+**Latest branch HEAD reviewed before v0.0.60:** ae1df64cbaa89f2811d8715e739417d4cafc85c5  
 **Audit date:** 2026-12-26  
 **Current target:** macOS Apple Silicon (aarch64), Tauri v2, Rust native shell, VS Code Web/Remote Extension Host (REH) runtime.
 
@@ -46,8 +46,8 @@ Tauri uses its own application-data directory and does not reuse a normal VS Cod
 ### Repository
 
 - GitHub repository: https://github.com/kadirnacar/vscode
-- Working branch: **feat/tauri-shell**
-- Local checkout reported by the operator: **/Volumes/Veri/github/vscode-tauri-port**
+- Working branch: **feat/tauri-shell-clean-start**
+- Local checkout reported by the operator: **/Volumes/Veri/github/vscode-tauri-port-clean-start**
 - Local REH package reported by the operator: **../vscode-reh-web-darwin-arm64**
 - Tauri project root: **tauri-shell/**
 - Rust crate: **tauri-shell/src-tauri/**
@@ -191,6 +191,25 @@ Two Tauri-specific gaps were isolated. First, the Workbench already generated th
 - [ ] Confirm Keychain access/authorization behavior with the actual macOS dev build signature; first access may cause macOS to request user approval.
 
 The native Keychain provider is selected only when Tauri's __TAURI__.core.invoke API exists. Normal browsers and non-Tauri REH sessions retain the existing upstream provider selection.
+
+## 2.8 Branch README, staged-resource validation and cross-platform feasibility audit (v0.0.60)
+
+The root README now introduces this branch as a Tauri port rather than presenting only the upstream Code - OSS project description. It documents the product layers, current native/runtime features, measured trade-offs, exact macOS Apple Silicon build sequence, production download status and platform compatibility boundaries. The original upstream Code - OSS project information remains below the Tauri introduction.
+
+The operator's v0.0.59 validator run passed its shell, startup diagnostics, Tauri configuration/permission and icon checks, then failed because the resource placeholder was absent. The resource staging script explains the failure: `copy-server-bundle.sh` uses `rsync -a --delete`, which intentionally removes the tracked placeholder when it stages a real server distribution. The validator now treats these as two valid, mutually exclusive states:
+
+- Fresh checkout: `README-placeholder.txt` must exist and remain explicitly unignored so a debug Cargo build can run before server staging.
+- Staged checkout: the actual REH package must provide the executable `bin/code-server-oss` and `node`, `out/server-main.js`, `node_modules/`, `extensions/` and passing browser-extension asset verification. The placeholder is not required after successful staging.
+
+- [x] Rewrite the root README with branch-specific Tauri product, build, release and compatibility information.
+- [x] Keep the upstream Code - OSS README material available below the Tauri project section.
+- [x] Audit current Rust/build sources for OS-specific blockers and document Windows/Linux port sequences.
+- [x] Correct `validate-overlay.sh` to validate the fresh-checkout placeholder or a complete staged server package.
+- [x] Record the correction in CHANGELOG-OVERLAY.md and docs/VALIDATION.md.
+- [ ] Operator rerun of `./tauri-shell/scripts/validate-overlay.sh` on the updated branch.
+- [ ] Operator rerun of `cargo fmt --check` and `cargo test`; documentation/static shell changes do not replace native compilation evidence.
+
+No production Tauri installer is declared available by this revision. The GitHub Releases page is the canonical future download location; Phase 5 gates still require release build, artifact inspection, signing/notarization and clean-machine acceptance.
 
 ## 3. Baseline audit at 0.0.36
 
@@ -442,19 +461,76 @@ Remaining work:
 
 **Exit gate:** signed/notarized app installs and starts on a clean supported Apple Silicon Mac and passes the complete release acceptance matrix.
 
-### Phase 6 — Additional platforms and advanced product capabilities
+### Phase 6 — Windows and Linux feasibility, porting and platform acceptance
 
-**Status: PENDING — do not start before macOS release gates are stable.**
+**Status: FEASIBILITY AUDIT DOCUMENTED IN v0.0.60; BOTH PORTS PENDING.** Tauri v2 itself supports Windows and Linux, but that framework support does not make this VS Code port cross-platform. The current product scripts, package verifier and several Rust services are explicitly macOS-focused.
 
-- [ ] Evaluate Windows Tauri packaging and process supervision.
-- [ ] Evaluate Linux Tauri packaging, desktop integration and process supervision.
-- [ ] Add platform-specific profile, path, menu and file-association implementations.
-- [ ] Keep shared domain behavior platform-neutral and isolate OS APIs behind narrow adapters.
-- [ ] Re-run the full acceptance matrix independently on every supported operating system and architecture.
+#### 6.1 Source-audited compatibility findings
 
-**Exit gate:** each added platform has its own build, package, security, integration and clean-machine evidence.
+| Concern | Current source behavior | Linux outlook | Windows outlook |
+|---|---|---|---|
+| Tauri/WebView | Tauri v2 with macOS WKWebView target | Tauri uses WebKitGTK 4.1; system packages and desktop environment must be provisioned | Tauri uses Microsoft Edge WebView2; runtime availability/bootstrap and MSVC toolchain must be tested |
+| REH packaging | `build-web-runtime-macos-arm64.sh` builds `vscode-reh-web-darwin-arm64-min` | A Linux x64 REH build/staging script and Node runtime package are needed | A Windows x64 REH build/staging script and Node runtime package are needed |
+| Release gate | `build.rs` rejects every release target other than macOS/aarch64 and checks Node with `/usr/bin/lipo` | Replace the macOS-only gate with target-aware ELF/architecture checks | Replace the macOS-only gate with PE/COFF architecture checks; never invoke `lipo` |
+| Process ownership | `RuntimeLock` uses `flock`, Unix file descriptors, process groups and POSIX signals | Existing Unix branch is a plausible foundation, but crash/restart tests are required on Linux | `RuntimeLock::acquire` currently returns Unsupported on non-Unix; process-group termination is not a safe descendant-cleanup implementation |
+| External URLs | Native command invokes `/usr/bin/open`; non-macOS returns an error | Add a validated desktop opener (for example xdg-open or the Tauri opener plugin) | Add a validated Windows default-handler implementation; do not build shell command strings from arbitrary URLs |
+| Secret storage | The active dependency/permission is Apple Keychain only; non-macOS commands report unsupported | Add a Secret Service backend and test DBus session/keyring availability | Add Windows Credential Manager backend and installer/runtime tests |
+| Profile and paths | Unix permissions are applied under `cfg(unix)`; Finder-specific open/reopen is macOS-gated | Preserve XDG paths, executable permissions, portals, file associations and desktop notifications | Add Windows ACL expectations, drive/UNC/long paths, registry/file association behavior and Windows lifecycle tests |
+
+The source audit supports **Linux as the first additional platform candidate**: its process locking and process-group code can use the existing Unix branch, although the Linux WebView, keyring, URL opener, build/package pipeline and actual runtime behavior still need dedicated implementation and proof. **Windows is a larger native port** because the current non-Unix runtime-lock branch deliberately fails closed and the existing shutdown fallback kills only the directly owned launcher process rather than owning its full descendant tree.
+
+#### 6.2 Linux implementation path — target x86_64 first
+
+- [ ] Select and publish a supported baseline distribution/version. Candidate baseline: Ubuntu 22.04 LTS or newer with WebKitGTK 4.1; validate a second distribution before claiming broad Linux support.
+- [ ] Add a Linux Web/REH build and staging pipeline for the matching Linux x64 server and embedded Node runtime; retain the current macOS pipeline unchanged.
+- [ ] Add Linux target checks in `build.rs` and the release verifier. Validate ELF architecture, executable permissions, package identity and resource containment instead of Mach-O/`lipo` rules.
+- [ ] Implement and test Linux Secret Service storage. The current `keyring` configuration only enables `apple-native`; evaluate the crate's synchronous Secret Service feature and DBus/keyring session requirements.
+- [ ] Implement safe external URL opening through the desktop opener without broad shell permissions or command-string interpolation.
+- [ ] Verify WebKitGTK 4.1 rendering, CSP/IPC, drag/drop, native dialogs, notifications, tray/menu behavior, file associations, desktop portals, GPU acceleration and fonts across supported desktop environments.
+- [ ] Add Linux-specific process-lock, SIGTERM/SIGKILL, orphan recovery, startup/exit and repeated-launch tests; confirm process-group cleanup on GNOME and KDE sessions.
+- [ ] Build and inspect at least one native package (AppImage and/or .deb first); document runtime WebKitGTK dependencies and upgrade behavior.
+- [ ] Run clean-machine installation, first-launch, upgrade, uninstall/data-preservation and security acceptance on a clean Linux VM.
+
+#### 6.3 Windows implementation path — target x86_64 MSVC first
+
+- [ ] Add a Windows Web/REH build and staging pipeline for the matching Windows x64 server and embedded Node runtime.
+- [ ] Use the Tauri-supported MSVC target and provision Visual Studio C++ Build Tools plus Edge WebView2 for development and runtime acceptance.
+- [ ] Replace the non-Unix unsupported runtime lock with a Windows-specific single-instance primitive and durable ownership record. Evaluate a named mutex or Windows file-lock primitive with explicit owner/session metadata.
+- [ ] Implement a Job Object-backed server process supervisor so launcher, Node, Extension Host, PTY Host and all descendants are terminated/recovered as one owned job. Preserve fail-closed recovery semantics.
+- [ ] Implement Windows Credential Manager storage for extension secrets; never fall back to plaintext files or WebView localStorage.
+- [ ] Implement validated default URL opening and test file/folder/workspace pickers, drag/drop, file associations, native menus, notifications and application close/reopen semantics.
+- [ ] Audit Windows profile/data paths, NTFS ACLs, drive letters, UNC paths, long-path handling, symlinks and atomic file replacement.
+- [ ] Replace the macOS `lipo` and `macos/aarch64` release assertions with PE/COFF architecture and Windows installer validation.
+- [ ] Produce and test an NSIS `.exe` installer first; evaluate MSI only after signing/build dependencies and installer upgrade behavior are understood.
+- [ ] Run clean-machine install, WebView2 provisioning, startup, extension/authentication persistence, crash recovery, upgrade and uninstall acceptance on a clean Windows VM.
+
+#### 6.4 Shared cross-platform architecture and CI
+
+- [ ] Extract OS-specific implementations behind narrow module boundaries (for example `platform::macos`, `platform::linux`, `platform::windows`) while keeping server package identity, Workbench routing and domain behavior shared.
+- [ ] Select secret-storage backends by target OS and Cargo features: Apple Keychain, Linux Secret Service and Windows Credential Manager.
+- [ ] Define explicit platform capability matrices for native menus, file associations, dialogs, notifications, drag/drop, external URLs and shutdown behavior.
+- [ ] Add native CI runners for macOS arm64, Linux x64 and Windows x64. Cross-compilation alone is not a substitute for native WebView, process, installer and keyring tests.
+- [ ] Keep product version, source commit and server package identity attached to every platform artifact; generate checksums and third-party notices.
+- [ ] Add a platform-specific release checklist and require signed installers where the OS distribution model expects signing.
+
+**Exit gate:** a platform is marked supported only after its own native build, REH package, artifact integrity, keyring, process lifecycle, desktop integration, clean-machine and upgrade/security acceptance all pass. Tauri v2's upstream platform support alone is not sufficient evidence.
 
 ---
+
+### Phase 7 — Public project documentation and release discovery
+
+**Status: IMPLEMENTED IN v0.0.60; release publication remains governed by Phase 5.**
+
+- [x] Put a branch-specific Tauri project overview at the beginning of the repository root README.
+- [x] Document the Rust/Tauri advantages and trade-offs without claiming unmeasured package-size or performance gains.
+- [x] Explain the three-layer runtime, feature inventory, profile/security boundaries and separate Web/REH versus Rust build stages.
+- [x] Publish the actual macOS arm64 development build sequence and production-bundle verification command.
+- [x] Link the GitHub Releases page as the canonical future download point and state that this branch has not yet passed production release acceptance.
+- [x] Add a platform matrix that distinguishes the active macOS development target from unimplemented Windows/Linux targets.
+- [x] Preserve the upstream Code - OSS project/contribution/license information below the new Tauri introduction.
+- [ ] When Phase 5 is complete, publish release notes, platform-specific asset names, checksums, signing/notarization status, minimum OS versions and upgrade instructions alongside each GitHub Release.
+
+**Exit gate:** public documentation matches the actual branch and roadmap state; download links point only to verified release assets; no planned platform or feature is presented as supported prematurely.
 
 ## 6. Engineering workflow: how this roadmap is used
 
@@ -505,10 +581,14 @@ Continue Phase 1. The cancelled Chat/Agents suppression initiative must not be r
 1. **Rust foundation — PASS:** v0.0.43 formatting and 41/41 Rust tests passed; the REH session reached readiness with Extension Host and Agent Host under one managed process group.
 2. **Cmd+Q shutdown ownership — USER-VERIFIED PASS:** the operator reports runtime state `stopped`, PID/PGID zero, no listed owned PIDs and no remaining REH/Agent Host listeners after Cmd+Q. This accepts complete cleanup for the reported run.
 3. **Built-in Chat/Agents rollback — USER-VERIFIED PARTIAL PASS:** Chat and Agents UI are visible; a Chat greeting returned an AI response after the missing-Copilot-extension popup was dismissed. Run a tool-using Agent task before accepting Agent functionality end-to-end.
-4. **Finder/native opening — USER-VERIFIED PARTIAL PASS:** native file/folder opening and file drag/drop work. Close Folder does not work; Dock reopen, close-to-hide and broader Finder association cases remain pending.
+4. **Finder/native opening — USER-VERIFIED PARTIAL PASS:** native file/folder opening and file drag/drop work. v0.0.59 implements a Tauri-only same-WKWebView Close Folder transition; runtime retest is pending. Dock reopen, close-to-hide and broader Finder association cases remain pending.
 5. **Upstream Copilot Chat behavior — RESTORED IN v0.0.47, OPERATOR RETEST PENDING:** remove the Tauri-only `VSCODE_TAURI_DISABLE_COPILOT` flag and all package/staging/runtime rejection gates for the extension, default-agent selection, auto-update registration and auth-trust metadata. The VS Code `build/gulpfile.reh.ts` and root `product.json` remain untouched. Rebuild REH and verify extension availability plus GitHub login/Agent binding against upstream behavior.
-6. **Close Folder single-window route — IMPLEMENTED IN v0.0.46, OPERATOR RETEST PENDING:** REH's `WorkspaceProvider` creates `?ew=true` from origin/path for an empty workspace, dropping the Tauri `tkn` parameter. The Tauri-only navigation helper now retains the connection token and unrelated query state while replacing `folder`, `workspace`, `ew` and `payload`. Normal browser navigation remains unchanged. Unit and static regression checks added; rebuild Web/REH and verify Close Folder.
+6. **Close Folder single-window route — IMPLEMENTED IN v0.0.59, OPERATOR RETEST PENDING:** the latest patch routes the existing token-preserving `ew=true` empty-workspace URL into the current WKWebView rather than `window.open()`. Generic browser popup/reuse behavior remains unchanged. Rebuild Web/REH and verify File → Close Folder in the active Tauri window.
 7. **Next Phase 1 implementation after the v0.0.47 operator validation:** extract server startup orchestration from `app.rs` into `app/startup.rs`, with an explicit startup context/result. Keep process ownership in `server::runtime` and package/profile policy in existing modules.
+
+8. **Close Folder and Keychain persistence — IMPLEMENTED IN v0.0.59, OPERATOR ACCEPTANCE PENDING:** rebuild the Web/REH runtime, stage the package, run Cargo checks and verify same-window Close Folder plus GitHub sign-in persistence across a full application restart.
+9. **Branch README and staged-resource validation — IMPLEMENTED IN v0.0.60, OPERATOR RERUN PENDING:** the new root README and platform roadmap are in place. The validator now accepts either the clean-checkout placeholder or a complete staged REH package; rerun `validate-overlay.sh` after pulling.
+10. **Platform expansion — ANALYSIS DOCUMENTED, IMPLEMENTATION PENDING:** after macOS release gates stabilize, start with Linux x86_64; then implement Windows x86_64/MSVC with Job Object process supervision and Windows credential storage.
 
 **Operator evidence (2026-12-26):** Chat/Agents surfaces visible; Chat answered a greeting after popup dismissal; native file/folder opening and file drag/drop reported working; Cmd+Q leaves runtime ownership stopped and no owned processes/listeners in the supplied diagnostics. REH readiness was previously accepted with management connection, Extension Host and Agent Host active.
 
