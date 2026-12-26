@@ -5,6 +5,7 @@
 - [x] Update `validate-overlay.sh` to accept either a fresh checkout with the tracked placeholder or a staged REH package with the launcher, Node runtime, server entrypoint, node_modules, extensions and valid browser extension assets.
 - [x] Add a branch-specific root README and expand the master roadmap with explicit Windows/Linux dependencies, source blockers, platform-port plans and independent acceptance gates.
 - [ ] Operator rerun of `./tauri-shell/scripts/validate-overlay.sh` against v0.0.60. The new code has not been run in the operator's macOS checkout.
+- [x] The macOS-only Keychain dependency is present in the committed Cargo.lock (operator commit [13ad83a](https://github.com/kadirnacar/vscode/commit/13ad83a440e35fd4c56116640e455e4b366c3b95)).
 - [ ] Operator `cargo fmt --check`, `cargo test`, Web/REH rebuild and runtime acceptance remain separate gates.
 - [ ] Windows and Linux remain unimplemented future targets; this revision records the source audit and planned work, not cross-platform compatibility.
 
