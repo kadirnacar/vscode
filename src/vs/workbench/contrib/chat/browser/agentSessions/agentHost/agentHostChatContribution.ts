@@ -6,7 +6,7 @@
 import { PolicyUnavailableAgentHostContentProvider } from './agentHostPolicyUnavailableSession.js';
 import { Codicon } from '../../../../../../base/common/codicons.js';
 import { CancellationError, isCancellationError } from '../../../../../../base/common/errors.js';
-import { Event } from '../../../../../../base/common/event.js';
+import { Emitter, Event } from '../../../../../../base/common/event.js';
 import { Disposable, DisposableMap, DisposableStore, IDisposable, MutableDisposable, toDisposable } from '../../../../../../base/common/lifecycle.js';
 import { equals } from '../../../../../../base/common/objects.js';
 import { autorun, constObservable, derived, IObservable, observableFromEvent, observableSignalFromEvent, runOnChange } from '../../../../../../base/common/observable.js';
@@ -162,6 +162,8 @@ export class AgentHostContribution extends Disposable implements IWorkbenchContr
 
 	/** Dedupes redundant `authenticate` RPCs when the resolved token hasn't changed. */
 	private readonly _authTokenCache = new AgentHostAuthTokenCache();
+	/** TAURI_SERVER_DISTRO_MARKETPLACE_AUTH_REFRESH_V0_0_58: invalidate installed Skills/MCP inventories after authentication. */
+	private readonly _onDidChangeMarketplaceAuthentication = this._register(new Emitter<void>());
 	private readonly _authRecovery: AgentHostAuthenticationRecovery;
 
 	private readonly _isSessionsWindow: boolean;
@@ -288,10 +290,10 @@ export class AgentHostContribution extends Disposable implements IWorkbenchContr
 			this._authenticateNotificationResource(notification.resource, notification.reason);
 		}));
 		store.add(this._defaultAccountService.onDidChangeDefaultAccount(() => {
-			this._authenticateWithServer(this._getRootAgents()).catch(() => { /* best-effort */ });
+			this._authenticateWithServer(this._getRootAgents(), true).catch(() => { /* best-effort */ });
 		}));
 		store.add(this._authenticationService.onDidRegisterAuthenticationProvider(() => {
-			this._authenticateWithServer(this._getRootAgents()).catch(() => { /* best-effort */ });
+			this._authenticateWithServer(this._getRootAgents(), true).catch(() => { /* best-effort */ });
 		}));
 		store.add(this._authenticationService.onDidChangeSessions(event => {
 			void this._handleAuthenticationSessionsChanged(event.providerId, event.event.removed ?? []);
@@ -438,6 +440,7 @@ export class AgentHostContribution extends Disposable implements IWorkbenchContr
 				agent.provider,
 				() => this._resolveMarketplaceAuthenticationInteractively(this._protectedResourcesService.getProtectedResources(agent.provider) ?? []),
 				undefined,
+				this._onDidChangeMarketplaceAuthentication.event,
 			))
 			: undefined;
 		const marketplaceManagementProvider = marketplaceInstallProvider
@@ -554,7 +557,7 @@ export class AgentHostContribution extends Disposable implements IWorkbenchContr
 				}
 			}
 		}
-		await this._authenticateWithServer(this._getRootAgents());
+		await this._authenticateWithServer(this._getRootAgents(), true);
 	}
 
 	private _getRootAgents(): readonly AgentInfo[] {
@@ -567,7 +570,7 @@ export class AgentHostContribution extends Disposable implements IWorkbenchContr
 	 * Authenticate using protectedResources from agent info in root state.
 	 * Resolves tokens via the standard VS Code authentication service.
 	 */
-	private async _authenticateWithServer(agents: readonly AgentInfo[]): Promise<void> {
+	private async _authenticateWithServer(agents: readonly AgentInfo[], refreshMarketplaceInventory = false): Promise<void> {
 		const generation = this._authenticationGeneration;
 		if (!this._isAuthenticationCurrent(generation)) {
 			return;
@@ -610,6 +613,9 @@ export class AgentHostContribution extends Disposable implements IWorkbenchContr
 		} finally {
 			if (isCurrent()) {
 				this._agentHostService.setAuthenticationPending(false);
+				if (isInitialAuthentication || refreshMarketplaceInventory) {
+					this._onDidChangeMarketplaceAuthentication.fire();
+				}
 			}
 			if (isInitialAuthentication) {
 				mark('code/agentHost/didAuthenticate');

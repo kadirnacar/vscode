@@ -83,6 +83,8 @@ export class AgentHostCustomizationMarketplaceInstallProvider extends Disposable
 		private readonly providerId: string,
 		private readonly resolveAuthentication: () => Promise<boolean>,
 		private readonly target: IAgentHostCustomizationMarketplaceTarget | undefined,
+		// TAURI_SERVER_DISTRO_MARKETPLACE_AUTH_REFRESH_V0_0_58: refresh inventory when server-distro auth reaches Agent Host.
+		authenticationChanged: Event<void> | undefined,
 		@IAgentHostService agentHostService: IAgentHostService,
 		@IAgentHostConnectionsService private readonly agentHostConnectionsService: IAgentHostConnectionsService,
 		@IAgentHostCustomizationService private readonly agentHostCustomizationService: IAgentHostCustomizationService,
@@ -105,6 +107,7 @@ export class AgentHostCustomizationMarketplaceInstallProvider extends Disposable
 		const hostChanged = target?.onDidChange ?? Event.any(agentHostService.onAgentHostStart, Event.map(agentHostService.onAgentHostExit, () => undefined));
 		this.onDidChange = Event.any(
 			this._onDidChange.event,
+			...(authenticationChanged ? [authenticationChanged] : []),
 			// Runtime MCP status changes can arrive one at a time in a burst.
 			Event.debounce(this.agentHostCustomizationService.onDidChangeCustomizations, () => undefined, 100, false, false, undefined, this._store),
 			hostChanged,

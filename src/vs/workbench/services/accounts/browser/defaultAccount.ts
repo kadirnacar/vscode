@@ -587,8 +587,12 @@ export class DefaultAccountProvider extends Disposable implements IDefaultAccoun
 				// provider gets registered. In desktop remote connections extensions are only
 				// registered after the connection is established, so without this the provider
 				// would never become available.
+				// TAURI_SERVER_DISTRO_AUTH_ACTIVATION_V0_0_57
 				if (this.environmentService.remoteAuthority) {
-					void this.authenticationService.getSessions(provider.id, undefined, {}, true);
+					// The web server-distro Remote Extension Host is not ready at the early startup point.
+					// Normal activation dispatches after extension hosts are ready; desktop remote keeps Immediate.
+					const activateImmediately = !(isWeb && this.productService.embedderIdentifier === 'server-distro');
+					void this.authenticationService.getSessions(provider.id, undefined, {}, activateImmediately);
 				}
 
 				this.extensionService.whenInstalledExtensionsRegistered().then(() => {
