@@ -2,9 +2,9 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.63  
+**Roadmap revision:** 0.0.64  
 **Baseline branch:** feat/tauri-shell-clean-start  
-**Latest operator-verified source baseline before v0.0.63:** 54ad8184292a0f355c86bd3dc476974212421f3f  
+**Latest operator-verified source baseline before v0.0.64:** 99ca9961d6f9b7b1e4532569a8edac7b2e909762  
 **Audit date:** 2026-12-26  
 **Current target:** macOS Apple Silicon (aarch64), Tauri v2, Rust native shell, VS Code Web/Remote Extension Host (REH) runtime.
 
@@ -255,6 +255,22 @@ On 2026-12-26, the operator confirmed both outstanding v0.0.59 runtime behaviors
 - [ ] Run `cargo fmt --check` and `cargo test` against the current branch revision for version-matched native evidence.
 
 The two runtime items above are **USER-VERIFIED PASS** for the operator's tested development build. The report did not include a REH package identity, selected server path, terminal log or a fresh current-revision Cargo result; those independent evidence gates remain open. This does not certify production signing, notarization or release readiness.
+
+## 2.12 Extract application startup orchestration into a dedicated coordinator (v0.0.64)
+
+The existing app.rs mixed Tauri builder composition with server package resolution, profile/lock preparation, token/log creation, process spawning and readiness-driven Workbench navigation. The architecture plan called for a feature-owned startup module while keeping process ownership within server::runtime.
+
+- [x] Add app/startup.rs with an explicit StartupContext and separate prepare / launch stages.
+- [x] Represent non-error startup exits explicitly with StartupPreparation::Handled for the missing development package and existing-instance cases.
+- [x] Keep app.rs as the thin Tauri builder/composition root and preserve the separate app/lifecycle.rs event adapter.
+- [x] Keep RuntimeLock, ServerProcess, output readiness, shutdown and crash recovery owned by server::runtime.
+- [x] Extend validate-overlay.sh to enforce the startup module boundary and thin composition root.
+- [x] Update the modular Rust architecture and package inventory.
+- [ ] Operator runs ./tauri-shell/scripts/validate-overlay.sh and confirms the startup module/static boundary checks pass.
+- [ ] Operator runs cargo fmt --check and cargo test against v0.0.64; no compile or test result is claimed by this source change.
+- [ ] Re-run cargo tauri dev and smoke-test Workbench startup, Close Folder, GitHub persistence and Cmd+Q shutdown to verify behavior remains unchanged.
+
+This increment is a structural refactor only. It must not be treated as accepted until the macOS Rust and runtime checks complete.
 
 ## 3. Baseline audit at 0.0.36
 
@@ -629,13 +645,13 @@ Continue Phase 1. The cancelled Chat/Agents suppression initiative must not be r
 4. **Finder/native opening — USER-VERIFIED PARTIAL PASS:** native file/folder opening, file drag/drop and the v0.0.59 same-WKWebView Close Folder transition work in the operator's runtime. Dock reopen, close-to-hide and broader Finder association cases remain pending.
 5. **Upstream Copilot Chat behavior — RESTORED IN v0.0.47, OPERATOR RETEST PENDING:** remove the Tauri-only `VSCODE_TAURI_DISABLE_COPILOT` flag and all package/staging/runtime rejection gates for the extension, default-agent selection, auto-update registration and auth-trust metadata. The VS Code `build/gulpfile.reh.ts` and root `product.json` remain untouched. Rebuild REH and verify extension availability plus GitHub login/Agent binding against upstream behavior.
 6. **Close Folder single-window route — USER-VERIFIED PASS:** the operator confirms File → Close Folder now works in the active Tauri WKWebView. The implementation preserves the token-bearing empty-workspace route, while generic browser popup/reuse behavior remains unchanged.
-7. **Next Phase 1 implementation after the v0.0.47 operator validation:** extract server startup orchestration from `app.rs` into `app/startup.rs`, with an explicit startup context/result. Keep process ownership in `server::runtime` and package/profile policy in existing modules.
+7. **Application startup coordinator — IMPLEMENTED IN v0.0.64, VALIDATION PENDING:** app.rs now delegates to app/startup.rs; StartupContext::prepare and launch separate startup preparation from REH process launch. Runtime/process ownership remains in server::runtime. Operator static validation, Cargo checks and runtime regression acceptance are still required.
 
 8. **Close Folder and Keychain persistence — RUNTIME USER-VERIFIED PASS:** File → Close Folder works in the active WKWebView, and GitHub authentication persists across a full application quit/relaunch. Fresh Web/REH build/package identity and current-revision Cargo checks remain pending.
 9. **Branch README and staged-resource validation — USER-VERIFIED PASS:** the operator reran the complete validator against the staged REH package; all checks passed, ending with `[PASS] Overlay static validation complete` (see §2.10).
 10. **Platform expansion — ANALYSIS DOCUMENTED, IMPLEMENTATION PENDING:** after macOS release gates stabilize, start with Linux x86_64; then implement Windows x86_64/MSVC with Job Object process supervision and Windows credential storage.
 11. **Marketplace auth-refresh fixture — USER-VERIFIED FIX IN v0.0.61:** after changing both `mkdir` calls to `exist_ok=True`, the complete operator run passes the Marketplace authentication-refresh fixture and all remaining overlay checks.
-12. **Next acceptance — fresh Web/REH build and native evidence:** rebuild the browser extensions and `vscode-reh-web-darwin-arm64-min`, stage the matching server, record package identity/selected path, then run `cargo fmt --check` and `cargo test` against the current revision. Close Folder and full-restart GitHub persistence are already user-verified.
+12. **Next acceptance — v0.0.64 source and package verification:** run `validate-overlay.sh`, rebuild the browser extensions and `vscode-reh-web-darwin-arm64-min`, stage the matching server, record package identity/selected path, then run `cargo fmt --check`, `cargo test` and `cargo tauri dev`. Close Folder and full-restart GitHub persistence are already user-verified; recheck them after the Rust startup refactor.
 
 **Operator evidence (2026-12-26):** Chat/Agents surfaces visible; Chat answered a greeting after popup dismissal; native file/folder opening and file drag/drop work; File → Close Folder works in the active WKWebView; GitHub authentication survives a full Tauri application quit/relaunch through the Keychain-backed secret-storage path; Cmd+Q leaves runtime ownership stopped and no owned processes/listeners in the supplied diagnostics. REH readiness was previously accepted with management connection, Extension Host and Agent Host active.
 
