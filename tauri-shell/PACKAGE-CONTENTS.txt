@@ -1,5 +1,5 @@
 Tauri Shell overlay inventory
-Overlay version: v0.0.58
+Overlay version: v0.0.59
 Baseline branch: feat/tauri-shell-clean-start
 Baseline commit: bec937b615796a34883bad40427d3127aabb484d
 
@@ -14,7 +14,7 @@ VS Code source integrations:
   src/vs/workbench/services/host/browser/tauriWorkspaceNavigation.ts
   src/vs/workbench/services/host/test/browser/browserHostService.test.ts
 
-Tauri shell files (134):
+Tauri shell files (138):
   tauri-shell/.gitignore
   tauri-shell/OVERLAY-VERSION
   tauri-shell/PACKAGE-CONTENTS.txt
@@ -46,6 +46,8 @@ Tauri shell files (134):
   tauri-shell/scripts/apply-server-csp-integration.py
   tauri-shell/scripts/apply-server-distro-auth-activation.py
   tauri-shell/scripts/apply-server-distro-marketplace-auth-refresh.py
+  tauri-shell/scripts/apply-tauri-keychain-secret-storage.py
+  tauri-shell/scripts/apply-tauri-single-webview-close-folder.py
   tauri-shell/scripts/apply-workbench-integration.py
   tauri-shell/scripts/build-web-runtime-macos-arm64.sh
   tauri-shell/scripts/copy-server-bundle.sh
@@ -126,12 +128,14 @@ Tauri shell files (134):
   tauri-shell/src-tauri/icons/ios/AppIcon-83.5x83.5@2x.png
   tauri-shell/src-tauri/permissions/external-url.toml
   tauri-shell/src-tauri/permissions/native-menubar.toml
+  tauri-shell/src-tauri/permissions/secret-storage.toml
   tauri-shell/src-tauri/resources/vscode-server-web/README-placeholder.txt
   tauri-shell/src-tauri/src/app.rs
   tauri-shell/src-tauri/src/app/lifecycle.rs
   tauri-shell/src-tauri/src/commands.rs
   tauri-shell/src-tauri/src/commands/external_url.rs
   tauri-shell/src-tauri/src/commands/native_menu.rs
+  tauri-shell/src-tauri/src/commands/secret_storage.rs
   tauri-shell/src-tauri/src/main.rs
   tauri-shell/src-tauri/src/server/bundle.rs
   tauri-shell/src-tauri/src/server/mod.rs

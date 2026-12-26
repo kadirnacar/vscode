@@ -1,3 +1,13 @@
+## v0.0.59 — single-WebView Close Folder and macOS Keychain authentication persistence
+
+- Fix the Tauri-only empty-workspace path: WorkspaceProvider.open() now navigates the current WKWebView for Close Folder/empty-window transitions instead of attempting a browser popup. The existing ew=true URL builder continues to preserve tkn and unrelated query state.
+- Add an idempotent Tauri Workbench adapter for a persisted ISecretStorageProvider that stores extension secrets in the macOS Keychain through Rust invoke commands.
+- Store each secret separately in Keychain and maintain the keys() index in a separate Keychain item; serialize Keychain operations and validate secret keys.
+- Register only four narrow commands (secret_storage_get, secret_storage_set, secret_storage_delete, secret_storage_keys) and allow them only in the main localhost capability.
+- Keep non-Tauri browser/REH behavior unchanged; do not use transparent localStorage for Tauri extension credentials.
+- Add Rust key validation tests, Workbench patcher idempotence fixtures and ACL/command registration checks.
+- The pre-compile-web Tauri build applies the Close Folder and Keychain patchers. Operator validation, Cargo lockfile resolution, Web/REH build and real macOS restart acceptance remain pending.
+
 ## v0.0.58 — refresh Agent Host Marketplace inventory after authentication
 
 - Trace the post-login path from Workbench IAuthenticationService session changes through authenticateProtectedResources to the Agent Host Copilot runtime and its credential-verified SDK policy session.
@@ -5,7 +15,7 @@
 - Subscribe the existing Marketplace installation provider to that event. Its existing onDidChange signal triggers the current CustomizationInventoryLoader to retry installed Skills/MCP receipt listing; no parallel inventory or custom retry loop is introduced.
 - Preserve all upstream token resolution and verification, the SDK hidden policy session, authentication timeout and non-Tauri runtime behavior.
 - Add fixture/idempotence validation and invoke the patcher before compile-web; include it in the overlay inventory and authoritative roadmap.
-- Runtime confirmation of post-login installed Skills/MCP receipts, the overlay validator and Web/REH rebuild remain operator acceptance steps.
+- Operator confirms installed Skills, MCP servers and installation receipts are visible in the Tauri Workbench. The overlay validator and Web/REH rebuild remain to be rerun for v0.0.58.
 
 ## v0.0.57 — defer Web server-distro GitHub provider activation until the remote host is ready
 

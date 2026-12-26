@@ -1,6 +1,6 @@
 mod lifecycle;
 
-use crate::commands::{install_native_menu, NativeMenuCommandState};
+use crate::commands::{install_native_menu, NativeMenuCommandState, SecretStorageState};
 use crate::server::{
     load_or_create_server_port, prepare_private_directory, resolve_server_directory,
     restore_tauri_chat_features, set_file_permissions_private, stop_managed_server, stop_server,
@@ -22,11 +22,16 @@ use url::Url;
 pub(crate) fn run() {
     let app = tauri::Builder::default()
         .manage(NativeMenuCommandState::default())
+        .manage(SecretStorageState::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .invoke_handler(tauri::generate_handler![
             crate::commands::external_url::open_external_url,
-            crate::commands::native_menu::sync_native_menubar
+            crate::commands::native_menu::sync_native_menubar,
+            crate::commands::secret_storage::secret_storage_get,
+            crate::commands::secret_storage::secret_storage_set,
+            crate::commands::secret_storage::secret_storage_delete,
+            crate::commands::secret_storage::secret_storage_keys
         ])
         .setup(|app| {
             install_native_menu(app)?;

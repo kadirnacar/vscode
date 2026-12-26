@@ -12,6 +12,8 @@ MENU_PATCHER = SCRIPTS / "apply-menubar-integration.py"
 CSP_PATCHER = SCRIPTS / "apply-server-csp-integration.py"
 AUTH_PATCHER = SCRIPTS / "apply-server-distro-auth-activation.py"
 MARKETPLACE_AUTH_PATCHER = SCRIPTS / "apply-server-distro-marketplace-auth-refresh.py"
+CLOSE_FOLDER_PATCHER = SCRIPTS / "apply-tauri-single-webview-close-folder.py"
+KEYCHAIN_SECRET_STORAGE_PATCHER = SCRIPTS / "apply-tauri-keychain-secret-storage.py"
 DEFAULT_ACCOUNT_SOURCE = ROOT / "src/vs/workbench/services/accounts/browser/defaultAccount.ts"
 MENU_SOURCE = SHELL / "workbench" / "tauriNativeMenu.ts"
 SERVER_WEB_CLIENT = ROOT / "src/vs/server/node/webClientServer.ts"
@@ -37,7 +39,7 @@ def run_patcher(script: Path, checkout: Path) -> None:
         print(result.stdout, end="" if result.stdout.endswith("\n") else "\n")
 
 
-for path in (DIALOG_PATCHER, MENU_PATCHER, CSP_PATCHER, AUTH_PATCHER, MARKETPLACE_AUTH_PATCHER):
+for path in (DIALOG_PATCHER, MENU_PATCHER, CSP_PATCHER, AUTH_PATCHER, MARKETPLACE_AUTH_PATCHER, CLOSE_FOLDER_PATCHER, KEYCHAIN_SECRET_STORAGE_PATCHER):
     ast.parse(path.read_text(encoding="utf-8"))
 check("Workbench patcher Python syntax", True)
 
@@ -295,6 +297,91 @@ class AgentHostContribution {
     check("post-auth Marketplace inventory patch is idempotent across both sources",
           first_hashes == second_hashes)
 
+
+with tempfile.TemporaryDirectory(prefix="tauri-single-webview-close-folder-fixture-") as temp:
+    root = Path(temp)
+    source = root / "src/vs/code/browser/workbench/workbench.ts"
+    source.parent.mkdir(parents=True)
+    source.write_text(
+        """class WorkspaceProvider {
+\tasync open(workspace: IWorkspace, options?: { reuse?: boolean; payload?: object }): Promise<boolean> {
+\t\tconst targetHref = this.createTargetUrl(workspace, options);
+\t\tif (targetHref) {
+\t\t\tif (options?.reuse) {
+\t\t\t\tmainWindow.location.href = targetHref;
+\t\t\t\treturn true;
+\t\t\t} else {
+\t\t\t\tlet result;
+\t\t\t\tif (isStandalone()) {
+\t\t\t\t\tresult = mainWindow.open(targetHref, '_blank', 'toolbar=no');
+\t\t\t\t} else {
+\t\t\t\t\tresult = mainWindow.open(targetHref);
+\t\t\t\t}
+\t\t\t\treturn !!result;
+\t\t\t}
+\t\t}
+\t\treturn false;
+\t}
+\tprivate createTargetUrl(workspace: IWorkspace, options?: object): string | undefined {
+\t\tif ((mainWindow as Window & { __TAURI__?: unknown }).__TAURI__) {
+\t\t\treturn buildTauriWorkspaceNavigationUrl(new URL(mainWindow.location.href), undefined).toString();
+\t\t}
+\t}
+}
+""",
+        encoding="utf-8",
+    )
+    run_patcher(CLOSE_FOLDER_PATCHER, root)
+    patched = source.read_text(encoding="utf-8")
+    check("Tauri Close Folder fixture navigates the current WKWebView before browser popup logic",
+          "TAURI_SINGLE_WEBVIEW_CLOSE_FOLDER_V0_0_59" in patched
+          and "if (!workspace && (mainWindow as Window & { __TAURI__?: unknown }).__TAURI__)" in patched
+          and "mainWindow.location.href = targetHref;" in patched
+          and patched.index("if (!workspace && (mainWindow") < patched.index("if (options?.reuse)")
+          and "mainWindow.open(targetHref)" in patched)
+    first_hash = hashlib.sha256(source.read_bytes()).hexdigest()
+    run_patcher(CLOSE_FOLDER_PATCHER, root)
+    check("single-WebView Close Folder patch is idempotent",
+          hashlib.sha256(source.read_bytes()).hexdigest() == first_hash)
+
+
+with tempfile.TemporaryDirectory(prefix="tauri-keychain-secret-storage-fixture-") as temp:
+    root = Path(temp)
+    source = root / "src/vs/code/browser/workbench/workbench.ts"
+    source.parent.mkdir(parents=True)
+    source.write_text(
+        """import { ISecretStorageProvider } from '../../../platform/secrets/common/secrets.js';
+export class LocalStorageSecretStorageProvider implements ISecretStorageProvider {
+\tasync get(key: string): Promise<string | undefined> { return undefined; }
+}
+(function () {
+\tconst secretStorageKeyPath = readCookie('vscode-secret-key-path');
+\tconst secretStorageCrypto = new TransparentCrypto();
+\tcreate(mainWindow.document.body, {
+\t\tsecretStorageProvider: config.remoteAuthority && !secretStorageKeyPath
+\t\t\t? undefined /* with a remote without embedder-preferred storage, store on the remote */
+\t\t\t: new LocalStorageSecretStorageProvider(secretStorageCrypto),
+\t});
+})();
+""",
+        encoding="utf-8",
+    )
+    run_patcher(KEYCHAIN_SECRET_STORAGE_PATCHER, root)
+    patched = source.read_text(encoding="utf-8")
+    check("Tauri secret storage fixture selects the native Keychain bridge",
+          "TAURI_MACOS_KEYCHAIN_SECRET_STORAGE_V0_0_59" in patched
+          and "class TauriKeychainSecretStorageProvider implements ISecretStorageProvider" in patched
+          and "secret_storage_get" in patched and "secret_storage_set" in patched
+          and "secret_storage_delete" in patched and "secret_storage_keys" in patched
+          and "secretStorageProvider: tauriSecretStorageProvider" in patched)
+    check("non-Tauri remote secret-storage fallback remains intact",
+          "non-Tauri remote without embedder-preferred storage keeps upstream behavior" in patched
+          and "new LocalStorageSecretStorageProvider(secretStorageCrypto)" in patched)
+    first_hash = hashlib.sha256(source.read_bytes()).hexdigest()
+    run_patcher(KEYCHAIN_SECRET_STORAGE_PATCHER, root)
+    check("macOS Keychain secret-storage patch is idempotent",
+          hashlib.sha256(source.read_bytes()).hexdigest() == first_hash)
+
 with tempfile.TemporaryDirectory(prefix="tauri-workbench-menu-fixture-") as temp:
     root = Path(temp)
     entry = root / "src/vs/workbench/workbench.web.main.ts"
@@ -359,5 +446,31 @@ check("Web Inspector is debug-only and does not enable the release devtools feat
       and "window.open_devtools();" in rust
       and '#[cfg(debug_assertions)]' in menu_rust
       and 'features = ["devtools"]' not in cargo)
+
+
+secret_permission = (SHELL / "src-tauri/permissions/secret-storage.toml").read_text(encoding="utf-8")
+commands_source = (SHELL / "src-tauri/src/commands.rs").read_text(encoding="utf-8")
+app_source = (SHELL / "src-tauri/src/app.rs").read_text(encoding="utf-8")
+secret_source = (rust_root / "commands/secret_storage.rs").read_text(encoding="utf-8")
+check("Tauri uses the native macOS Keychain credential store",
+      'keyring = { version = "=3.6.3", default-features = false, features = ["apple-native"] }' in cargo
+      and 'com.kadirnacar.code-tauri.vscode-secrets' in secret_source
+      and "secret_storage_get" in secret_source and "secret_storage_set" in secret_source
+      and "secret_storage_delete" in secret_source and "secret_storage_keys" in secret_source)
+check("Keychain secret commands are registered in the Tauri invoke handler",
+      "pub(crate) mod secret_storage;" in commands_source
+      and "SecretStorageState" in commands_source
+      and ".manage(SecretStorageState::default())" in app_source
+      and all(f"crate::commands::secret_storage::{name}" in app_source for name in (
+          "secret_storage_get", "secret_storage_set", "secret_storage_delete", "secret_storage_keys")))
+check("Keychain secret-storage permission is limited to four commands and the main capability",
+      "allow-secret-storage" in permissions
+      and 'commands.allow = [' in secret_permission
+      and all(f'"{name}"' in secret_permission for name in (
+          "secret_storage_get", "secret_storage_set", "secret_storage_delete", "secret_storage_keys"))
+      and "core:default" not in permissions)
+check("Tauri build applies the single-WebView Close Folder and Keychain patchers",
+      "apply-tauri-single-webview-close-folder.py" in (SCRIPTS / "build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8")
+      and "apply-tauri-keychain-secret-storage.py" in (SCRIPTS / "build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8"))
 
 print("[PASS] Tauri Workbench integration validation complete")

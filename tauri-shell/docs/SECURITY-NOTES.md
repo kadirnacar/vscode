@@ -10,6 +10,14 @@
 - Do not enable remote network exposure, reverse proxying, tunnels or unauthenticated server mode without a separately reviewed threat model.
 - Review server license acceptance, telemetry defaults, extension marketplace/auth providers and distribution notices before release.
 
+## v0.0.59 macOS Keychain extension secret storage
+
+- In the Tauri target, Workbench ISecretStorageProvider calls are sent to four dedicated Rust commands and stored in the user's macOS Keychain. Each extension secret is a separate Keychain generic-password item; the index contains secret-storage keys only, never secret values.
+- Do not add a transparent/localStorage fallback for Tauri. Normal browsers and non-Tauri REH sessions retain the upstream provider-selection path.
+- The custom allow-secret-storage permission is restricted to the main window and http://127.0.0.1:*; it grants no filesystem, shell, or general Keychain command access.
+- Never log secret values, access tokens, or the Workbench tkn value. Rust command errors may identify the operation but must not include the supplied value.
+- macOS may show a Keychain access approval prompt for the dev-build identity. Validate the actual cargo tauri dev signing/access behavior before claiming restart persistence is accepted.
+
 ## v0.0.57 server-distro authentication activation
 
 - Only the Web `server-distro` runtime changes the default-account provider activation request from Immediate to normal startup-ordered activation.

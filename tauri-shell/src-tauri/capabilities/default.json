@@ -17,6 +17,7 @@
     "allow-open-external-url",
     "notification:default",
     "allow-sync-native-menubar",
+    "allow-secret-storage",
     "core:event:allow-listen",
     "core:event:allow-unlisten"
   ]

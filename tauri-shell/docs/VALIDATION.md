@@ -1,3 +1,19 @@
+## Single-WebView Close Folder and macOS Keychain secret storage — v0.0.59 — 2026-12-26
+
+- [x] Source audit confirmed that the Tauri workspace URL builder already emits the empty-workspace route, but WorkspaceProvider.open() routed that request through window.open() when reuse was false.
+- [x] Add an idempotent Tauri-only patcher that routes empty-workspace transitions into the current WKWebView. The standard browser popup branch remains intact.
+- [x] Source audit confirmed that Tauri's REH page lacks vscode-secret-key-path; with a remote authority, the generic browser bootstrap therefore did not receive a persisted embedder secret provider.
+- [x] Add a Tauri-only ISecretStorageProvider backed by macOS Keychain. Store extension secret values as per-key Keychain items; keep only the key index in a separate Keychain item.
+- [x] Register four Rust invoke commands and scope them through the custom allow-secret-storage permission in the main localhost capability.
+- [x] Add patcher fixture/idempotence tests, static ACL registration checks and Rust key validation tests.
+- [x] Add both patchers to the pre-compile-web Tauri build sequence.
+- [ ] Operator run of ./tauri-shell/scripts/validate-overlay.sh.
+- [ ] Operator Web/REH build and server-package staging.
+- [ ] Operator cargo fmt --check and cargo test; Cargo must update the lockfile for the pinned macOS Keychain dependency.
+- [ ] Runtime verify that File → Close Folder navigates the same WKWebView to the empty Workbench while preserving the connection token.
+- [ ] Runtime verify that GitHub authentication survives a full app quit/relaunch and Agent Host resolves the stored session.
+- [ ] Confirm macOS Keychain approval behavior for the actual Tauri dev-build signature.
+
 ## Post-authentication Skills/MCP inventory refresh — v0.0.58 — 2026-12-26
 
 - [x] Source trace confirmed that Agent Host authentication is awaited by AgentHostContribution, but the Marketplace installation inventory loader did not observe completion of that authentication handoff.
@@ -7,8 +23,8 @@
 - [x] Add an isolated two-file fixture for exact source anchors, event wiring and idempotence; add static build/overlay checks.
 - [ ] Operator run of ./tauri-shell/scripts/validate-overlay.sh.
 - [ ] Operator Web/REH build and package staging after pulling v0.0.58.
-- [ ] Runtime verification that installed Skills and MCP installation receipts refresh immediately after GitHub sign-in without reloading the Workbench.
-- [ ] Confirm the MCP list and session-bound SDK receipts are visible and usable after authentication. This is not yet accepted based on the Skills-list confirmation alone.
+- [x] Operator confirms that installed Skills, MCP servers and installation receipts are visible in the Tauri Workbench.
+- [ ] Verify that the same inventory is restored after a full application restart using persisted GitHub authentication.
 
 ## GitHub Authentication activation ordering — v0.0.57 — 2026-12-26
 

@@ -264,6 +264,8 @@ The full app packaging step has not been run in this environment. In `cargo taur
 
 The prototype uses Tauri's application-data directory for server data, user data, installed extensions, logs and the connection-token file. This keeps the VS Code shell's profile separate from any existing VS Code installation. The exact path is determined by Tauri from `com.kadirnacar.code-tauri`.
 
+In the Tauri runtime, VS Code extension secrets (including GitHub Authentication sessions) are stored in the macOS Keychain through the shell's scoped native secret-storage commands, rather than in WebView localStorage. The first access may trigger a macOS Keychain approval prompt. Normal browser builds keep their existing browser secret-storage behavior.
+
 ## Clean uninstall and profile reset (macOS)
 
 To remove an older Tauri installation and start with a fresh app profile:

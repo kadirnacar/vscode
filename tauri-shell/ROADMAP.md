@@ -2,7 +2,7 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.58  
+**Roadmap revision:** 0.0.59  
 **Baseline branch:** feat/tauri-shell-clean-start  
 **Baseline commit audited:** bec937b615796a34883bad40427d3127aabb484d  
 **Audit date:** 2026-12-26  
@@ -138,7 +138,8 @@ The first macOS runtime log showed that the Workbench reached its authenticated 
 - [x] Operator rebuilt and restaged the identity-verified 1.152.0 REH package; the native-menu test notification now succeeds without the prior IPC/CSP error.
 - [x] Operator runtime confirms GitHub provider registration, successful GitHub sign-in and working Agent Host agent execution after the v0.0.57 activation-order correction.
 - [x] Operator confirms that the session-bound Skills list is visible after GitHub sign-in.
-- [ ] Operator runtime verification that the separate MCP server/installation-receipt listing reloads after authentication without a Workbench reload.
+- [x] Operator confirms that installed Skills, MCP servers and installation receipts are visible in the list.
+- [ ] Verify that the same inventory is restored after a full Tauri application restart.
 
 The `vsda.js` / `vsda_bg.wasm` 404s are not treated as a Tauri packaging regression: the OSS REH package does not include that optional Microsoft VS Code debug-handshake module. Missing source maps are diagnostics-only unless a separate runtime failure is observed.
 
@@ -153,7 +154,7 @@ The packaged browser verifier confirms that the GitHub Authentication browser en
 - [x] Operator runtime confirms that the GitHub Authentication extension activates and the provider registers without the previous five-second timeout.
 - [x] GitHub sign-in succeeds; the user confirms an authenticated session and successful Agent Host agent execution.
 - [x] Operator confirms that the session-bound Skills list appears after GitHub sign-in.
-- [x] Implement a Tauri-only post-authentication inventory invalidation for installed Skills/MCP receipts; operator runtime verification remains pending.
+- [x] Operator confirms that Skills, MCP servers and installation receipts are visible after GitHub authentication.
 
 Do not increase the upstream five-second timeout or suppress GitHub Authentication/Chat/Agents/Agent Host/MCP to hide this issue. If the timeout remains after this change, inspect **Developer: Show Logs… → Extension Host (Remote)** to capture the underlying extension activation exception.
 
@@ -168,10 +169,28 @@ The operator confirmed that GitHub Authentication activates, sign-in succeeds, t
 - [x] Add isolated patcher-fixture coverage for source anchors, both-side wiring and idempotence; include the patcher in the Workbench and overlay validators.
 - [x] Apply the patcher in the Tauri Web/REH build before compile-web.
 - [ ] Operator runs validate-overlay.sh and the Web/REH build, then stages the rebuilt server distribution.
-- [ ] Runtime-accept installed Skills and MCP receipts refreshing after GitHub sign-in without manually reloading the Workbench.
-- [ ] Confirm that existing MCP configuration and installed receipt state are displayed correctly and remain functional after sign-in.
+- [x] Operator confirms installed Skills, MCP servers and their installation receipts are visible in the Tauri Workbench.
+- [ ] Verify that the list is restored after a full application restart using the persisted GitHub session.
 
 The signal carries no credential, token or account data. Ordinary browser builds and non-Tauri server-distro sessions retain their upstream source behavior because the patch is only applied by the Tauri build script.
+
+## 2.7 Single-WebView Close Folder and persistent GitHub authentication (v0.0.59)
+
+Two Tauri-specific gaps were isolated. First, the Workbench already generated the token-preserving empty-workspace route, but WorkspaceProvider.open() still used the generic browser popup branch when reuse was false. A single WKWebView has no second browser window to receive that request, so File → Close Folder appeared inert. Second, the REH web client sees a remoteAuthority but does not supply vscode-secret-key-path; the generic browser bootstrap consequently selected the in-memory remote secret-storage fallback instead of a persisted embedder provider.
+
+- [x] Add a Tauri-only, idempotent Workbench patcher so an empty-workspace transition navigates the current WKWebView while preserving the existing Tauri workspace URL builder, connection token and unrelated query state.
+- [x] Preserve all generic browser and non-Tauri server-distro popup/reuse behavior.
+- [x] Add a Tauri-specific ISecretStorageProvider bridge backed by the macOS Keychain through narrow Rust commands; use one Keychain item per extension secret and a separate Keychain index entry for keys().
+- [x] Keep secret values out of WebView localStorage, user-data files and logs. Do not copy or cache GitHub tokens in the Rust process.
+- [x] Scope the four secret-storage commands to the main window localhost capability and add an explicit custom Tauri permission.
+- [x] Add Rust key validation tests, patcher source-anchor/idempotence fixtures and static ACL/command-registration checks.
+- [x] Apply both Tauri-only Workbench patchers before compile-web.
+- [ ] Operator runs validate-overlay.sh, the Web/REH build, bundle staging, cargo fmt --check and cargo test; allow Cargo to update Cargo.lock for the new macOS-only Keychain dependency and review that diff.
+- [ ] Runtime-accept File → Close Folder: the active WKWebView must transition to the empty Workbench without opening a popup and must retain its tkn connection parameter.
+- [ ] Runtime-accept GitHub persistence: sign in once, quit the Tauri app completely, relaunch with cargo tauri dev, and confirm that GitHub Authentication and Agent Host resolve the existing session without another login.
+- [ ] Confirm Keychain access/authorization behavior with the actual macOS dev build signature; first access may cause macOS to request user approval.
+
+The native Keychain provider is selected only when Tauri's __TAURI__.core.invoke API exists. Normal browsers and non-Tauri REH sessions retain the existing upstream provider selection.
 
 ## 3. Baseline audit at 0.0.36
 

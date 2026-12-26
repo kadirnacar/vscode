@@ -2587,6 +2587,12 @@
           "type": "string",
           "const": "notification:deny-show",
           "markdownDescription": "Denies the show command without any pre-configured scope."
+        },
+        {
+          "description": "Allows the local Tauri Workbench to store and retrieve extension secrets in the macOS Keychain.",
+          "type": "string",
+          "const": "allow-secret-storage",
+          "markdownDescription": "Allows the local Tauri Workbench to store and retrieve extension secrets in the macOS Keychain."
         }
       ]
     },
