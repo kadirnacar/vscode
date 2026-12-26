@@ -60,6 +60,9 @@ command -v node >/dev/null 2>&1 || fail 'node is required to verify package iden
 SOURCE_COMMIT="$(read_product_field "$SOURCE_DIR/product.json" commit)" || fail 'Could not read source product.json commit.'
 SOURCE_VERSION="$(read_product_field "$SOURCE_DIR/product.json" version)" || fail 'Could not read source product.json version.'
 
+# The Tauri REH package has its own Open VSX gallery configuration. Keep the
+# upstream repository product.json untouched and patch only this build output.
+python3 "$SCRIPT_DIR/configure-open-vsx-gallery.py" "$SOURCE_DIR"
 
 mkdir -p "$DEST_DIR"
 # rsync's default quick-check compares size and mtime. A rebuilt product.json

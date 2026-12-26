@@ -93,3 +93,14 @@ No successful compile, test or runtime result is claimed for v0.0.66 yet.
 - [ ] Continue validation only for Rust/Tauri integration: Rust coordinator, process ownership, server lifecycle, Tauri IPC, native window/menu/dialog/Keychain features and package integrity.
 - [ ] Duplicate TypeScript extension registration, Copilot `source-map-support`, Agent Host/Skills/MCP catalog messages, `vsda` resources and source-map 404s are not active tasks; they are upstream product behavior outside the chosen scope unless directly tied to a Rust/Tauri defect.
 
+
+
+## Open VSX extension gallery — v0.0.68 — 2026-12-26
+
+- [x] Configure the Tauri-generated REH package with the official Open VSX `serviceUrl`, `itemUrl`, `resourceUrlTemplate` and `extensionUrlTemplate`.
+- [x] Keep the repository root `product.json` and non-Tauri builds unchanged.
+- [x] Add a static fixture covering the exact endpoint values, preservation of other product/gallery metadata and idempotent application.
+- [ ] Operator runs `./tauri-shell/scripts/validate-overlay.sh` and confirms the new Open VSX fixture passes.
+- [ ] Operator rebuilds with `./tauri-shell/scripts/build-web-runtime-macos-arm64.sh`, stages with `./tauri-shell/scripts/copy-server-bundle.sh`, and verifies the runtime-selected server package has the configured `extensionsGallery`.
+- [ ] In `cargo tauri dev`, verify Extensions list/search, extension details, download/install and target compatibility. A successful build alone does not accept the feature.
+

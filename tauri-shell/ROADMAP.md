@@ -2,7 +2,7 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.67  
+**Roadmap revision:** 0.0.68  
 **Baseline branch:** feat/tauri-shell-clean-start  
 **Latest operator-verified source baseline before v0.0.65:** 767205387302580d0c20d8ec740b91298736f197  
 **Audit date:** 2026-12-26  
@@ -301,6 +301,23 @@ After the v0.0.65 generic-runtime cleanup, the operator's next `cargo test` repo
 - [ ] Re-run `cargo test` after the formatting-only change and recheck startup/shutdown, process cleanup, Tauri IPC and native integrations.
 
 Scope boundary: upstream VS Code/Workbench/extension/Copilot/Agent Host/Skills/MCP errors are not Rust/Tauri integration work and are intentionally excluded unless evidence directly ties one to a native Tauri defect.
+
+## 2.15 Tauri-only Open VSX extension gallery configuration (v0.0.68)
+
+**Status: IMPLEMENTED; macOS REH rebuild and interactive gallery acceptance pending.**
+
+The Extensions view was empty because the generated REH product metadata had no `extensionsGallery.serviceUrl`. In this fork's current implementation, `ExtensionGalleryManifestService` reports the gallery as unavailable and returns no manifest when that field is absent. The Tauri-specific server package now receives the public Open VSX configuration after Gulp packaging; the root `product.json`, normal VS Code builds and upstream Workbench sources remain unchanged.
+
+- [x] Add the official Open VSX VS Code Gallery API endpoints: `serviceUrl`, `itemUrl`, `resourceUrlTemplate` and `extensionUrlTemplate`.
+- [x] Add an atomic, idempotent configurator that edits only the generated Tauri REH package's `product.json`; preserve unrelated product and gallery metadata.
+- [x] Run the configurator after the Tauri REH Gulp package build and before server-package staging.
+- [x] Add a fixture that checks all four endpoints, metadata preservation and idempotence.
+- [ ] Operator rebuilds the Web/REH package, stages it, and confirms the selected runtime path contains the Open VSX configuration.
+- [ ] In the running Tauri app, verify extension list/search results, open an extension details page, install an extension, and confirm its browser/workspace target compatibility.
+
+**Boundary:** this is a Tauri REH packaging configuration only. It does not change the repository root `product.json`, `build/gulpfile.reh.ts`, upstream Workbench/Extension Management TypeScript or non-Tauri builds.
+
+---
 
 ## 3. Baseline audit at 0.0.36
 
@@ -682,6 +699,7 @@ Continue Phase 1. The cancelled Chat/Agents suppression initiative must not be r
 10. **Platform expansion — ANALYSIS DOCUMENTED, IMPLEMENTATION PENDING:** after macOS release gates stabilize, start with Linux x86_64; then implement Windows x86_64/MSVC with Job Object process supervision and Windows credential storage.
 11. **Marketplace auth-refresh fixture — USER-VERIFIED FIX IN v0.0.61:** after changing both `mkdir` calls to `exist_ok=True`, the complete operator run passes the Marketplace authentication-refresh fixture and all remaining overlay checks.
 12. **Next acceptance — v0.0.67 Rust/Tauri validation:** run `validate-overlay.sh`, `cargo fmt --check` and `cargo test`, then check `cargo tauri dev`, managed REH process ownership, startup/shutdown lifecycle, Tauri IPC, native menus/dialogs and Keychain persistence. GitHub Authentication is already user-verified successful and persistent. Do not expand this gate into unrelated VS Code/Workbench/extension issues.
+13. **Next acceptance — v0.0.68 Open VSX gallery:** rebuild and stage the Tauri REH package, verify the configured `extensionsGallery` is present in the selected runtime package, then test extension search/list/details/install in the Tauri WKWebView. This is a package-configuration acceptance item, not a general upstream Workbench bug-fix workstream.
 
 **Operator evidence (2026-12-26):** Chat/Agents surfaces visible; Chat answered a greeting after popup dismissal; native file/folder opening and file drag/drop work; File → Close Folder works in the active WKWebView; GitHub authentication survives a full Tauri application quit/relaunch through the Keychain-backed secret-storage path; Cmd+Q leaves runtime ownership stopped and no owned processes/listeners in the supplied diagnostics. REH readiness was previously accepted with management connection, Extension Host and Agent Host active.
 

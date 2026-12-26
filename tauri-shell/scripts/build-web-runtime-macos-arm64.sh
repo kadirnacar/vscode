@@ -52,6 +52,11 @@ corepack pnpm run gulp vscode-reh-web-darwin-arm64-min
 
 SERVER_DIR="${VSCODE_TAURI_SERVER_DIR:-$BUILD_ROOT/vscode-reh-web-darwin-arm64}"
 [[ -d "$SERVER_DIR" ]] || fail "REH web package directory not found: $SERVER_DIR"
+[[ -f "$SERVER_DIR/product.json" ]] || fail "REH package product.json is missing: $SERVER_DIR/product.json"
+
+printf '\\n== Configure Open VSX for the Tauri REH package ==\\n'
+python3 "$SCRIPT_DIR/configure-open-vsx-gallery.py" "$SERVER_DIR"
+
 [[ -x "$SERVER_DIR/bin/$SERVER_APP" ]] || fail "Server launcher missing or not executable: $SERVER_DIR/bin/$SERVER_APP"
 
 "$SCRIPT_DIR/verify-packaged-web-extensions.sh" "$SERVER_DIR"

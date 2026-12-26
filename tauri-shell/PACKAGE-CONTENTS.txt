@@ -1,5 +1,5 @@
 Tauri Shell overlay inventory
-Overlay version: v0.0.67
+Overlay version: v0.0.68
 Baseline branch: feat/tauri-shell-clean-start
 Baseline commit: bec937b615796a34883bad40427d3127aabb484d
 
@@ -14,7 +14,7 @@ VS Code source integrations:
   src/vs/workbench/services/host/browser/tauriWorkspaceNavigation.ts
   src/vs/workbench/services/host/test/browser/browserHostService.test.ts
 
-Tauri shell files (139):
+Tauri shell files (140):
   tauri-shell/.gitignore
   tauri-shell/OVERLAY-VERSION
   tauri-shell/PACKAGE-CONTENTS.txt
@@ -51,6 +51,7 @@ Tauri shell files (139):
   tauri-shell/scripts/apply-workbench-integration.py
   tauri-shell/scripts/build-web-runtime-macos-arm64.sh
   tauri-shell/scripts/copy-server-bundle.sh
+  tauri-shell/scripts/configure-open-vsx-gallery.py
   tauri-shell/scripts/diagnose-remote-pnpm-hook.sh
   tauri-shell/scripts/diagnose-server-startup.sh
   tauri-shell/scripts/diagnose-typescript-web-extension.sh

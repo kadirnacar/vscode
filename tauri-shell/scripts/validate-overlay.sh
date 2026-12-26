@@ -36,6 +36,51 @@ rm -rf "$DIAG_FIXTURE"
 trap - EXIT
 pass 'startup diagnostics runtime smoke test'
 
+python3 - "$SCRIPT_DIR/configure-open-vsx-gallery.py" <<'PY'
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+patcher = Path(sys.argv[1])
+with tempfile.TemporaryDirectory(prefix="tauri-open-vsx-gallery-fixture-") as temp:
+    server = Path(temp)
+    product_path = server / "product.json"
+    fixture = {
+        "nameShort": "Tauri Fixture",
+        "commit": "fixture-commit",
+        "version": "1.152.0",
+        "builtInExtensions": [{"name": "GitHub.copilot-chat"}],
+        "extensionsGallery": {"controlUrl": "https://fixture.invalid/control"},
+    }
+    product_path.write_text(json.dumps(fixture, ensure_ascii=False, indent="\\t") + "\\n", encoding="utf-8")
+
+    first = subprocess.run([sys.executable, str(patcher), str(server)], capture_output=True, text=True)
+    if first.returncode != 0:
+        raise SystemExit(first.stdout + first.stderr)
+    configured = json.loads(product_path.read_text(encoding="utf-8"))
+    gallery = configured["extensionsGallery"]
+    expected = {
+        "serviceUrl": "https://open-vsx.org/vscode/gallery",
+        "itemUrl": "https://open-vsx.org/vscode/item",
+        "resourceUrlTemplate": "https://open-vsx.org/vscode/unpkg/{publisher}/{name}/{version}/{path}",
+        "extensionUrlTemplate": "https://open-vsx.org/vscode/gallery/{publisher}/{name}/latest",
+    }
+    assert all(gallery.get(key) == value for key, value in expected.items()), gallery
+    assert gallery["controlUrl"] == "https://fixture.invalid/control"
+    assert configured["commit"] == fixture["commit"] and configured["version"] == fixture["version"]
+    assert configured["builtInExtensions"] == fixture["builtInExtensions"]
+
+    digest = hashlib.sha256(product_path.read_bytes()).hexdigest()
+    second = subprocess.run([sys.executable, str(patcher), str(server)], capture_output=True, text=True)
+    if second.returncode != 0:
+        raise SystemExit(second.stdout + second.stderr)
+    assert hashlib.sha256(product_path.read_bytes()).hexdigest() == digest, "Open VSX patcher is not idempotent"
+print("[PASS] Tauri REH Open VSX gallery configuration, metadata preservation and idempotence")
+PY
+
 python3 - "$TAURI_ROOT/tauri.conf.json" "$TAURI_ROOT/capabilities/default.json" "$TAURI_ROOT/permissions/external-url.toml" <<'PY'
 import json, pathlib, sys
 config = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))

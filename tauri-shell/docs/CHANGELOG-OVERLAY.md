@@ -1,3 +1,12 @@
+## v0.0.68 — configure the public Open VSX gallery for Tauri REH
+
+- Add the four official Open VSX VS Code Gallery API endpoints to the generated Tauri REH package's `product.json`: search service, extension detail page, resource download template and latest-version template.
+- Add `configure-open-vsx-gallery.py`, an atomic and idempotent package configurator that preserves unrelated product metadata and existing non-endpoint gallery fields.
+- Apply the configurator after the Tauri-specific REH package build and again at the server-staging boundary, so both the development package and bundled Tauri resource use the same gallery configuration.
+- Leave the repository root `product.json`, upstream Gulp/Workbench/Extension Management sources and normal VS Code build targets unchanged.
+- Add an isolated overlay fixture for endpoint values, metadata preservation and idempotence.
+- Operator must rebuild/restage the REH package and verify real extension browsing, search, details and installation in the Tauri WKWebView; no runtime acceptance is claimed by this source change.
+
 ## v0.0.67 — Rust startup formatting correction and scope clarification
 
 - Apply the exact `rustfmt` layout reported in `app/startup.rs`; this is a Rust formatting-only correction and does not change startup behavior.
