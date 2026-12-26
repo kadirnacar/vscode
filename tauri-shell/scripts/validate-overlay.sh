@@ -182,6 +182,7 @@ checks = {
     "ServerProcess owns its external URL and readiness accessors": 'pub(crate) fn current_workbench_url' in rust and 'pub(crate) fn try_wait' in rust,
     "app builder delegates setup to startup coordinator": "mod startup;" in app_source and ".setup(|app| startup::initialize(app))" in app_source,
     "startup coordinator exposes explicit preparation states": "enum StartupPreparation" in startup_source and "Ready(StartupContext" in startup_source and "Handled" in startup_source,
+    "startup coordinator uses the default Wry runtime expected by server APIs": "use tauri::{App, Manager, WebviewWindow};" in startup_source and "<R: Runtime>" not in startup_source,
     "startup context separates preparation from process launch": "struct StartupContext" in startup_source and "fn prepare(" in startup_source and "fn launch(" in startup_source,
     "app.rs remains a thin application composition root": len(app_source.splitlines()) <= 60,
     "runtime stream output is exported across module boundary": 'pub(crate) fn stream_server_output' in rust,
