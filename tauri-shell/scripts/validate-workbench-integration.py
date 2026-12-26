@@ -302,6 +302,7 @@ class AgentHostContribution {
 
 with tempfile.TemporaryDirectory(prefix="tauri-single-webview-close-folder-fixture-") as temp:
     root = Path(temp)
+    (root / "src/vs/workbench").mkdir(parents=True)
     source = root / "src/vs/code/browser/workbench/workbench.ts"
     source.parent.mkdir(parents=True)
     source.write_text(
