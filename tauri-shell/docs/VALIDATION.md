@@ -1,3 +1,18 @@
+## Operator validation — v0.0.70 — 2026-12-27
+
+- [x] `./tauri-shell/scripts/validate-overlay.sh` completed successfully with `[PASS] Overlay static validation complete`.
+- [x] The Open VSX gallery configuration, metadata-preservation and idempotence fixture passed.
+- [x] The macOS Keychain signing-runner fixture passed, including runner argument forwarding and signature reuse.
+- [x] Native menubar structural coverage completed with PASS; this is source/IPC structure evidence, not evidence that interactive menu clicks were tested.
+- [x] `cargo fmt --check` completed without diagnostics after the operator applied `rustfmt --edition 2021 src/app/startup.rs`.
+- [x] `cargo test` passed **43/43**, with 0 failed and 0 ignored.
+- [x] The operator confirms GitHub authentication remained active after fully quitting and reopening the Tauri app; no Keychain access-authorization or password dialog appeared.
+- [ ] Open VSX: rebuild the Web/REH package, stage it, verify the exact runtime-selected package's four gallery endpoints, then test list/search/details/install in the real Workbench.
+- [ ] Native menubar: execute the item-by-item interactive matrix in `docs/MENUBAR-ACCEPTANCE.md`.
+- [ ] Keychain: perform one more full restart after a Rust relink to close the extended stable-identity regression check.
+
+Evidence boundary: the 43/43 Cargo result and successful format check apply to v0.0.70. v0.0.71 adds a debug resolver candidate-order regression test; that new test still needs an operator Cargo run.
+
 ## Full overlay static validation accepted — v0.0.61 — 2026-12-26
 
 - [x] Operator pulled the latest `feat/tauri-shell-clean-start` branch; Git reported `Already up to date`.

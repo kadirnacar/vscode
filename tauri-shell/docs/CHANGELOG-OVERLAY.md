@@ -1,3 +1,11 @@
+## v0.0.71 — align debug REH selection with staged package precedence
+
+- Correct the Rust debug server resolver to use the same candidate order as `copy-server-bundle.sh`: current adjacent Gulp output first, CI-renamed sibling next, then checkout-local fallbacks.
+- Add a Rust regression test that pins the resolver candidate order, preventing a stale renamed package from shadowing a freshly built REH package and its Tauri-only Open VSX metadata.
+- Update the roadmap and operator documentation with the 2026-12-27 evidence: the full overlay validator passed, `cargo fmt --check` passed after the reported rustfmt correction, `cargo test` passed 43/43, and the GitHub session survived a full app restart without a Keychain access/password dialog.
+- The Open VSX static fixture is operator-verified; rebuilding/staging the REH package and testing Extensions list/search/details/install in the actual WKWebView remain pending.
+- The v0.0.71 resolver-order regression test has not yet been run by the operator; rerun `cargo fmt --check` and `cargo test` after pulling.
+
 ## v0.0.70 — stable macOS development identity for Keychain access
 
 - Add a macOS-only Tauri configuration that routes the `cargo tauri dev` Cargo runner through a wrapper without changing Windows/Linux runner behavior.

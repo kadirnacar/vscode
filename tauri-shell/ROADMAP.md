@@ -2,10 +2,10 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.70  
+**Roadmap revision:** 0.0.71  
 **Baseline branch:** feat/tauri-shell-clean-start  
 **Latest operator-verified source baseline before v0.0.65:** 767205387302580d0c20d8ec740b91298736f197  
-**Audit date:** 2026-12-26  
+**Audit date:** 2026-12-27  
 **Current target:** macOS Apple Silicon (aarch64), Tauri v2, Rust native shell, VS Code Web/Remote Extension Host (REH) runtime.
 
 ---
@@ -304,7 +304,7 @@ Scope boundary: upstream VS Code/Workbench/extension/Copilot/Agent Host/Skills/M
 
 ## 2.15 Tauri-only Open VSX extension gallery configuration (v0.0.68)
 
-**Status: IMPLEMENTED; macOS REH rebuild and interactive gallery acceptance pending.**
+**Status: IMPLEMENTED; debug package selection aligned with staging; macOS REH rebuild and interactive gallery acceptance pending.**
 
 The Extensions view was empty because the generated REH product metadata had no `extensionsGallery.serviceUrl`. In this fork's current implementation, `ExtensionGalleryManifestService` reports the gallery as unavailable and returns no manifest when that field is absent. The Tauri-specific server package now receives the public Open VSX configuration after Gulp packaging; the root `product.json`, normal VS Code builds and upstream Workbench sources remain unchanged.
 
@@ -312,8 +312,12 @@ The Extensions view was empty because the generated REH product metadata had no 
 - [x] Add an atomic, idempotent configurator that edits only the generated Tauri REH package's `product.json`; preserve unrelated product and gallery metadata.
 - [x] Run the configurator after the Tauri REH Gulp package build and before server-package staging.
 - [x] Add a fixture that checks all four endpoints, metadata preservation and idempotence.
-- [ ] Operator rebuilds the Web/REH package, stages it, and confirms the selected runtime path contains the Open VSX configuration.
+- [x] Align the debug resolver's development-package precedence with `copy-server-bundle.sh`: prefer the current adjacent Gulp output before renamed/checkout-local fallbacks.
+- [x] Add a Rust regression test that pins the resolver/staging candidate order.
+- [x] Operator's v0.0.70 static validation confirms the Open VSX fixture passes (2026-12-27).
+- [ ] Operator rebuilds the Web/REH package, stages it, and confirms the exact runtime-selected path contains all four Open VSX endpoints.
 - [ ] In the running Tauri app, verify extension list/search results, open an extension details page, install an extension, and confirm its browser/workspace target compatibility.
+- [ ] Re-run `cargo fmt --check` and `cargo test` after the v0.0.71 resolver-order test is pulled; the v0.0.70 operator result was 43/43.
 
 **Boundary:** this is a Tauri REH packaging configuration only. It does not change the repository root `product.json`, `build/gulpfile.reh.ts`, upstream Workbench/Extension Management TypeScript or non-Tauri builds.
 
@@ -334,8 +338,8 @@ The existing menu notes described an eight-step interactive acceptance, but the 
 - [x] Extend Rust DTO tests for disabled/checked state, accelerator preservation, snake_case action-token alias and missing-token rejection.
 - [x] Add `verify-native-menubar-contract.py` to the full overlay validator.
 - [x] Add `docs/MENUBAR-ACCEPTANCE.md` with the item-by-item macOS interaction matrix.
-- [ ] Operator runs `./tauri-shell/scripts/validate-overlay.sh`; all native-menubar source-contract checks pass.
-- [ ] Operator runs `cargo fmt --check` and `cargo test` on the updated Rust tests.
+- [x] Operator ran `./tauri-shell/scripts/validate-overlay.sh`; native-menubar structural coverage completed with PASS (2026-12-27).
+- [x] Operator ran `cargo fmt --check` and `cargo test`; the v0.0.70 Rust suite passed 43/43 (2026-12-27).
 - [ ] Operator completes every currently visible enabled menu item and nested child in `docs/MENUBAR-ACCEPTANCE.md`, marking context-dependent items N/A only with a recorded reason.
 - [ ] Verify context refresh, extension-contributed menu additions/removal, single-stroke accelerators, multi-stroke Workbench chords, native external links, notification, Window roles, Dock reopen and Quit cleanup.
 
@@ -347,7 +351,7 @@ The existing menu notes described an eight-step interactive acceptance, but the 
 
 ## 2.17 Stable macOS Keychain application identity (v0.0.70)
 
-**Status: IMPLEMENTED; local signing identity setup and repeated-restart acceptance pending.**
+**Status: IMPLEMENTED; first full quit/relaunch and no-prompt behavior operator-confirmed; extended relink/restart acceptance remains pending.**
 
 The Rust secret-storage provider uses the macOS login Keychain. Keychain generic-password items authorize the code identity of the application that created them. A Cargo development executable can be ad-hoc signed, and relinking it changes its code identity; macOS then treats it as a new caller and requests access again. This must not be concealed by granting every application access to extension secrets.
 
@@ -358,10 +362,12 @@ The Rust secret-storage provider uses the macOS login Keychain. Keychain generic
 - [x] Add an isolated fixture for target runner injection, argument forwarding, build isolation and first-sign/restart-reuse behavior.
 - [x] Document existing Apple Development / Developer ID identities and a local self-signed development identity setup.
 - [x] Document that legacy Keychain items may require one-time authorization after switching from the old ad-hoc build identity.
-- [ ] Operator installs or selects one persistent signing identity and runs the setup described in `docs/KEYCHAIN-ACCESS-SETUP.md`.
-- [ ] Operator runs the overlay validator and Rust format/tests.
-- [ ] Operator authorizes only the Code - OSS (Tauri) app for existing Keychain items, then verifies two full restarts without repeated prompts.
-- [ ] Rebuild the Rust executable and verify that the same stable signature preserves Keychain access across the relink.
+- [x] The operator successfully launched the app through the stable-signing `cargo tauri dev` runner, demonstrating that a valid local signing identity was available.
+- [x] Operator ran the full overlay validator; the Keychain signing-runner fixture passed.
+- [x] Operator ran `cargo fmt --check` successfully and `cargo test` passed 43/43 on v0.0.70.
+- [x] Operator confirms GitHub authentication remains active after a full app quit/relaunch and no Keychain access/password dialog appears.
+- [x] No legacy-item authorization action was required in the reported run because macOS displayed no access prompt; no broad Keychain ACL was introduced.
+- [ ] Repeat the restart once more after a Rust source relink on v0.0.71 and confirm the stable identity still avoids prompts.
 
 **Security boundary:** keep the per-application Keychain ACL. Do not use `security add-generic-password -A`, broad trusted-app lists, plaintext files, WebView localStorage, or committed certificate/private-key material.
 
@@ -740,20 +746,22 @@ Continue Phase 1. The cancelled Chat/Agents suppression initiative must not be r
 4. **Finder/native opening — USER-VERIFIED PARTIAL PASS:** native file/folder opening, file drag/drop and the v0.0.59 same-WKWebView Close Folder transition work in the operator's runtime. Dock reopen, close-to-hide and broader Finder association cases remain pending.
 5. **Upstream Copilot Chat behavior — RESTORED IN v0.0.47, OPERATOR RETEST PENDING:** remove the Tauri-only `VSCODE_TAURI_DISABLE_COPILOT` flag and all package/staging/runtime rejection gates for the extension, default-agent selection, auto-update registration and auth-trust metadata. The VS Code `build/gulpfile.reh.ts` and root `product.json` remain untouched. Rebuild REH and verify extension availability plus GitHub login/Agent binding against upstream behavior.
 6. **Close Folder single-window route — USER-VERIFIED PASS:** the operator confirms File → Close Folder now works in the active Tauri WKWebView. The implementation preserves the token-bearing empty-workspace route, while generic browser popup/reuse behavior remains unchanged.
-7. **Application startup coordinator — IMPLEMENTED IN v0.0.64; default-Wry type corrections in v0.0.65–v0.0.66, VALIDATION PENDING:** app.rs delegates to app/startup.rs; StartupContext::prepare and launch separate startup preparation from REH process launch. Both the coordinator generics and the final WebviewWindow<R> field parameter have been removed to match the existing default-Wry server APIs. Operator static validation, Cargo checks and runtime regression acceptance are still required.
+7. **Application startup coordinator — IMPLEMENTED; CURRENT RUST VALIDATION PASS:** app.rs delegates to app/startup.rs; StartupContext::prepare and launch separate startup preparation from REH process launch. The operator reports `cargo fmt --check` PASS and 43/43 Rust tests on v0.0.70; v0.0.71 adds one resolver-order regression test and therefore requires a fresh Cargo run.
 
 8. **Close Folder and Keychain persistence — RUNTIME USER-VERIFIED PASS:** File → Close Folder works in the active WKWebView, and GitHub authentication persists across a full application quit/relaunch. Fresh Web/REH build/package identity and current-revision Cargo checks remain pending.
 9. **Branch README and staged-resource validation — USER-VERIFIED PASS:** the operator reran the complete validator against the staged REH package; all checks passed, ending with `[PASS] Overlay static validation complete` (see §2.10).
 10. **Platform expansion — ANALYSIS DOCUMENTED, IMPLEMENTATION PENDING:** after macOS release gates stabilize, start with Linux x86_64; then implement Windows x86_64/MSVC with Job Object process supervision and Windows credential storage.
 11. **Marketplace auth-refresh fixture — USER-VERIFIED FIX IN v0.0.61:** after changing both `mkdir` calls to `exist_ok=True`, the complete operator run passes the Marketplace authentication-refresh fixture and all remaining overlay checks.
-12. **Next acceptance — v0.0.67 Rust/Tauri validation:** run `validate-overlay.sh`, `cargo fmt --check` and `cargo test`, then check `cargo tauri dev`, managed REH process ownership, startup/shutdown lifecycle, Tauri IPC, native menus/dialogs and Keychain persistence. GitHub Authentication is already user-verified successful and persistent. Do not expand this gate into unrelated VS Code/Workbench/extension issues.
-13. **Next acceptance — v0.0.68 Open VSX gallery:** rebuild and stage the Tauri REH package, verify the configured `extensionsGallery` is present in the selected runtime package, then test extension search/list/details/install in the Tauri WKWebView. This is a package-configuration acceptance item, not a general upstream Workbench bug-fix workstream.
-14. **Next acceptance — v0.0.69 native menubar:** run the structural coverage validator and Rust tests, then complete the interactive checklist in `docs/MENUBAR-ACCEPTANCE.md` for all top-level menus and visible enabled descendants, including context refresh, extension contributions, shortcuts, native macOS roles, external links and Quit cleanup.
-15. **Next acceptance — v0.0.70 Keychain identity:** configure a stable macOS signing identity, run the signed `cargo tauri dev` runner, authorize existing secret items once and confirm repeated restarts and a later Rust rebuild do not prompt again.
+12. **v0.0.67 Rust/Tauri validation — USER-VERIFIED PASS, extended by v0.0.70:** the operator's current static validation passed, `cargo fmt --check` passed after a direct rustfmt correction, and `cargo test` passed 43/43. v0.0.71 adds the resolver-order test; rerun Cargo checks after pulling.
+13. **Current acceptance — v0.0.68 Open VSX gallery:** static fixture PASS (operator output, 2026-12-27); v0.0.71 makes debug runtime package selection follow the same candidate priority as staging. Next: rebuild/stage REH, verify all four endpoints in the exact startup-selected package, then test Extensions list/search/details/install in the Tauri WKWebView.
+14. **Next acceptance — v0.0.69 native menubar:** static structural gate and Rust DTO tests passed (operator output, 2026-12-27); complete the interactive checklist in `docs/MENUBAR-ACCEPTANCE.md` for all top-level menus and visible enabled descendants, including context refresh, extension contributions, shortcuts, native macOS roles, external links and Quit cleanup.
+15. **v0.0.70 Keychain identity — INITIAL RUNTIME USER-VERIFIED PASS:** the operator launched and fully restarted the app; GitHub authentication persisted and no Keychain access/password dialog appeared. One additional post-relink restart is retained as a final regression check.
 
-**Operator evidence (2026-12-26):** Chat/Agents surfaces visible; Chat answered a greeting after popup dismissal; native file/folder opening and file drag/drop work; File → Close Folder works in the active WKWebView; GitHub authentication survives a full Tauri application quit/relaunch through the Keychain-backed secret-storage path; Cmd+Q leaves runtime ownership stopped and no owned processes/listeners in the supplied diagnostics. REH readiness was previously accepted with management connection, Extension Host and Agent Host active.
+**Operator evidence (2026-12-27):** the full overlay static validator passed, including Open VSX configuration, native menubar structural coverage and Keychain signing-runner fixtures; `cargo fmt --check` passed after the rustfmt correction; `cargo test` passed 43/43; the running Tauri app retained GitHub authentication after a full quit/relaunch without a Keychain access/password prompt.
 
-**Not yet accepted:** Rust/Tauri release gates still include current-revision Cargo validation, repeated process lifecycle checks, Dock reopen/close-to-hide, Finder associations and packaged release integrity. GitHub Authentication persistence is user-verified PASS. Copilot Chat, Agent, Skills/MCP and unrelated Workbench behavior are outside active scope. Keep Phase 1 IN PROGRESS until applicable Rust/Tauri exit-gate evidence is collected.
+**Earlier operator evidence (2026-12-26):** Chat/Agents surfaces visible; Chat answered a greeting after popup dismissal; native file/folder opening and file drag/drop work; File → Close Folder works in the active WKWebView; GitHub authentication survives a full Tauri application quit/relaunch through the Keychain-backed secret-storage path; Cmd+Q leaves runtime ownership stopped and no owned processes/listeners in the supplied diagnostics. REH readiness was previously accepted with management connection, Extension Host and Agent Host active.
+
+**Not yet accepted:** the v0.0.71 resolver-order test still needs operator Cargo validation; Open VSX REH rebuild/staging and interactive Extensions view acceptance; item-by-item native menubar runtime acceptance; another post-relink Keychain restart; repeated process lifecycle checks; Dock reopen/close-to-hide; Finder associations; and packaged release integrity. GitHub Authentication persistence and the first no-prompt full restart are user-verified PASS. Copilot Chat, Agent, Skills/MCP and unrelated Workbench behavior are outside active scope. Keep Phase 1 IN PROGRESS until applicable Rust/Tauri exit-gate evidence is collected.
 
 ## 8. Key project documentation
 

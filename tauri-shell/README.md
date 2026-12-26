@@ -1,6 +1,12 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.70**
+**Overlay version: v0.0.71**
+
+## Open VSX gallery package selection (v0.0.71)
+
+The Tauri Web/REH build and staging scripts apply the four public Open VSX gallery endpoints only to the generated Tauri package. The debug Rust resolver now uses the same package candidate precedence as the staging script: the current adjacent `vscode-reh-web-darwin-arm64` Gulp output is preferred over CI-renamed and checkout-local fallback directories. This prevents an older sibling package from hiding the gallery configuration from the running app.
+
+At startup, the Rust shell logs the canonical path as `Using VS Code server package: …`. For acceptance, verify the gallery metadata in that exact path (not just the staged resource copy), then test Extensions list/search, details and installation in the running Workbench. A successful REH build alone is not runtime acceptance.
 
 ## Restored upstream Workbench feature behavior (v0.0.39)
 

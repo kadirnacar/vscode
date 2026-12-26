@@ -9,16 +9,25 @@ pub(crate) const SERVER_EXECUTABLE: &str = "code-server-oss";
 const SERVER_DIRECTORY_NAME: &str = "vscode-server-web";
 
 #[cfg(debug_assertions)]
+fn development_server_candidates(repository_root: &Path) -> Vec<PathBuf> {
+    let mut candidates = Vec::with_capacity(4);
+    if let Some(build_root) = repository_root.parent() {
+        // Match copy-server-bundle.sh: prefer the current local Gulp output,
+        // then its CI-renamed sibling, before checkout-local fallbacks.
+        candidates.push(build_root.join("vscode-reh-web-darwin-arm64"));
+        candidates.push(build_root.join("vscode-server-darwin-arm64-web"));
+    }
+    candidates.push(repository_root.join("vscode-reh-web-darwin-arm64"));
+    candidates.push(repository_root.join("vscode-server-darwin-arm64-web"));
+    candidates
+}
+
+#[cfg(debug_assertions)]
 fn resolve_development_server_directory() -> Option<PathBuf> {
     let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let repository_root = manifest_dir.parent()?.parent()?;
-    let mut development_candidates = vec![repository_root.join("vscode-server-darwin-arm64-web")];
-    if let Some(build_root) = repository_root.parent() {
-        development_candidates.push(build_root.join("vscode-reh-web-darwin-arm64"));
-        development_candidates.push(build_root.join("vscode-server-darwin-arm64-web"));
-    }
 
-    development_candidates
+    development_server_candidates(&repository_root)
         .into_iter()
         .find(|candidate| candidate.join("bin").join(SERVER_EXECUTABLE).is_file())
 }
@@ -217,4 +226,27 @@ pub(crate) fn resolve_server_directory(handle: &tauri::AppHandle) -> io::Result<
     }
 
     validate_and_canonicalize_server_directory(&canonical_packaged)
+}
+
+
+#[cfg(all(test, debug_assertions))]
+mod tests {
+    use super::development_server_candidates;
+    use std::path::{Path, PathBuf};
+
+    #[test]
+    fn development_server_candidates_match_staging_precedence() {
+        let repository_root = Path::new("/workspace/vscode");
+        let build_root = Path::new("/workspace");
+
+        assert_eq!(
+            development_server_candidates(repository_root),
+            vec![
+                build_root.join("vscode-reh-web-darwin-arm64"),
+                build_root.join("vscode-server-darwin-arm64-web"),
+                repository_root.join("vscode-reh-web-darwin-arm64"),
+                repository_root.join("vscode-server-darwin-arm64-web"),
+            ]
+        );
+    }
 }

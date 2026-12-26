@@ -43,7 +43,7 @@ This decision does not reject `tauri-plugin-shell`. A future small, purpose-buil
 
 ## Lifecycle
 
-1. Resolve the server distribution from `VSCODE_TAURI_SERVER_DIR`, packaged resources, or the development checkout.
+1. Resolve an explicit `VSCODE_TAURI_SERVER_DIR` first in debug builds; otherwise prefer development packages in the same order as `copy-server-bundle.sh` (current adjacent Gulp output, CI-renamed sibling, checkout-local Gulp output, checkout-local renamed output). Release builds use only the bundled resource directory.
 2. Create an app-private data directory (`0700` on Unix).
 3. Write the randomly generated token to a `0600` file.
 4. Start `code-server-oss` on `127.0.0.1` and request port `0`.
