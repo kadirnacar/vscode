@@ -117,3 +117,19 @@ No successful compile, test or runtime result is claimed for v0.0.66 yet.
 - [ ] Confirm context-sensitive updates, extension-contributed entries, shortcuts, Help external links, notification, Window roles, Dock reopen and Quit process cleanup.
 
 No interactive menu click is marked as passed by this source update.
+
+
+## Stable macOS Keychain application identity — v0.0.70 — 2026-12-27
+
+- [x] Add a macOS-only Tauri runner config; non-macOS target configuration remains unchanged.
+- [x] Route `cargo tauri dev` through a wrapper that installs Cargo's target runner only for `cargo run`; production `cargo build` remains a direct delegation.
+- [x] Sign a rebuilt development executable with the stable `com.kadirnacar.code-tauri` identifier and the selected valid Keychain code-signing identity.
+- [x] Verify the existing code signature and skip signing when the binary is already signed by the same identity, so ordinary app restarts do not re-access the signing private key.
+- [x] Add fixture coverage for Cargo argument forwarding, target runner injection, release-build isolation and signing-once/reuse-on-restart behavior.
+- [x] Document Apple Development / Developer ID selection, local self-signed identity setup, one-time authorization for legacy Keychain items and the prohibition on allow-all Keychain ACLs.
+- [ ] Operator completes the one-time local signing identity setup in `docs/KEYCHAIN-ACCESS-SETUP.md` (or reuses an existing stable identity).
+- [ ] Operator pulls the branch, runs `./tauri-shell/scripts/validate-overlay.sh`, `cargo fmt --check` and `cargo test`.
+- [ ] On the first run after switching away from the old ad-hoc identity, authorize the existing Code - OSS (Tauri) Keychain items with Always Allow; do not allow every application.
+- [ ] Restart the app twice without changing Rust source and confirm no Keychain password/access prompt reappears. Then rebuild Rust and confirm the same signing identity still avoids repeated prompts.
+
+No target-Mac Keychain prompt acceptance is claimed until the operator supplies the restart result.

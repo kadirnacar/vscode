@@ -16,7 +16,9 @@
 - Do not add a transparent/localStorage fallback for Tauri. Normal browsers and non-Tauri REH sessions retain the upstream provider-selection path.
 - The custom allow-secret-storage permission is restricted to the main window and http://127.0.0.1:*; it grants no filesystem, shell, or general Keychain command access.
 - Never log secret values, access tokens, or the Workbench tkn value. Rust command errors may identify the operation but must not include the supplied value.
-- macOS may show a Keychain access approval prompt for the dev-build identity. Validate the actual cargo tauri dev signing/access behavior before claiming restart persistence is accepted.
+- macOS Keychain items trust the application code identity that created them. Never use an allow-all ACL or a plaintext fallback to hide a repeated prompt.
+- Tauri macOS development runs through the stable-signing runner described in `docs/KEYCHAIN-ACCESS-SETUP.md`. Keep one local code-signing identity and bundle identifier across rebuilds so the Keychain recognizes the application.
+- Existing items created by a previous ad-hoc binary may require a one-time approval for the stable signer. Authorize only Code - OSS (Tauri) with Always Allow; do not authorize all applications. A changed signing identity may require approval again.
 
 ## v0.0.57 server-distro authentication activation
 

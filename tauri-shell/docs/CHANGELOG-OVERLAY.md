@@ -1,3 +1,13 @@
+## v0.0.70 — stable macOS development identity for Keychain access
+
+- Add a macOS-only Tauri configuration that routes the `cargo tauri dev` Cargo runner through a wrapper without changing Windows/Linux runner behavior.
+- Set Cargo's target runner only for `cargo run`; sign the just-built Tauri executable with a stable Apple Development, Developer ID Application or local self-signed code-signing identity before launch.
+- Keep the stable bundle identifier `com.kadirnacar.code-tauri` in the designated code signature. Verify and reuse an existing valid signature rather than invoking `codesign` again on ordinary restarts.
+- Leave `cargo build` and distributable Tauri bundling delegated to Cargo/Tauri's normal build and signing paths.
+- Add isolated fixture checks for wrapper argument forwarding, target-runner injection, release-build isolation, initial signing and signature reuse.
+- Document the one-time local identity setup and the one-time authorization required for legacy ad-hoc Keychain items. Do not weaken Keychain ACLs, allow all applications, or fall back to plaintext storage.
+- macOS operator must verify that Keychain prompts stop across repeated restarts and later Rust rebuilds; runtime acceptance remains pending.
+
 ## v0.0.69 — native menubar coverage and item-by-item acceptance matrix
 
 - Add a dedicated source-contract verifier for all nine native top-level menu sections and their exact Workbench MenuId mapping.

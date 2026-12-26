@@ -2,7 +2,7 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.69  
+**Roadmap revision:** 0.0.70  
 **Baseline branch:** feat/tauri-shell-clean-start  
 **Latest operator-verified source baseline before v0.0.65:** 767205387302580d0c20d8ec740b91298736f197  
 **Audit date:** 2026-12-26  
@@ -342,6 +342,28 @@ The existing menu notes described an eight-step interactive acceptance, but the 
 **Scope:** Tauri native menu creation, Tauri IPC/action-token relay, Rust-owned native roles and native macOS integration. Do not modify unrelated upstream Workbench or extension bugs.
 
 **Important limitation:** static checks cannot synthesize or click macOS NSMenu items. Do not mark runtime acceptance complete until the operator supplies interactive evidence.
+
+---
+
+## 2.17 Stable macOS Keychain application identity (v0.0.70)
+
+**Status: IMPLEMENTED; local signing identity setup and repeated-restart acceptance pending.**
+
+The Rust secret-storage provider uses the macOS login Keychain. Keychain generic-password items authorize the code identity of the application that created them. A Cargo development executable can be ad-hoc signed, and relinking it changes its code identity; macOS then treats it as a new caller and requests access again. This must not be concealed by granting every application access to extension secrets.
+
+- [x] Add a macOS-only Tauri CLI runner override; do not change the default runner on Windows or Linux.
+- [x] Inject a Cargo target runner only for `cargo run` during Tauri development; leave `cargo build` and release packaging on the normal Tauri path.
+- [x] Sign rebuilt Tauri development executables with an installed stable code-signing identity and the fixed `com.kadirnacar.code-tauri` identifier.
+- [x] Verify and reuse an existing signature when it already matches the selected identity; do not access the signing private key again on an unchanged app restart.
+- [x] Add an isolated fixture for target runner injection, argument forwarding, build isolation and first-sign/restart-reuse behavior.
+- [x] Document existing Apple Development / Developer ID identities and a local self-signed development identity setup.
+- [x] Document that legacy Keychain items may require one-time authorization after switching from the old ad-hoc build identity.
+- [ ] Operator installs or selects one persistent signing identity and runs the setup described in `docs/KEYCHAIN-ACCESS-SETUP.md`.
+- [ ] Operator runs the overlay validator and Rust format/tests.
+- [ ] Operator authorizes only the Code - OSS (Tauri) app for existing Keychain items, then verifies two full restarts without repeated prompts.
+- [ ] Rebuild the Rust executable and verify that the same stable signature preserves Keychain access across the relink.
+
+**Security boundary:** keep the per-application Keychain ACL. Do not use `security add-generic-password -A`, broad trusted-app lists, plaintext files, WebView localStorage, or committed certificate/private-key material.
 
 ---
 
@@ -727,6 +749,7 @@ Continue Phase 1. The cancelled Chat/Agents suppression initiative must not be r
 12. **Next acceptance — v0.0.67 Rust/Tauri validation:** run `validate-overlay.sh`, `cargo fmt --check` and `cargo test`, then check `cargo tauri dev`, managed REH process ownership, startup/shutdown lifecycle, Tauri IPC, native menus/dialogs and Keychain persistence. GitHub Authentication is already user-verified successful and persistent. Do not expand this gate into unrelated VS Code/Workbench/extension issues.
 13. **Next acceptance — v0.0.68 Open VSX gallery:** rebuild and stage the Tauri REH package, verify the configured `extensionsGallery` is present in the selected runtime package, then test extension search/list/details/install in the Tauri WKWebView. This is a package-configuration acceptance item, not a general upstream Workbench bug-fix workstream.
 14. **Next acceptance — v0.0.69 native menubar:** run the structural coverage validator and Rust tests, then complete the interactive checklist in `docs/MENUBAR-ACCEPTANCE.md` for all top-level menus and visible enabled descendants, including context refresh, extension contributions, shortcuts, native macOS roles, external links and Quit cleanup.
+15. **Next acceptance — v0.0.70 Keychain identity:** configure a stable macOS signing identity, run the signed `cargo tauri dev` runner, authorize existing secret items once and confirm repeated restarts and a later Rust rebuild do not prompt again.
 
 **Operator evidence (2026-12-26):** Chat/Agents surfaces visible; Chat answered a greeting after popup dismissal; native file/folder opening and file drag/drop work; File → Close Folder works in the active WKWebView; GitHub authentication survives a full Tauri application quit/relaunch through the Keychain-backed secret-storage path; Cmd+Q leaves runtime ownership stopped and no owned processes/listeners in the supplied diagnostics. REH readiness was previously accepted with management connection, Extension Host and Agent Host active.
 
