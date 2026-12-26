@@ -1,3 +1,10 @@
+## v0.0.66 — remove the final unresolved Wry runtime parameter
+
+- Fix the remaining Rust compile error reported after v0.0.65: `StartupContext.window` still declared `WebviewWindow<R>` after the coordinator's unnecessary `Runtime` generics had been removed. The field now uses Tauri's default-Wry `WebviewWindow` type.
+- Extend `validate-overlay.sh` to reject `WebviewWindow<R>`, `AppHandle<R>` and `<R: Runtime>` anywhere in `app/startup.rs`, preventing this incomplete generic removal from recurring.
+- Keep the change inside the Tauri startup coordinator; the REH/Workbench package and upstream VS Code sources are unchanged.
+- The operator's latest `cargo test` still failed at compile time with E0425 before this correction. Fresh `cargo fmt --check`, `cargo test`, full overlay validation and runtime acceptance remain pending.
+
 ## v0.0.65 — align startup coordinator with Tauri's default Wry runtime
 
 - Fix the four E0308 compile errors reported by the operator: the new StartupContext had been generic over Runtime, but the existing server package resolver, readiness and shutdown APIs accept Tauri's default Wry AppHandle.
