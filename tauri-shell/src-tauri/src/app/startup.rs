@@ -14,19 +14,19 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::sync::mpsc;
 use std::thread;
-use tauri::{App, Manager, Runtime, WebviewWindow};
+use tauri::{App, Manager, WebviewWindow};
 use url::Url;
 
 type SetupResult<T> = Result<T, Box<dyn std::error::Error>>;
 
-enum StartupPreparation<R: Runtime> {
-    Ready(StartupContext<R>),
+enum StartupPreparation {
+    Ready(StartupContext),
     Handled,
 }
 
 /// Owns the ordered setup of the local REH server and Workbench navigation.
 /// Preparation is explicit and completes before the server process is spawned.
-struct StartupContext<R: Runtime> {
+struct StartupContext {
     window: WebviewWindow<R>,
     server_dir: PathBuf,
     executable: PathBuf,
@@ -43,7 +43,7 @@ struct StartupContext<R: Runtime> {
     runtime_lock: RuntimeLock,
 }
 
-pub(super) fn initialize<R: Runtime>(app: &mut App<R>) -> SetupResult<()> {
+pub(super) fn initialize(app: &mut App) -> SetupResult<()> {
     install_native_menu(app)?;
 
     let window = app
@@ -56,8 +56,8 @@ pub(super) fn initialize<R: Runtime>(app: &mut App<R>) -> SetupResult<()> {
     }
 }
 
-impl<R: Runtime> StartupContext<R> {
-    fn prepare(app: &mut App<R>, window: WebviewWindow<R>) -> SetupResult<StartupPreparation<R>> {
+impl StartupContext {
+    fn prepare(app: &mut App, window: WebviewWindow) -> SetupResult<StartupPreparation> {
         let server_dir = match resolve_server_directory(app.handle()) {
             Ok(directory) => directory,
             Err(error) => {
@@ -82,7 +82,10 @@ impl<R: Runtime> StartupContext<R> {
         if !executable.is_file() {
             let error = io::Error::new(
                 io::ErrorKind::NotFound,
-                format!("VS Code server executable not found: {}", executable.display()),
+                format!(
+                    "VS Code server executable not found: {}",
+                    executable.display()
+                ),
             );
             #[cfg(debug_assertions)]
             {
@@ -129,16 +132,13 @@ impl<R: Runtime> StartupContext<R> {
         let user_data_dir = app_data_dir.join("user-data");
         let extensions_dir = app_data_dir.join("extensions");
         let logs_dir = app_data_dir.join("logs");
-        for directory in [
-            &server_data_dir,
-            &user_data_dir,
-            &extensions_dir,
-            &logs_dir,
-        ] {
+        for directory in [&server_data_dir, &user_data_dir, &extensions_dir, &logs_dir] {
             prepare_private_directory(directory)?;
         }
         restore_tauri_chat_features(&user_data_dir)?;
-        eprintln!("Restored built-in Chat/Agents access in the Tauri profile (one-time migration).");
+        eprintln!(
+            "Restored built-in Chat/Agents access in the Tauri profile (one-time migration)."
+        );
 
         let session_id = uuid::Uuid::new_v4().simple().to_string();
         runtime_lock.mark_starting(&session_id, &executable)?;
@@ -178,7 +178,7 @@ impl<R: Runtime> StartupContext<R> {
         }))
     }
 
-    fn launch(self, app: &mut App<R>) -> SetupResult<()> {
+    fn launch(self, app: &mut App) -> SetupResult<()> {
         let Self {
             window,
             server_dir,
@@ -220,8 +220,7 @@ impl<R: Runtime> StartupContext<R> {
             .stderr(Stdio::piped());
 
         #[cfg(unix)]
-        unsafe
-        {
+        unsafe {
             command.pre_exec(|| {
                 if libc::setpgid(0, 0) == -1 {
                     return Err(io::Error::last_os_error());
@@ -273,20 +272,21 @@ impl<R: Runtime> StartupContext<R> {
                     let target = format!("http://127.0.0.1:{port}/?tkn={token}");
                     match Url::parse(&target) {
                         Ok(url) => {
-                            let pending_requests =
-                                if let Some(state) = app_handle.try_state::<ServerProcess>() {
-                                    match state.publish_workbench_url(url.clone()) {
-                                        Ok(pending) => pending,
-                                        Err(error) => {
-                                            eprintln!(
-                                                "Could not read pending Finder open requests: {error}"
-                                            );
-                                            Vec::new()
-                                        }
+                            let pending_requests = if let Some(state) =
+                                app_handle.try_state::<ServerProcess>()
+                            {
+                                match state.publish_workbench_url(url.clone()) {
+                                    Ok(pending) => pending,
+                                    Err(error) => {
+                                        eprintln!(
+                                            "Could not read pending Finder open requests: {error}"
+                                        );
+                                        Vec::new()
                                     }
-                                } else {
-                                    Vec::new()
-                                };
+                                }
+                            } else {
+                                Vec::new()
+                            };
                             let pending_paths: Vec<PathBuf> =
                                 pending_requests.into_iter().flatten().collect();
                             let target = if pending_paths.is_empty() {
