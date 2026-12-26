@@ -20,3 +20,14 @@
 This run validates static overlay integration and staged Web extension resources. It does not mean that the Web/REH TypeScript build or a production Tauri bundle was compiled during this command.
 
 undefined
+
+## Runtime acceptance: Close Folder and GitHub session persistence — v0.0.63 — 2026-12-26
+
+- [x] Operator confirms File → Close Folder works in the active Tauri WKWebView.
+- [x] Operator confirms the GitHub authenticated session remains available after fully quitting and reopening the Tauri application.
+- [x] The full-restart result verifies that the Keychain-backed secret-storage path successfully persists and retrieves the GitHub session in the tested macOS development runtime.
+- [ ] Rebuild and stage the Web/REH runtime after the Workbench patchers; record the package commit/version and selected server path.
+- [ ] Run `cargo fmt --check` and `cargo test` on the current branch revision for version-matched native evidence.
+- [ ] Production app signing, notarization, clean-machine installation and release publication remain pending.
+
+Evidence qualification: the runtime result above is operator-reported. No exact REH package identity, selected runtime path, terminal log, or fresh current-revision Cargo output accompanied the confirmation. It is therefore a feature runtime acceptance for the tested development build, not a claim that the remaining build and release gates passed.
