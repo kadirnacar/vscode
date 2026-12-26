@@ -2,9 +2,9 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.60  
+**Roadmap revision:** 0.0.61  
 **Baseline branch:** feat/tauri-shell-clean-start  
-**Latest branch HEAD reviewed before v0.0.60:** 13ad83a440e35fd4c56116640e455e4b366c3b95  
+**Latest branch HEAD reviewed before v0.0.61:** 87b4747fffc0b5ba68d0b23eec71d510626f2c7c  
 **Audit date:** 2026-12-26  
 **Current target:** macOS Apple Silicon (aarch64), Tauri v2, Rust native shell, VS Code Web/Remote Extension Host (REH) runtime.
 
@@ -211,6 +211,16 @@ The operator's v0.0.59 validator run passed its shell, startup diagnostics, Taur
 - [ ] Operator rerun of `cargo fmt --check` and `cargo test`; documentation/static shell changes do not replace native compilation evidence.
 
 No production Tauri installer is declared available by this revision. The GitHub Releases page is the canonical future download location; Phase 5 gates still require release build, artifact inspection, signing/notarization and clean-machine acceptance.
+
+## 2.9 Marketplace authentication-refresh validator fixture setup correction (v0.0.61)
+
+The operator reran the v0.0.60 instructions on macOS. The staged REH resource gate and all 20 packaged browser extension entrypoints passed. `cargo fmt --check` completed without diagnostics, and `cargo test` passed **41/41**. The overall overlay validator then stopped in `validate-workbench-integration.py`: the Marketplace auth-refresh fixture creates two source files in the same `agentHost` directory, but called `Path.mkdir(parents=True)` twice without `exist_ok=True`, raising `FileExistsError` on the second call. This is a test-fixture setup defect, not a Workbench patcher or runtime failure.
+
+- [x] Make both fixture directory-creation calls idempotent with `exist_ok=True`.
+- [x] Keep the two fixture source files and their existing patch/idempotence assertions unchanged.
+- [x] Record the operator's 41/41 Cargo test result and formatting check in docs/VALIDATION.md.
+- [ ] Operator rerun of `./tauri-shell/scripts/validate-overlay.sh`; complete Workbench integration and remaining final static checks are still unverified.
+- [ ] Re-run Cargo formatting/tests only if the operator wants a full version-matched evidence set; the v0.0.61 source delta is confined to the Python validator plus version/docs.
 
 ## 3. Baseline audit at 0.0.36
 
@@ -590,6 +600,7 @@ Continue Phase 1. The cancelled Chat/Agents suppression initiative must not be r
 8. **Close Folder and Keychain persistence — IMPLEMENTED IN v0.0.59, OPERATOR ACCEPTANCE PENDING:** rebuild the Web/REH runtime, stage the package, run Cargo checks and verify same-window Close Folder plus GitHub sign-in persistence across a full application restart.
 9. **Branch README and staged-resource validation — IMPLEMENTED IN v0.0.60, OPERATOR RERUN PENDING:** the new root README and platform roadmap are in place. The validator now accepts either the clean-checkout placeholder or a complete staged REH package; rerun `validate-overlay.sh` after pulling.
 10. **Platform expansion — ANALYSIS DOCUMENTED, IMPLEMENTATION PENDING:** after macOS release gates stabilize, start with Linux x86_64; then implement Windows x86_64/MSVC with Job Object process supervision and Windows credential storage.
+11. **Marketplace auth-refresh fixture — FIXED IN v0.0.61, OPERATOR RERUN PENDING:** the two fixture source paths share a parent; both `mkdir` calls now use `exist_ok=True`. Rerun the full overlay validator to confirm the remaining Workbench fixtures and final static checks pass.
 
 **Operator evidence (2026-12-26):** Chat/Agents surfaces visible; Chat answered a greeting after popup dismissal; native file/folder opening and file drag/drop reported working; Cmd+Q leaves runtime ownership stopped and no owned processes/listeners in the supplied diagnostics. REH readiness was previously accepted with management connection, Extension Host and Agent Host active.
 
