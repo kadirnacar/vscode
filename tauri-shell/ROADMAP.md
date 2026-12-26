@@ -2,7 +2,7 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.57  
+**Roadmap revision:** 0.0.58  
 **Baseline branch:** feat/tauri-shell-clean-start  
 **Baseline commit audited:** bec937b615796a34883bad40427d3127aabb484d  
 **Audit date:** 2026-12-26  
@@ -138,7 +138,7 @@ The first macOS runtime log showed that the Workbench reached its authenticated 
 - [x] Operator rebuilt and restaged the identity-verified 1.152.0 REH package; the native-menu test notification now succeeds without the prior IPC/CSP error.
 - [x] Operator runtime confirms GitHub provider registration, successful GitHub sign-in and working Agent Host agent execution after the v0.0.57 activation-order correction.
 - [x] Operator confirms that the session-bound Skills list is visible after GitHub sign-in.
-- [ ] Confirm the separate MCP server/installation-receipt listing loads with the authenticated session; this has not yet been explicitly verified.
+- [ ] Operator runtime verification that the separate MCP server/installation-receipt listing reloads after authentication without a Workbench reload.
 
 The `vsda.js` / `vsda_bg.wasm` 404s are not treated as a Tauri packaging regression: the OSS REH package does not include that optional Microsoft VS Code debug-handshake module. Missing source maps are diagnostics-only unless a separate runtime failure is observed.
 
@@ -153,9 +153,25 @@ The packaged browser verifier confirms that the GitHub Authentication browser en
 - [x] Operator runtime confirms that the GitHub Authentication extension activates and the provider registers without the previous five-second timeout.
 - [x] GitHub sign-in succeeds; the user confirms an authenticated session and successful Agent Host agent execution.
 - [x] Operator confirms that the session-bound Skills list appears after GitHub sign-in.
-- [ ] Confirm the separate MCP server/installation-receipt listing after authentication; current operator confirmation covers Skills only.
+- [x] Implement a Tauri-only post-authentication inventory invalidation for installed Skills/MCP receipts; operator runtime verification remains pending.
 
 Do not increase the upstream five-second timeout or suppress GitHub Authentication/Chat/Agents/Agent Host/MCP to hide this issue. If the timeout remains after this change, inspect **Developer: Show Logs… → Extension Host (Remote)** to capture the underlying extension activation exception.
+
+## 2.6 Post-authentication Skills/MCP inventory refresh (v0.0.58)
+
+The operator confirmed that GitHub Authentication activates, sign-in succeeds, the Agent Host agent runs, and the Skills list becomes visible after sign-in. The outstanding path is the separate session-bound installation inventory for installed Skills and MCP servers. Source tracing showed that AgentHostContribution awaits the authentication RPC to Agent Host, while AgentHostCustomizationMarketplaceInstallProvider only invalidates its CustomizationInventoryLoader for runtime customization changes and host lifecycle events. It does not observe completion of the Workbench-to-Agent-Host authentication handoff. An initial unauthenticated inventory read can therefore remain cached after a successful sign-in.
+
+- [x] Add an idempotent Tauri-only patcher that relays a no-secret authentication-completed event from AgentHostContribution to the Marketplace installation provider.
+- [x] Trigger inventory invalidation after initial Agent Host authentication and after default-account, authentication-provider and authentication-session changes complete their server authentication attempt.
+- [x] Keep token resolution, authentication RPCs, hidden SDK policy-session verification and all upstream authentication timeouts unchanged.
+- [x] Subscribe the existing Marketplace onDidChange event to the authentication invalidation so the current CustomizationInventoryLoader performs its normal refresh.
+- [x] Add isolated patcher-fixture coverage for source anchors, both-side wiring and idempotence; include the patcher in the Workbench and overlay validators.
+- [x] Apply the patcher in the Tauri Web/REH build before compile-web.
+- [ ] Operator runs validate-overlay.sh and the Web/REH build, then stages the rebuilt server distribution.
+- [ ] Runtime-accept installed Skills and MCP receipts refreshing after GitHub sign-in without manually reloading the Workbench.
+- [ ] Confirm that existing MCP configuration and installed receipt state are displayed correctly and remain functional after sign-in.
+
+The signal carries no credential, token or account data. Ordinary browser builds and non-Tauri server-distro sessions retain their upstream source behavior because the patch is only applied by the Tauri build script.
 
 ## 3. Baseline audit at 0.0.36
 

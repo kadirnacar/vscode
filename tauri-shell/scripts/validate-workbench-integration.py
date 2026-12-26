@@ -11,6 +11,7 @@ DIALOG_PATCHER = SCRIPTS / "apply-workbench-integration.py"
 MENU_PATCHER = SCRIPTS / "apply-menubar-integration.py"
 CSP_PATCHER = SCRIPTS / "apply-server-csp-integration.py"
 AUTH_PATCHER = SCRIPTS / "apply-server-distro-auth-activation.py"
+MARKETPLACE_AUTH_PATCHER = SCRIPTS / "apply-server-distro-marketplace-auth-refresh.py"
 DEFAULT_ACCOUNT_SOURCE = ROOT / "src/vs/workbench/services/accounts/browser/defaultAccount.ts"
 MENU_SOURCE = SHELL / "workbench" / "tauriNativeMenu.ts"
 SERVER_WEB_CLIENT = ROOT / "src/vs/server/node/webClientServer.ts"
@@ -36,7 +37,7 @@ def run_patcher(script: Path, checkout: Path) -> None:
         print(result.stdout, end="" if result.stdout.endswith("\n") else "\n")
 
 
-for path in (DIALOG_PATCHER, MENU_PATCHER, CSP_PATCHER, AUTH_PATCHER):
+for path in (DIALOG_PATCHER, MENU_PATCHER, CSP_PATCHER, AUTH_PATCHER, MARKETPLACE_AUTH_PATCHER):
     ast.parse(path.read_text(encoding="utf-8"))
 check("Workbench patcher Python syntax", True)
 
@@ -208,6 +209,91 @@ with tempfile.TemporaryDirectory(prefix="tauri-server-distro-auth-fixture-") as 
     run_patcher(AUTH_PATCHER, root)
     check("server-distro auth activation patch is idempotent",
           hashlib.sha256(source.read_bytes()).hexdigest() == first_hash)
+
+
+with tempfile.TemporaryDirectory(prefix="tauri-marketplace-auth-refresh-fixture-") as temp:
+    root = Path(temp)
+    chat = root / "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostChatContribution.ts"
+    provider = root / "src/vs/workbench/contrib/chat/browser/agentSessions/agentHost/agentHostCustomizationMarketplaceInstallProvider.ts"
+    chat.parent.mkdir(parents=True)
+    provider.parent.mkdir(parents=True)
+    chat.write_text(
+        """import { Event } from '../../../../../../base/common/event.js';
+class AgentHostContribution {
+\tprivate readonly _authTokenCache = new AgentHostAuthTokenCache();
+\t_enable() {
+\t\tstore.add(this._defaultAccountService.onDidChangeDefaultAccount(() => {
+\t\t\tthis._authenticateWithServer(this._getRootAgents()).catch(() => { /* best-effort */ });
+\t\t}));
+\t\tstore.add(this._authenticationService.onDidRegisterAuthenticationProvider(() => {
+\t\t\tthis._authenticateWithServer(this._getRootAgents()).catch(() => { /* best-effort */ });
+\t\t}));
+\t}
+\tprivate async _handleAuthenticationSessionsChanged(providerId: string, removedSessions: readonly AuthenticationSession[]): Promise<void> {
+\t\tawait this._authenticateWithServer(this._getRootAgents());
+\t}
+\tprivate async _authenticateWithServer(agents: readonly AgentInfo[]): Promise<void> {
+\t\ttry {
+\t\t} finally {
+\t\t\tif (isCurrent()) {
+\t\t\t\tthis._agentHostService.setAuthenticationPending(false);
+\t\t\t}
+\t\t\tif (isInitialAuthentication) {
+\t\t\t\tmark('code/agentHost/didAuthenticate');
+\t\t\t}
+\t\t}
+\t}
+\tprivate _registerAgent() {
+\t\tconst marketplaceInstallProvider = agent.provider === 'copilotcli'
+\t\t\t? store.add(this._instantiationService.createInstance(
+\t\t\t\tAgentHostCustomizationMarketplaceInstallProvider,
+\t\t\t\tagent.provider,
+\t\t\t\t() => this._resolveMarketplaceAuthenticationInteractively(this._protectedResourcesService.getProtectedResources(agent.provider) ?? []),
+\t\t\t\tundefined,
+\t\t\t))
+\t\t\t: undefined;
+\t}
+}
+""",
+        encoding="utf-8",
+    )
+    provider.write_text(
+        """class AgentHostCustomizationMarketplaceInstallProvider {
+\tconstructor(
+\t\tprivate readonly providerId: string,
+\t\tprivate readonly resolveAuthentication: () => Promise<boolean>,
+\t\tprivate readonly target: IAgentHostCustomizationMarketplaceTarget | undefined,
+\t\t@IAgentHostService agentHostService: IAgentHostService,
+\t) {
+\t\tthis.onDidChange = Event.any(
+\t\t\tthis._onDidChange.event,
+\t\t\tEvent.debounce(this.agentHostCustomizationService.onDidChangeCustomizations, () => undefined, 100, false, false, undefined, this._store),
+\t\t\thostChanged,
+\t\t);
+\t}
+}
+""",
+        encoding="utf-8",
+    )
+    run_patcher(MARKETPLACE_AUTH_PATCHER, root)
+    patched_chat = chat.read_text(encoding="utf-8")
+    patched_provider = provider.read_text(encoding="utf-8")
+    check("post-auth Marketplace fixture forwards completed Agent Host authentication",
+          "TAURI_SERVER_DISTRO_MARKETPLACE_AUTH_REFRESH_V0_0_58" in patched_chat
+          and "new Emitter<void>()" in patched_chat
+          and "refreshMarketplaceInventory = false" in patched_chat
+          and "this._onDidChangeMarketplaceAuthentication.fire()" in patched_chat
+          and "this._authenticateWithServer(this._getRootAgents(), true)" in patched_chat
+          and "this._onDidChangeMarketplaceAuthentication.event" in patched_chat)
+    check("Marketplace inventory subscribes to the authentication-change event",
+          "TAURI_SERVER_DISTRO_MARKETPLACE_AUTH_REFRESH_V0_0_58" in patched_provider
+          and "authenticationChanged: Event<void> | undefined" in patched_provider
+          and "...(authenticationChanged ? [authenticationChanged] : [])" in patched_provider)
+    first_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in (chat, provider)]
+    run_patcher(MARKETPLACE_AUTH_PATCHER, root)
+    second_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in (chat, provider)]
+    check("post-auth Marketplace inventory patch is idempotent across both sources",
+          first_hashes == second_hashes)
 
 with tempfile.TemporaryDirectory(prefix="tauri-workbench-menu-fixture-") as temp:
     root = Path(temp)

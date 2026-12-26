@@ -1,3 +1,15 @@
+## Post-authentication Skills/MCP inventory refresh — v0.0.58 — 2026-12-26
+
+- [x] Source trace confirmed that Agent Host authentication is awaited by AgentHostContribution, but the Marketplace installation inventory loader did not observe completion of that authentication handoff.
+- [x] Add a Tauri-only patcher that emits an inventory-invalidation event after the current authentication round completes; it carries no token, account or credential data.
+- [x] Wire the event into the existing Marketplace provider onDidChange event so CustomizationInventoryLoader uses its normal refresh path.
+- [x] Cover initial authentication, default-account changes, authentication-provider registration and authentication-session changes.
+- [x] Add an isolated two-file fixture for exact source anchors, event wiring and idempotence; add static build/overlay checks.
+- [ ] Operator run of ./tauri-shell/scripts/validate-overlay.sh.
+- [ ] Operator Web/REH build and package staging after pulling v0.0.58.
+- [ ] Runtime verification that installed Skills and MCP installation receipts refresh immediately after GitHub sign-in without reloading the Workbench.
+- [ ] Confirm the MCP list and session-bound SDK receipts are visible and usable after authentication. This is not yet accepted based on the Skills-list confirmation alone.
+
 ## GitHub Authentication activation ordering — v0.0.57 — 2026-12-26
 
 - [x] Operator verified all 20 packaged browser extension entrypoints, including `github-authentication`, and both required TypeScript browser assets.

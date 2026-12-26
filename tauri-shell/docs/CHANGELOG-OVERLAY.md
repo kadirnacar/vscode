@@ -1,3 +1,12 @@
+## v0.0.58 — refresh Agent Host Marketplace inventory after authentication
+
+- Trace the post-login path from Workbench IAuthenticationService session changes through authenticateProtectedResources to the Agent Host Copilot runtime and its credential-verified SDK policy session.
+- Add an idempotent Tauri-only Workbench patcher that emits a no-secret invalidation event after Agent Host authentication completes, including the initial authentication round and subsequent account/provider/session changes.
+- Subscribe the existing Marketplace installation provider to that event. Its existing onDidChange signal triggers the current CustomizationInventoryLoader to retry installed Skills/MCP receipt listing; no parallel inventory or custom retry loop is introduced.
+- Preserve all upstream token resolution and verification, the SDK hidden policy session, authentication timeout and non-Tauri runtime behavior.
+- Add fixture/idempotence validation and invoke the patcher before compile-web; include it in the overlay inventory and authoritative roadmap.
+- Runtime confirmation of post-login installed Skills/MCP receipts, the overlay validator and Web/REH rebuild remain operator acceptance steps.
+
 ## v0.0.57 — defer Web server-distro GitHub provider activation until the remote host is ready
 
 - Add an idempotent Workbench patcher for `DefaultAccountProvider.whenDefaultAccountAuthenticationProviderAvailable()`.
