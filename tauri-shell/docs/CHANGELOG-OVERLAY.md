@@ -1,3 +1,10 @@
+## v0.0.60 — branch README, platform compatibility roadmap and staged-resource validation
+
+- Publish a branch-specific root README that explains the Tauri product, three-layer architecture, current feature scope, measured advantages/trade-offs, macOS Apple Silicon build workflow, release status and platform support matrix while retaining the upstream Code - OSS project information below it.
+- Expand the authoritative roadmap with a source-based Windows/Linux compatibility audit, concrete porting dependencies, per-platform engineering stages and acceptance gates. Neither platform is represented as currently supported.
+- Correct the resource-placeholder validator: `copy-server-bundle.sh` uses `rsync --delete`, which intentionally removes `README-placeholder.txt` after a complete REH package is staged. Fresh checkouts must retain the tracked placeholder; staged checkouts must instead prove the required Node/REH files and packaged browser assets exist.
+- The operator's v0.0.59 validation output failed at the unconditional placeholder check. This correction has been committed, but the operator must rerun the validator; no post-fix PASS is claimed.
+
 ## v0.0.59 — single-WebView Close Folder and macOS Keychain authentication persistence
 
 - Fix the Tauri-only empty-workspace path: WorkspaceProvider.open() now navigates the current WKWebView for Close Folder/empty-window transitions instead of attempting a browser popup. The existing ew=true URL builder continues to preserve tkn and unrelated query state.
