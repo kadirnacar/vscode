@@ -1,3 +1,16 @@
+## Native macOS menubar smoke report — 2026-12-27; v0.0.73 correction pending retest
+
+Operator-reported results on the running Tauri application:
+
+- [x] Edit menu actions: PASS; all tested items worked.
+- [x] Selection menu: PASS; reported stable.
+- [x] Other menu groups: PASS at smoke-test level, excluding the File/New Window failures listed below.
+- [ ] File menu: FAIL — two entries appear with the label Close Folder. Clicking the upper entry closes the active file but leaves the folder view open; after this, opening another folder does not recover until the app is closed and relaunched.
+- [ ] File → New Window: FAIL — the app's WebView becomes completely white/blank; closing and reopening the app restores it.
+- [ ] After v0.0.73 rebuild, verify one canonical Close Folder item, successful empty-workspace transition, folder-to-folder reopen without app restart, and New Window without a white screen.
+
+The Edit/Selection/other-menu results are operator smoke evidence, not completion of the detailed per-item matrix. The two File failures are not accepted as fixed until the operator retests the v0.0.73 Workbench build.
+
 ## Open VSX gallery runtime acceptance — v0.0.72 — 2026-12-27
 
 - [x] Generated Tauri REH package reports commit `d22db4b3aa14dc079071a0b3847bfa55db737eb2`.

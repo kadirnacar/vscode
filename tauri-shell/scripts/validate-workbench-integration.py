@@ -333,18 +333,43 @@ with tempfile.TemporaryDirectory(prefix="tauri-single-webview-close-folder-fixtu
 """,
         encoding="utf-8",
     )
+    host_service = root / "src/vs/workbench/services/host/browser/browserHostService.ts"
+    host_service.parent.mkdir(parents=True)
+    host_service.write_text(
+        """class BrowserHostService {
+\tprivate async doOpenEmptyWindow(options?: IOpenEmptyWindowOptions): Promise<void> {
+\t\treturn this.doOpen(undefined, {
+\t\t\treuse: options?.forceReuseWindow,
+\t\t\tpayload: this.preservePayload(true /* empty window */, options)
+\t\t});
+\t}
+\tprivate async doOpen(workspace: IWorkspace, options?: IOpenWindowOptions): Promise<void> {
+\t\tif (options?.reuse) {
+\t\t\tawait this.handleExpectedShutdown(ShutdownReason.LOAD);
+\t\t}
+\t}
+}
+""",
+        encoding="utf-8",
+    )
     run_patcher(CLOSE_FOLDER_PATCHER, root)
     patched = source.read_text(encoding="utf-8")
+    host_patched = host_service.read_text(encoding="utf-8")
     check("Tauri Close Folder fixture navigates the current WKWebView before browser popup logic",
           "TAURI_SINGLE_WEBVIEW_CLOSE_FOLDER_V0_0_59" in patched
           and "if (!workspace && (mainWindow as Window & { __TAURI__?: unknown }).__TAURI__)" in patched
           and "mainWindow.location.href = targetHref;" in patched
           and patched.index("if (!workspace && (mainWindow") < patched.index("if (options?.reuse)")
           and "mainWindow.open(targetHref)" in patched)
-    first_hash = hashlib.sha256(source.read_bytes()).hexdigest()
+    check("Tauri New Window fixture performs expected shutdown before reusing the single WebView",
+          "TAURI_SINGLE_WEBVIEW_EMPTY_WINDOW_V0_0_73" in host_patched
+          and "reuse: !!(mainWindow as Window & { __TAURI__?: unknown }).__TAURI__ || options?.forceReuseWindow" in host_patched
+          and "await this.handleExpectedShutdown(ShutdownReason.LOAD)" in host_patched)
+    first_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in (source, host_service)]
     run_patcher(CLOSE_FOLDER_PATCHER, root)
-    check("single-WebView Close Folder patch is idempotent",
-          hashlib.sha256(source.read_bytes()).hexdigest() == first_hash)
+    second_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in (source, host_service)]
+    check("single-WebView Close Folder and New Window patches are idempotent",
+          first_hashes == second_hashes)
 
 
 with tempfile.TemporaryDirectory(prefix="tauri-keychain-secret-storage-fixture-") as temp:

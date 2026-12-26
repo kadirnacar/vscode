@@ -1,3 +1,13 @@
+## v0.0.73 — correct duplicate Close Folder and single-WebView New Window lifecycle
+
+- Filter the Tauri-native File menu so only the canonical `workbench.action.closeFolder` action is retained for the visible Close Folder label; suppress non-canonical duplicate labels and repeated copies of the same action.
+- Fix the Tauri-only BrowserHostService empty-window path: force a same-window reuse so VS Code completes its expected `ShutdownReason.LOAD` lifecycle before navigating the existing WKWebView to the empty-workspace route.
+- Retain the WorkspaceProvider Tauri adapter that preserves the current REH origin, token and unrelated URL query state; ordinary browser behavior remains unchanged.
+- Extend the isolated Workbench patcher fixture to cover BrowserHostService reuse/shutdown semantics and idempotence.
+- Extend the native-menubar static contract verifier to cover canonical Close Folder selection and the Tauri empty-window lifecycle.
+- Record operator smoke evidence: Edit works, Selection is stable and other menu groups were reported normal; duplicate Close Folder and New Window white-screen failures remain subject to macOS retest after a fresh REH build.
+- Operator must run the overlay validator, Cargo format/tests, rebuild/restage REH, then retest Close Folder followed by opening a different folder and File → New Window without restarting.
+
 ## v0.0.72 — record Open VSX runtime acceptance
 
 - Record the operator's 2026-12-27 validation of the generated Tauri REH package: all four Open VSX gallery endpoints were present.

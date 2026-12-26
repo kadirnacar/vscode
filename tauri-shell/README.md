@@ -1,6 +1,10 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.72**
+**Overlay version: v0.0.73**
+
+## Single-window File menu behavior (v0.0.73)
+
+The native File menu keeps the canonical Workbench `workbench.action.closeFolder` entry when duplicate Close Folder labels are present. File → New Window is intentionally implemented as an empty-workspace transition in the current WKWebView, not as a second native window. The Tauri-only BrowserHostService adapter marks that transition as a reuse so the Workbench completes its expected shutdown lifecycle before navigation. The operator must still rebuild the Web/REH runtime and verify Close Folder → open another folder and New Window on macOS before this correction is accepted.
 
 ## Open VSX gallery package selection (v0.0.71)
 

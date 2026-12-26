@@ -89,6 +89,19 @@ def main() -> int:
         and "getElectronMenuAccelerator()" in workbench,
     )
     check(
+        "File menu keeps one canonical Close Folder action and drops duplicate labels",
+        "menuId === 'file'" in workbench
+        and "canonicalCloseFolderPresent" in workbench
+        and "action.id !== 'workbench.action.closeFolder'" in workbench
+        and "closeFolderSerialized" in workbench,
+    )
+    check(
+        "Tauri empty-window/New Window transitions use the expected single-WebView shutdown lifecycle",
+        "apply-tauri-single-webview-close-folder.py" in (shell / "scripts/build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8")
+        and "TAURI_SINGLE_WEBVIEW_EMPTY_WINDOW_V0_0_73" in (shell / "scripts/apply-tauri-single-webview-close-folder.py").read_text(encoding="utf-8")
+        and "reuse: !!(mainWindow as Window & { __TAURI__?: unknown }).__TAURI__ || options?.forceReuseWindow" in (shell / "scripts/apply-tauri-single-webview-close-folder.py").read_text(encoding="utf-8"),
+    )
+    check(
         "multi-stroke chords remain in Workbench and unsupported native accelerators fall back safely",
         "!resolvedKeybinding.hasMultipleChords()" in workbench
         and "Could not resolve native accelerator" in workbench

@@ -2,7 +2,7 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.72  
+**Roadmap revision:** 0.0.73  
 **Baseline branch:** feat/tauri-shell-clean-start  
 **Latest operator-verified source baseline before v0.0.65:** 767205387302580d0c20d8ec740b91298736f197  
 **Audit date:** 2026-12-27  
@@ -327,7 +327,7 @@ The Extensions view was empty because the generated REH product metadata had no 
 
 ## 2.16 Native macOS menubar item-by-item acceptance (v0.0.69)
 
-**Status: SOURCE CONTRACT GATE IMPLEMENTED; interactive macOS acceptance pending.**
+**Status: SOURCE CONTRACT GATE IMPLEMENTED; partial interactive macOS smoke PASS with File/New Window defects corrected in v0.0.73, operator retest pending.**
 
 The current bridge mirrors eight actual VS Code menubar MenuIds (File, Edit, Selection, View, Go, Debug/Run, Terminal and Help), the Preferences submenu, and native Window roles. Every leaf Workbench item is sent through its original `MenuItemAction.run()`; nested `SubmenuItemAction` entries are recursively resolved. Tauri renders the menu, retains enablement/check state and supported single-stroke accelerators, and routes clicks back through unique action tokens.
 
@@ -342,7 +342,12 @@ The existing menu notes described an eight-step interactive acceptance, but the 
 - [x] Add `docs/MENUBAR-ACCEPTANCE.md` with the item-by-item macOS interaction matrix.
 - [x] Operator ran `./tauri-shell/scripts/validate-overlay.sh`; native-menubar structural coverage completed with PASS (2026-12-27).
 - [x] Operator ran `cargo fmt --check` and `cargo test`; the v0.0.70 Rust suite passed 43/43 (2026-12-27).
-- [ ] Operator completes every currently visible enabled menu item and nested child in `docs/MENUBAR-ACCEPTANCE.md`, marking context-dependent items N/A only with a recorded reason.
+- [x] Operator reports all Edit menu actions work and Selection menu operations are stable (2026-12-27).
+- [x] Operator reports the remaining menus behave normally in the smoke test, with the File/New Window failures below excluded.
+- [ ] Confirm File contains only one visible Close Folder action and that it runs `workbench.action.closeFolder`, not an editor-close command.
+- [ ] Confirm Close Folder returns to the empty Workbench and a new folder can be opened without restarting the app.
+- [ ] Confirm New Window transitions the single WKWebView to an empty Workbench without leaving a blank/white screen.
+- [ ] Operator completes every remaining currently visible enabled menu item and nested child in `docs/MENUBAR-ACCEPTANCE.md`, marking context-dependent items N/A only with a recorded reason.
 - [ ] Verify context refresh, extension-contributed menu additions/removal, single-stroke accelerators, multi-stroke Workbench chords, native external links, notification, Window roles, Dock reopen and Quit cleanup.
 
 **Scope:** Tauri native menu creation, Tauri IPC/action-token relay, Rust-owned native roles and native macOS integration. Do not modify unrelated upstream Workbench or extension bugs.
@@ -372,6 +377,27 @@ The Rust secret-storage provider uses the macOS login Keychain. Keychain generic
 - [ ] Repeat the restart once more after a Rust source relink on v0.0.71 and confirm the stable identity still avoids prompts.
 
 **Security boundary:** keep the per-application Keychain ACL. Do not use `security add-generic-password -A`, broad trusted-app lists, plaintext files, WebView localStorage, or committed certificate/private-key material.
+
+---
+
+## 2.18 Single-WebView File menu and empty-window lifecycle correction (v0.0.73)
+
+**Status: IMPLEMENTED; source fixtures added; static and macOS runtime acceptance pending.**
+
+The operator's first interactive native-menubar smoke test (2026-12-27) confirmed Edit and Selection behavior and reported the other menu groups as working, but exposed three related File/empty-window failures: two File entries displayed as Close Folder; the upper entry closed the active file rather than closing the folder; after that transition a newly selected folder did not reopen until the app was restarted; and File → New Window left the WKWebView blank/white until relaunch.
+
+- [x] Prefer the canonical `workbench.action.closeFolder` command in the Tauri File menu when multiple resolved actions share the visible Close Folder label; suppress non-canonical and repeated Close Folder entries without changing Workbench or browser menus.
+- [x] Make Tauri's empty-window path count as a current-window reuse in BrowserHostService so `handleExpectedShutdown(ShutdownReason.LOAD)` completes before `WorkspaceProvider` navigates to `ew=true`.
+- [x] Keep the actual empty-workspace URL transition inside the current WKWebView, preserving the local REH origin, connection token and unrelated query state.
+- [x] Extend isolated patcher/idempotence fixtures for both WorkspaceProvider navigation and BrowserHostService shutdown ordering.
+- [x] Extend the native-menubar structural validator to enforce canonical Close Folder filtering and the single-WebView empty-window lifecycle adapter.
+- [ ] Operator pulls v0.0.73 and reruns `validate-overlay.sh`, `cargo fmt --check` and `cargo test`; the Workbench patcher is covered by the static integration fixture.
+- [ ] Rebuild/restage the Web/REH package and launch `cargo tauri dev`.
+- [ ] Verify exactly one Close Folder entry; confirm it empties the workspace, then open a different folder without quitting.
+- [ ] Verify File → New Window returns the current single window to an empty Workbench without a white screen and can subsequently open a folder.
+- [ ] Re-run Edit, Selection and representative remaining menu actions to confirm no regression.
+
+**Architecture policy:** the current product owns one Tauri window and one WKWebView. File → New Window therefore means an empty Workbench transition in the existing native window; it must not create an unmanaged browser popup or blank WebView. Multi-window support remains a separate future design.
 
 ---
 
@@ -756,14 +782,14 @@ Continue Phase 1. The cancelled Chat/Agents suppression initiative must not be r
 11. **Marketplace auth-refresh fixture — USER-VERIFIED FIX IN v0.0.61:** after changing both `mkdir` calls to `exist_ok=True`, the complete operator run passes the Marketplace authentication-refresh fixture and all remaining overlay checks.
 12. **v0.0.67 Rust/Tauri validation — USER-VERIFIED PASS, extended by v0.0.70:** the operator's current static validation passed, `cargo fmt --check` passed after a direct rustfmt correction, and `cargo test` passed 43/43. v0.0.71 adds the resolver-order test; rerun Cargo checks after pulling.
 13. **v0.0.68 Open VSX gallery — RUNTIME USER-VERIFIED PASS:** REH package commit `d22db4b3aa14dc079071a0b3847bfa55db737eb2`, version `1.152.0`; four endpoints, Extensions list/search/details/install all passed on 2026-12-27. Installed extension activation/target compatibility remains to be checked.
-14. **Next acceptance — v0.0.69 native menubar:** static structural gate and Rust DTO tests passed (operator output, 2026-12-27); complete the interactive checklist in `docs/MENUBAR-ACCEPTANCE.md` for all top-level menus and visible enabled descendants, including context refresh, extension contributions, shortcuts, native macOS roles, external links and Quit cleanup.
+14. **v0.0.69 native menubar — PARTIAL USER-VERIFIED SMOKE:** Edit actions work, Selection is stable and other menu groups were reported normal. File still has duplicate Close Folder behavior and New Window can leave a white WKWebView; v0.0.73 adds canonical menu filtering and a proper single-WebView empty-window shutdown transition. Runtime retest is pending.
 15. **v0.0.70 Keychain identity — INITIAL RUNTIME USER-VERIFIED PASS:** the operator launched and fully restarted the app; GitHub authentication persisted and no Keychain access/password dialog appeared. One additional post-relink restart is retained as a final regression check.
 
 **Operator evidence (2026-12-27):** the full overlay static validator passed, including Open VSX configuration, native menubar structural coverage and Keychain signing-runner fixtures; `cargo fmt --check` passed after the rustfmt correction; `cargo test` passed 43/43; the running Tauri app retained GitHub authentication after a full quit/relaunch without a Keychain access/password prompt.
 
 **Earlier operator evidence (2026-12-26):** Chat/Agents surfaces visible; Chat answered a greeting after popup dismissal; native file/folder opening and file drag/drop work; File → Close Folder works in the active WKWebView; GitHub authentication survives a full Tauri application quit/relaunch through the Keychain-backed secret-storage path; Cmd+Q leaves runtime ownership stopped and no owned processes/listeners in the supplied diagnostics. REH readiness was previously accepted with management connection, Extension Host and Agent Host active.
 
-**Not yet accepted:** the v0.0.71 resolver-order test still needs operator Cargo validation; installed Open VSX extension target compatibility/activation; item-by-item native menubar runtime acceptance; another post-relink Keychain restart; repeated process lifecycle checks; Dock reopen/close-to-hide; Finder associations; and packaged release integrity. GitHub Authentication persistence and the first no-prompt full restart are user-verified PASS. Copilot Chat, Agent, Skills/MCP and unrelated Workbench behavior are outside active scope. Keep Phase 1 IN PROGRESS until applicable Rust/Tauri exit-gate evidence is collected.
+**Not yet accepted:** the v0.0.71 resolver-order test and v0.0.73 static patcher/menu tests still need operator validation; installed Open VSX extension target compatibility/activation; File Close Folder and New Window runtime retest after rebuilding the Workbench; remaining item-by-item native menubar acceptance; another post-relink Keychain restart; repeated process lifecycle checks; Dock reopen/close-to-hide; Finder associations; and packaged release integrity. GitHub Authentication persistence and the first no-prompt full restart are user-verified PASS. Copilot Chat, Agent, Skills/MCP and unrelated Workbench behavior are outside active scope. Keep Phase 1 IN PROGRESS until applicable Rust/Tauri exit-gate evidence is collected.
 
 ## 8. Key project documentation
 

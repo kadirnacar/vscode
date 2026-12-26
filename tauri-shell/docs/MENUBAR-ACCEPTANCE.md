@@ -1,10 +1,25 @@
-# Native macOS menubar — item-by-item acceptance (v0.0.69)
+# Native macOS menubar — item-by-item acceptance (v0.0.73)
 
 ## Purpose and evidence rules
 
 This checklist verifies the native macOS menu bar that mirrors the VS Code Web/REH Workbench. The Workbench remains the authority for command execution; the Tauri Rust shell renders the native menu and relays the chosen action back to the original `MenuItemAction.run()`.
 
 The static verifier proves source wiring and menu-contract coverage. It does **not** prove that a real macOS menu click reaches and completes the target command. Mark an interactive item as passed only after clicking it in the running Tauri app and observing the expected behavior. Record items that are unavailable because their context or extension contribution is absent as **N/A**, not PASS.
+
+## Operator smoke report — 2026-12-27
+
+| Area | Reported result | Detail |
+|---|---|---|
+| Code - OSS application menu | PASS (smoke) | No issue reported. |
+| File | FAIL | Two Close Folder entries; upper item closes the file rather than the folder. Folder view remains and subsequent folder opening fails until app relaunch. |
+| File → New Window | FAIL | Main WKWebView becomes white/blank; app relaunch restores it. |
+| Edit | PASS (smoke) | All tested actions worked. |
+| Selection | PASS (smoke) | Stable. |
+| View, Go, Run, Terminal, Window, Help | PASS (smoke) | Reported as working normally; detailed item-by-item evidence remains pending. |
+
+v0.0.73 source correction: the native File serializer keeps the canonical `workbench.action.closeFolder` item and removes same-label duplicate contributions. The Tauri empty-window adapter now marks New Window as a current-window reuse so BrowserHostService performs its expected shutdown lifecycle before the WKWebView navigates to the empty workspace route.
+
+Retest after pulling v0.0.73, running the static validator and rebuilding/restaging the Web/REH package. Do not mark File or New Window as PASS until both workflows work without restarting the application.
 
 ## 1. Pre-flight
 
@@ -116,4 +131,4 @@ The static verifier proves source wiring and menu-contract coverage. It does **n
 
 For each menu, record **PASS / FAIL / N/A**, the menu-item label, the action observed, and any console/server-log error. Do not mark a menu fully accepted while one of its visible enabled descendants remains untested.
 
-**Acceptance status at v0.0.69:** source/IPC structure has an automated coverage gate; interactive macOS item-by-item acceptance is pending operator execution of this checklist.
+**Acceptance status at v0.0.73:** Edit and Selection plus remaining menu groups have operator smoke PASS; File Close Folder and New Window have reported FAIL results and require retest after the corrective Workbench rebuild. Detailed item-by-item acceptance remains pending.

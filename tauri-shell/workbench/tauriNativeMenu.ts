@@ -183,7 +183,7 @@ class TauriNativeMenuContribution extends Disposable implements IWorkbenchContri
 		const menus: ITauriNativeMenuDefinition[] = NATIVE_MENUS.map(entry => ({
 			id: entry.id,
 			title: entry.title,
-			items: entry.menuId ? this.serializeMenu(this.menus.get(entry.id), serialization, 0) : []
+			items: entry.menuId ? this.serializeMenu(this.menus.get(entry.id), serialization, 0, entry.id) : []
 		}));
 		const model: ITauriNativeMenuModel = {
 			menus,
@@ -221,14 +221,35 @@ class TauriNativeMenuContribution extends Disposable implements IWorkbenchContri
 	private serializeMenu(
 		menu: ReturnType<IMenuService['createMenu']> | undefined,
 		serialization: ISerializedMenu,
-		depth: number
+		depth: number,
+		menuId?: string
 	): ITauriNativeMenuItem[] {
 		if (!menu || depth > 8) {
 			return [];
 		}
+		const groups = menu.getActions();
+		const isFileMenu = menuId === 'file' && depth === 0;
+		const isCloseFolderAction = (action: MenuItemAction | SubmenuItemAction): action is MenuItemAction =>
+			action instanceof MenuItemAction && action.label.replace(/&/g, '').trim().toLowerCase() === 'close folder';
+		const canonicalCloseFolderPresent = isFileMenu && groups.some(([, actions]) =>
+			actions.some(action => isCloseFolderAction(action) && action.id === 'workbench.action.closeFolder'));
+		let closeFolderSerialized = false;
 		const result: ITauriNativeMenuItem[] = [];
-		for (const [, actions] of menu.getActions()) {
-			const serializedGroup = actions.map(action => this.serializeAction(action, serialization, depth)).filter((item): item is ITauriNativeMenuItem => !!item);
+		for (const [, actions] of groups) {
+			const serializedGroup = actions.map(action => {
+				if (isFileMenu && canonicalCloseFolderPresent && isCloseFolderAction(action)) {
+					if (action.id !== 'workbench.action.closeFolder') {
+						console.warn(`[Code - OSS Tauri] Ignoring duplicate File > Close Folder label from command '${action.id}'.`);
+						return undefined;
+					}
+					if (closeFolderSerialized) {
+						console.warn('[Code - OSS Tauri] Ignoring repeated File > Close Folder contribution.');
+						return undefined;
+					}
+					closeFolderSerialized = true;
+				}
+				return this.serializeAction(action, serialization, depth);
+			}).filter((item): item is ITauriNativeMenuItem => !!item);
 			if (serializedGroup.length === 0) {
 				continue;
 			}
