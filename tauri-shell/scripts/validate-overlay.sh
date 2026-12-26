@@ -62,11 +62,11 @@ with tempfile.TemporaryDirectory(prefix="tauri-keychain-signing-fixture-") as te
     cargo_args = root / "cargo-args.txt"
 
     (mock_bin / "rustc").write_text(r'''#!/bin/sh
-printf '%s\\n' 'host: aarch64-apple-darwin'
+printf '%s\n' 'host: aarch64-apple-darwin'
 ''', encoding="utf-8")
     (mock_bin / "cargo").write_text(r'''#!/bin/sh
 printf '%s' "${CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER:-}" > "$MOCK_CARGO_ENV"
-printf '%s\\n' "$@" > "$MOCK_CARGO_ARGS"
+printf '%s\n' "$@" > "$MOCK_CARGO_ARGS"
 ''', encoding="utf-8")
     for executable in (mock_bin / "rustc", mock_bin / "cargo"):
         executable.chmod(0o755)
@@ -113,7 +113,7 @@ case "$1" in
     [ -f "$MOCK_SIGNED_MARKER" ] && exit 0 || exit 1
     ;;
   --force)
-    printf '%s\\n' "$*" >> "$MOCK_CODESIGN_CALLS"
+    printf '%s\n' "$*" >> "$MOCK_CODESIGN_CALLS"
     touch "$MOCK_SIGNED_MARKER"
     exit 0
     ;;
@@ -126,7 +126,7 @@ exit 2
     app_args = root / "app-args.txt"
     app = root / "fixture-app"
     app.write_text(r'''#!/bin/sh
-printf '%s\\n' "$@" >> "$MOCK_APP_ARGS"
+printf '%s\n' "$@" >> "$MOCK_APP_ARGS"
 ''', encoding="utf-8")
     app.chmod(0o755)
     env["MOCK_SIGNED_MARKER"] = str(signed_marker)
