@@ -116,7 +116,8 @@ def main() -> int:
         '#[serde(tag = "kind", rename_all = "camelCase")]' in native
         and "native_menu_model_rejects_unknown_item_kinds" in rust_tests
         and "native_menu_model_deserializes_nested_vs_code_actions" in rust_tests
-        and "native_menu_model_preserves_action_state_and_snake_case_tokens" in rust_tests,
+        and "native_menu_model_preserves_action_state_and_snake_case_tokens" in rust_tests
+        and "native_menu_model_rejects_actions_without_tokens" in rust_tests,
     )
 
     application_tokens = (
