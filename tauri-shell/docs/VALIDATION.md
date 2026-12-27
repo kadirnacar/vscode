@@ -58,6 +58,27 @@ VSCODE_SEQUENTIAL_NATIVE_INSTALLS=1 PNPM_CONFIG_FROZEN_LOCKFILE=true corepack pn
 
 If it fails again, retain the complete output so the underlying hook exception can be inspected. Do not proceed to Web/REH compilation until the root install passes.
 
+## macOS Web/REH package verification and staging — operator PASS (2026-12-28)
+
+The operator reports running both commands:
+
+```bash
+./tauri-shell/scripts/build-web-runtime-macos-arm64.sh
+./tauri-shell/scripts/copy-server-bundle.sh
+```
+
+The supplied output confirms:
+
+- 20 browser extension entrypoints passed verification.
+- Both required TypeScript web assets passed: `extensions/typescript-language-features/dist/browser/extension.js` and `extensions/typescript-language-features/dist/browser/typescript/tsserver.web.js`.
+- The complete REH package was copied to `tauri-shell/src-tauri/resources/vscode-server-web`; the staging command reported 4,354 files.
+- Source and staged `product.json` identity matched: commit `4c4de530fa87e6f7391c3e7e89d96ed4446bbfaa`, version `1.152.0`.
+- The staged launcher is `bin/code-server-oss` and is present/executable.
+
+The supplied excerpt does not include the full `compile-web` and REH Gulp completion output or the build script's explicit `[PASS] Server launcher smoke check` line. Those individual assertions are not inferred from the staging result; retain/check the complete build log. The operator has also not supplied the Workbench patcher `git diff`, Node/pnpm versions for this build, or a local `git status`/lockfile diff.
+
+**Source identity alignment before release:** the REH product commit is `4c4de530...`, while the remote branch at the time of evidence review was `e4f9edc...`. GitHub comparison confirms the seven intervening commits changed only `tauri-shell` roadmap, plan, validation, changelog, README and overlay-version documentation; no runtime/build source files changed. Nevertheless, the final release gate requires exact checkout/REH identity. Pull the latest overlay documentation commit and rebuild/restage from that exact checkout before producing the `.app` and `.dmg`.
+
 ## Phase 5 production acceptance — not yet claimed
 
 The following are implementation gates, not recorded PASS results:
