@@ -66,6 +66,7 @@ def main() -> int:
             "if (tauri?.core?.invoke && options?.forceReuseWindow)",
             "await this.handleExpectedShutdown(ShutdownReason.LOAD)",
             "buildTauriWorkspaceNavigationUrl(",
+            "this.preservePayload(true /* empty window */, options)",
             "mainWindow.location.href = targetUrl.toString();",
         )
         absent = [value for value in expected if value not in source]
