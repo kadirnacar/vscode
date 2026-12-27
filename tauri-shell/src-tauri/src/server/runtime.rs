@@ -8,9 +8,9 @@ mod readiness;
 #[cfg(test)]
 pub(crate) use lifecycle::stop_child_preserving_handle;
 pub(crate) use lifecycle::{shutdown_managed_server, stop_managed_server, stop_server};
-pub(crate) use ownership::{verify_active_runtime_lock, RuntimeLock};
 #[cfg(test)]
 pub(crate) use ownership::{parse_runtime_record, process_entry_matches_record, RuntimeRecord};
+pub(crate) use ownership::{verify_active_runtime_lock, RuntimeLock};
 pub(crate) use process::ServerProcess;
 pub(crate) use readiness::wait_for_tcp_listener;
 #[cfg(test)]
