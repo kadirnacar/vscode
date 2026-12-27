@@ -1,3 +1,11 @@
+## v0.0.122 — same-Mac baseline app bundle installed
+
+- Record operator-reported read-only dry-run evidence that `~/Applications/Code - OSS (Tauri).app` is now present as the intended same-Mac baseline installation.
+- Record the preserved `AdHoc-Baseline.app` inside the private lifecycle backup; clarify that helper discovery of this backup copy is not a second active installation.
+- Keep the app launch/profile-continuity checks pending; bundle discovery alone does not prove settings, workspace, extension or GitHub state is usable.
+- Retain Keychain secret continuity as not exercised because the dedicated app-specific secret index is still absent; the dry run made no changes.
+- Keep true upgrade/rollback gated on a distinguishable later app build; app-only uninstall/reinstall can be tested independently after baseline profile verification.
+
 ## v0.0.121 — lifecycle preflight: no installed app or Keychain baseline
 
 - Record operator-reported read-only dry-run PASS: app-owned Application Support/cache/preferences/WebKit data exists; no app bundle was found in standard Applications locations; the app-specific Keychain index was not found; no files or Keychain items were modified.
