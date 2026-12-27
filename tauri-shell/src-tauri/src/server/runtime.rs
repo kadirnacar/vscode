@@ -7,9 +7,11 @@ mod lifecycle;
 mod ownership;
 mod process;
 mod readiness;
+#[cfg(windows)]
+mod windows_job;
 
 pub(crate) use lifecycle::{shutdown_managed_server, stop_managed_server, stop_server};
-pub(crate) use ownership::{verify_active_runtime_lock, RuntimeLock};
+pub(crate) use ownership::{verify_active_runtime_lock, RuntimeAttachment, RuntimeLock};
 pub(crate) use process::ServerProcess;
 pub(crate) use readiness::wait_for_tcp_listener;
 
