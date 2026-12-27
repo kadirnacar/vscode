@@ -171,54 +171,54 @@ impl StartupContext {
         let (server_mode, server_port, token) = match RuntimeLock::acquire_without_recovery(
             &app_data_dir.join(RUNTIME_LOCK_FILE),
         ) {
-                Ok(mut runtime_lock) => {
-                    let endpoint = if runtime_lock.has_active_session()? {
-                        wait_for_shared_server(&app_data_dir, STARTUP_TIMEOUT)?
-                    } else {
-                        None
-                    };
-                    if let Some((port, token)) = endpoint {
-                        eprintln!("Adopted shared VS Code Workbench origin: http://127.0.0.1:{port}/");
-                        (
-                            ServerMode::Attached {
-                                runtime_lock: Some(runtime_lock),
-                            },
-                            port,
-                            token,
-                        )
-                    } else {
-                        runtime_lock.recover_previous_session()?;
-                        prepare_owned_server(&app_data_dir, &executable, runtime_lock)?
-                    }
+            Ok(mut runtime_lock) => {
+                let endpoint = if runtime_lock.has_active_session()? {
+                    wait_for_shared_server(&app_data_dir, STARTUP_TIMEOUT)?
+                } else {
+                    None
+                };
+                if let Some((port, token)) = endpoint {
+                    eprintln!("Adopted shared VS Code Workbench origin: http://127.0.0.1:{port}/");
+                    (
+                        ServerMode::Attached {
+                            runtime_lock: Some(runtime_lock),
+                        },
+                        port,
+                        token,
+                    )
+                } else {
+                    runtime_lock.recover_previous_session()?;
+                    prepare_owned_server(&app_data_dir, &executable, runtime_lock)?
                 }
-                Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
-                    // Only attach to a busy root runtime lock when it is owned
-                    // by another window using the new lease protocol. A legacy
-                    // pre-v0.0.76 owner could stop its server independently and
-                    // must be fully quit before this shared-origin model starts.
-                    if !has_live_other_instances(&app_data_dir, &instance_id)? {
-                        return Err(io::Error::new(
-                            io::ErrorKind::WouldBlock,
-                            "the shared REH lock is held by a legacy Tauri process without a window lease; quit all existing Code - OSS (Tauri) windows, then relaunch",
-                        ).into());
-                    }
-                    if let Some((port, token)) = wait_for_shared_server(&app_data_dir, STARTUP_TIMEOUT)?
-                    {
-                        eprintln!("Attached to shared VS Code Workbench origin: http://127.0.0.1:{port}/");
-                        (ServerMode::Attached { runtime_lock: None }, port, token)
-                    } else {
-                        // The former owner may have failed while starting. Recheck
-                        // the lock and take over only after its process ownership
-                        // record can be safely recovered.
-                        let mut runtime_lock = RuntimeLock::acquire_without_recovery(
-                            &app_data_dir.join(RUNTIME_LOCK_FILE),
-                        )?;
-                        runtime_lock.recover_previous_session()?;
-                        prepare_owned_server(&app_data_dir, &executable, runtime_lock)?
-                    }
+            }
+            Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
+                // Only attach to a busy root runtime lock when it is owned
+                // by another window using the new lease protocol. A legacy
+                // pre-v0.0.76 owner could stop its server independently and
+                // must be fully quit before this shared-origin model starts.
+                if !has_live_other_instances(&app_data_dir, &instance_id)? {
+                    return Err(io::Error::new(
+                        io::ErrorKind::WouldBlock,
+                        "the shared REH lock is held by a legacy Tauri process without a window lease; quit all existing Code - OSS (Tauri) windows, then relaunch",
+                    ).into());
                 }
-                Err(error) => return Err(error.into()),
-            };
+                if let Some((port, token)) = wait_for_shared_server(&app_data_dir, STARTUP_TIMEOUT)?
+                {
+                    eprintln!("Attached to shared VS Code Workbench origin: http://127.0.0.1:{port}/");
+                    (ServerMode::Attached { runtime_lock: None }, port, token)
+                } else {
+                    // The former owner may have failed while starting. Recheck
+                    // the lock and take over only after its process ownership
+                    // record can be safely recovered.
+                    let mut runtime_lock = RuntimeLock::acquire_without_recovery(
+                        &app_data_dir.join(RUNTIME_LOCK_FILE),
+                    )?;
+                    runtime_lock.recover_previous_session()?;
+                    prepare_owned_server(&app_data_dir, &executable, runtime_lock)?
+                }
+            }
+            Err(error) => return Err(error.into()),
+        };
         eprintln!("Using shared VS Code Workbench origin: http://127.0.0.1:{server_port}/");
 
         Ok(StartupPreparation::Ready(Self {
