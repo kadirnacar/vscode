@@ -304,9 +304,11 @@ class AgentHostContribution {
 with tempfile.TemporaryDirectory(prefix="tauri-workspace-navigation-fixture-") as temp:
     root = Path(temp)
     (root / "src/vs/workbench").mkdir(parents=True)
-    (root / "tauri-shell/workbench").mkdir(parents=True)
+    (root / "tauri-shell/workbench/tests").mkdir(parents=True)
     navigation_helper = (SHELL / "workbench/tauriWorkspaceNavigation.ts").read_text(encoding="utf-8")
+    navigation_test = (SHELL / "workbench/tests/tauriWorkspaceNavigation.test.ts").read_text(encoding="utf-8")
     (root / "tauri-shell/workbench/tauriWorkspaceNavigation.ts").write_text(navigation_helper, encoding="utf-8")
+    (root / "tauri-shell/workbench/tests/tauriWorkspaceNavigation.test.ts").write_text(navigation_test, encoding="utf-8")
 
     workspace_source = root / "src/vs/code/browser/workbench/workbench.ts"
     workspace_source.parent.mkdir(parents=True)
@@ -374,12 +376,16 @@ class BrowserHostService {
     check("New Window still invokes a separate Tauri application process",
           "tauri.core.invoke<void>('open_new_window'" in patched_host
           and "this.preservePayload(true /* empty window */, options)" in patched_host)
-    check("Workspace action retains the upstream empty-workspace command",
-          "TAURI_CLOSE_FOLDER_ACTION_TRACE" not in patched_action
-          and "return hostService.openWindow({ forceReuseWindow: true" in patched_action)
-    before = [hashlib.sha256(p.read_bytes()).hexdigest() for p in (workspace_source, host_source, action_source)]
+    check("upstream workspace action retains the native empty-workspace request",
+          "return hostService.openWindow({ forceReuseWindow: true" in patched_action
+          and "[Code - OSS Tauri]" not in patched_action)
+    route_test_target = root / "src/vs/workbench/services/host/test/browser/tauriWorkspaceNavigation.test.ts"
+    check("focused workspace-navigation unit test is installed in the VS Code test tree",
+          route_test_target.is_file()
+          and route_test_target.read_text(encoding="utf-8") == navigation_test)
+    before = [hashlib.sha256(p.read_bytes()).hexdigest() for p in (workspace_source, host_source, action_source, route_test_target)]
     run_patcher(nav_script, root)
-    after = [hashlib.sha256(p.read_bytes()).hexdigest() for p in (workspace_source, host_source, action_source)]
+    after = [hashlib.sha256(p.read_bytes()).hexdigest() for p in (workspace_source, host_source, action_source, route_test_target)]
     check("workspace navigation patcher is idempotent", before == after)
 
 with tempfile.TemporaryDirectory(prefix="tauri-workbench-startup-diagnostics-fixture-") as temp:

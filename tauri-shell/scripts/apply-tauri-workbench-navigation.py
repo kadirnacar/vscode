@@ -7,6 +7,8 @@ WORKBENCH_PATH = Path("src/vs/code/browser/workbench/workbench.ts")
 HOST_PATH = Path("src/vs/workbench/services/host/browser/browserHostService.ts")
 NAVIGATION_SOURCE = Path("tauri-shell/workbench/tauriWorkspaceNavigation.ts")
 NAVIGATION_TARGET = Path("src/vs/workbench/services/host/browser/tauriWorkspaceNavigation.ts")
+NAVIGATION_TEST_SOURCE = Path("tauri-shell/workbench/tests/tauriWorkspaceNavigation.test.ts")
+NAVIGATION_TEST_TARGET = Path("src/vs/workbench/services/host/test/browser/tauriWorkspaceNavigation.test.ts")
 WORKBENCH_METHOD = """\tasync open(workspace: IWorkspace, options?: { reuse?: boolean; payload?: object }): Promise<boolean> {
 \t\t// TAURI_WORKBENCH_NAVIGATION_V1
 \t\tconst isTauriWorkspaceNavigation = !!(mainWindow as Window & { __TAURI__?: unknown }).__TAURI__;
@@ -68,10 +70,15 @@ def main():
     root=Path(sys.argv[1]).resolve()
     if not (root/"src/vs/workbench").is_dir(): raise SystemExit(f"[FAIL] Not a VS Code checkout: {root}")
     src,dst=root/NAVIGATION_SOURCE,root/NAVIGATION_TARGET
+    test_src, test_dst = root/NAVIGATION_TEST_SOURCE, root/NAVIGATION_TEST_TARGET
     if not src.is_file(): raise SystemExit(f"[FAIL] Navigation helper missing: {src}")
+    if not test_src.is_file(): raise SystemExit(f"[FAIL] Navigation test source missing: {test_src}")
     dst.parent.mkdir(parents=True,exist_ok=True)
     if not dst.is_file() or dst.read_bytes()!=src.read_bytes():
         shutil.copyfile(src,dst); print("[PASS] Installed Tauri navigation helper.")
+    test_dst.parent.mkdir(parents=True,exist_ok=True)
+    if not test_dst.is_file() or test_dst.read_bytes()!=test_src.read_bytes():
+        shutil.copyfile(test_src,test_dst); print("[PASS] Installed focused workspace-navigation tests.")
     wp=root/WORKBENCH_PATH; w=wp.read_text(encoding="utf-8")
     w=ensure_import(w,"import { buildTauriWorkspaceNavigationUrl } from '../../../workbench/services/host/browser/tauriWorkspaceNavigation.js';","import { create } from '../../../workbench/workbench.web.main.internal.js';","WorkspaceProvider")
     w=replace_method(w,"\tasync open(workspace: IWorkspace, options?: { reuse?: boolean; payload?: object }): Promise<boolean> {","\tprivate createTargetUrl(workspace: IWorkspace",WORKBENCH_METHOD,"WorkspaceProvider.open")
