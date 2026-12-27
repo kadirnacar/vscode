@@ -1,3 +1,24 @@
+## v0.0.108 production/test visibility audit — implementation handoff
+
+Implemented in the current source:
+- Bundle identity and validation are now scoped to the server module; the existing crate-level bundle tests use a cfg(test) adapter.
+- Initial-payload parsing is kept within server, with a test-only facade preserving its regression coverage.
+- Runtime ownership record parsing, process identity matching and child-shutdown test helpers are no longer exposed as crate-wide production APIs. Test-only adapters preserve the current test call sites.
+- The file-permission helper is limited to the server module and descendants; the Workbench URL observation accessor is test-only.
+- validate-overlay.sh now checks these production/test visibility boundaries.
+
+Parent-baseline operator evidence: the operator supplied PASS for validate-overlay.sh, cargo fmt --check and cargo test (55 passed, 0 failed) on commit 4c0754d02478e30fd12d7a04a1bc8a284ed99b2e, using staged REH commit 8dd63f6ccfeace3ad4f52d8003ead52878ac5c23 / version 1.152.0. This evidence predates v0.0.108 and does not validate the changes in this handoff.
+
+Validation required on the operator Mac for this revision:
+```bash
+./tauri-shell/scripts/validate-overlay.sh
+cd tauri-shell/src-tauri
+cargo fmt --check
+cargo test
+```
+
+Expected unit-test count remains 55 unless unrelated test configuration changes; the exact current-source result must be recorded after the commands run. Workbench/REH build and runtime acceptance are separate gates; this visibility-only change does not imply a Web build or runtime pass.
+
 ## v0.0.107 typed process/package boundary errors — implementation handoff
 
 Implemented in the current source:

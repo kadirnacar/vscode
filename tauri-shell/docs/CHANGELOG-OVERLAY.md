@@ -1,3 +1,15 @@
+## v0.0.108 — narrow production and test-helper visibility
+
+- Keep server-bundle identity and validation implementation scoped to the server module; expose a small crate-level adapter only under cfg(test).
+- Keep the initial Workbench payload parser within server and route unit tests through a test-only facade.
+- Scope RuntimeRecord, runtime-record parsing, process identity matching, shutdown helpers and process-group coordination to the runtime module.
+- Move the crate-level runtime test hooks behind explicit cfg(test) adapters; the test representation of RuntimeRecord is not present in production builds.
+- Restrict private-file-permission implementation to server descendants and compile the Workbench URL observation accessor only for tests.
+- Extend validate-overlay.sh with structural visibility assertions for the production/test boundary.
+- Preserve runtime behavior and existing regression cases; no shared-state ownership or lifecycle semantics are changed.
+- Operator validation of parent source commit 4c0754d02478e30fd12d7a04a1bc8a284ed99b2e was supplied as PASS: overlay static validation, cargo fmt --check, and 55/55 unit tests. The v0.0.108 source itself still requires a fresh run before acceptance.
+- Continue the Phase 1 shared-state audit after this visibility slice is validated.
+
 ## v0.0.107 — add typed package/process boundary errors
 
 - Add `ServerBoundaryError` with stable categories for package resolution, package validation, REH process spawn and listener readiness.

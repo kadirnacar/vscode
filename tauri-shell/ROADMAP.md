@@ -2,33 +2,34 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.107  
+**Roadmap revision:** 0.0.108  
 **Baseline branch:** feat/tauri-shell-clean-start  
 **Latest operator-verified source baseline before v0.0.65:** 767205387302580d0c20d8ec740b91298736f197  
-**Audit date:** 2026-12-27  
+**Audit date:** 2026-12-28  
 **Current target:** macOS Apple Silicon (aarch64), Tauri v2, Rust native shell, VS Code Web/Remote Extension Host (REH) runtime.
 
 ---
 
-## Current focus — Rust module visibility and shared-state audit (Phase 1) (v0.0.107)
+## Current focus — production visibility and test-only helper boundary (Phase 1) (v0.0.108)
 
-The shared-origin multi-instance process lifecycle in §2.19 is now **USER-VERIFIED PASS (2026-12-27)**. Operator snapshots proved two distinct Tauri processes holding separate window leases against one REH process, one localhost origin/listener and one stable connection-token fingerprint. Both shutdown orders were exercised: closing the secondary while the primary remained, and closing the REH-owner/primary first while the secondary remained. In both cases the shared REH stayed available to the surviving window; quitting the final window released all leases, stopped the REH process group and removed the listener. See [MULTI-INSTANCE-RUNTIME-V0.0.76.md](docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md) and [VALIDATION.md](docs/VALIDATION.md).
+The operator supplied a clean local checkout at commit 4c0754d02478e30fd12d7a04a1bc8a284ed99b2e on feat/tauri-shell-clean-start, with validate-overlay.sh, cargo fmt --check and cargo test all passing (55 passed, 0 failed). The staged REH identity reported for that parent source baseline is commit 8dd63f6ccfeace3ad4f52d8003ead52878ac5c23, version 1.152.0.
 
-The operator now reports **§2.20 repeated empty-workspace navigation FULL PASS (2026-12-27)**: Close Folder → empty Workbench → open another folder works repeatedly in both primary and secondary Tauri windows. The runtime used repository HEAD `b5a9eada7fe4240399ca17558a43b10b18f997f5`, overlay `0.0.102`, and staged REH package commit `8dd63f6ccfeace3ad4f52d8003ead52878ac5c23` / version `1.152.0`. §2.19 shared-origin multi-instance process lifecycle is also USER-VERIFIED PASS. The operator also confirms **§2.16 native macOS menubar interaction FULL PASS (2026-12-27)**: all menu sections and menu-test actions are accepted, including the Code - OSS application menu. The operator reports `validate-overlay.sh`, `cargo fmt --check` and `cargo test` all PASS. The menu matrix is closed; do not repeat this acceptance step. §2.17 stable macOS Keychain identity is now **USER-VERIFIED FULL PASS (2026-12-27)**. After a Rust source relink the executable was signed with the stable Apple Development identity; the next launch reused the signature; strict codesign verification passed for `com.kadirnacar.code-tauri`; GitHub authentication remained active and no application Keychain access/password prompt appeared. The accepted binary CDHash is `d06dd6bc4d1e7eac8552dcd6abe730d4e134cf85`. The operator confirms **§2.19 cross-window Workbench acceptance FULL PASS (2026-12-27)**: New Window starts with an empty Workbench while leaving the originating project unchanged; settings, theme, installed extensions and GitHub authentication are visible and usable in both windows; and separate folders can be opened and closed independently while the shared REH/origin remains usable. The operator also confirms **§2.21 Reload Window acceptance FULL PASS (2026-12-27)** through both the Command Palette and extension command API, with the current project restored and the same REH process/origin reconnected. These close the current cross-window and reload runtime gates. The next implementation priority is Phase 1 typed domain errors and consistent structured diagnostics at process/package boundaries.
+v0.0.108 implements the first visibility-audit slice: internal bundle-validation and runtime-record helpers are scoped to their owning server/runtime modules; crate-level test access is provided only through explicit cfg(test) adapters; low-level file-permission and process-group helpers are restricted to their nearest parent module; and the Workbench URL observation accessor is omitted from production builds. The existing shared REH ownership model and user-visible behavior are unchanged.
 
+- [x] Keep bundle identity and bundle validation inside the server module; provide a test-only adapter for the existing bundle tests.
+- [x] Keep initial-payload parsing inside server; provide a test-only adapter for parser regression coverage.
+- [x] Keep runtime ownership records, parsers and process identity matching inside server::runtime; expose test-only adapters for existing unit tests.
+- [x] Restrict child shutdown, process-group coordination and private-file-permission helpers to their owning parent modules.
+- [x] Compile the Workbench URL observation accessor only for tests.
+- [x] Extend validate-overlay.sh to detect accidental widening of these visibility boundaries.
+- [ ] Run validate-overlay.sh, cargo fmt --check and cargo test against the v0.0.108 commit on the operator Mac.
+- [ ] Continue the Phase 1 audit of mutable shared state and ownership across startup, the Tauri-managed ServerProcess, instance leases and runtime locks.
 
-The strict macOS dependency-install failure persists after serializing the build and remote native pnpm roots. The direct Node smoke test of remote/.pnpmfile.mjs and hooks.updateConfig({}) passes, but the actual pnpm install still fails with ERR_PNPM_PNPMFILE_FAIL / Broken pipe (os error 32). pnpm 12.26.0 source shows that a broken pipe may arise while the CLI writes a request to its NodeWorker stdin; this indicates that the worker closed before accepting the request, rather than proving the hook body threw. v0.0.97 restores normal postinstall scheduling and adds minimal CommonJS, ESM, and real-TypeScript-import NodeWorker probes to diagnose-remote-pnpm-hook.sh. The operator must run the expanded diagnostic and share its probe matrix before a hook bypass or environment change is considered. The v0.0.95 STEP 18 source corrections remain in place and await operator validation.
+Acceptance state: this visibility slice is IMPLEMENTED, not yet operator-validated on its own commit. The supplied 55/55 Rust test result and static-validator PASS belong to the parent commit, not v0.0.108.
 
-- [x] Remove the superseded versioned workspace-route and action/menu tracing patchers.
-- [x] Preserve same-WebView empty-workspace navigation and separate-process New Window semantics in one patcher.
-- [x] Add focused URL-state and startup-stage helper tests.
-- [x] Instrument BrowserMain, IndexedDB, profile, workspace/storage and user-data startup stages only in Tauri.
-- [x] Operator static overlay/native-menubar contract validation was included in the v0.0.101 full static validator (`[PASS] Overlay static validation complete`); a fresh current-source run remains a separate preflight for §2.16.
-- [x] Operator rebuilt/restaged Web/REH and confirmed the package commit/version used for §2.20 (1.152.0; exact commit recorded in `docs/VALIDATION.md`).
-- [x] Repeated runtime navigation now passes; no storage workaround, IndexedDB edit or user-data reset was needed. Startup-stage log lines were not separately supplied.
-- [x] Runtime-accept repeated empty-workspace/open-folder transitions in both primary and secondary Tauri windows (operator-reported PASS, 2026-12-27).
+Separate build diagnostic: the strict macOS dependency install still reports ERR_PNPM_PNPMFILE_FAIL / Broken pipe (os error 32) after serializing the build and remote native pnpm roots. The direct Node hook smoke passes, but the actual pnpm install remains blocked; the NodeWorker probe matrix from diagnose-remote-pnpm-hook.sh is still required. This is separate from the Rust visibility work.
 
-**Acceptance state:** §2.20 runtime navigation is USER-VERIFIED PASS. Current-source Cargo checks and a fresh static/Web build remain separate gates; §2.16 interactive native-menubar acceptance is the next runtime task.
+---
 
 ## 1. Product vision and non-negotiable constraints
 
@@ -851,7 +852,7 @@ The user runs local Git/build/test commands in the Mac checkout unless they expl
 
 ## 7. Current execution queue
 
-Continue Phase 1 native-shell work. §2.16 native macOS menubar, §2.17 stable Keychain identity, §2.19 shared-origin/cross-window Workbench behavior, §2.20 repeated empty-workspace navigation and §2.21 Reload Window runtime acceptance are USER-VERIFIED FULL PASS. Typed package/process boundary errors are implemented in v0.0.107 with focused unit coverage; operator Rust/static validation is pending. The next implementation item is the Phase 1 production-visibility/shared-state audit. Exact staged Web/REH package identity and the previously recorded macOS dependency-install diagnostic remain separate items.
+Continue Phase 1 native-shell work. §2.16 native macOS menubar, §2.17 stable Keychain identity, §2.19 shared-origin/cross-window Workbench behavior, §2.20 repeated empty-workspace navigation and §2.21 Reload Window runtime acceptance are USER-VERIFIED FULL PASS. The operator has validated the v0.0.107 parent baseline with static validation and 55/55 Rust tests. The v0.0.108 production/test visibility slice is IMPLEMENTED; current-source validation is pending. Next, continue the mutable shared-state and ownership audit across startup, managed ServerProcess state, instance leases and runtime locks. The strict macOS pnpm Worker diagnostic remains a separate blocker.
 
 1. **Rust foundation — operator PASS (2026-12-27, v0.0.103 source baseline):** the operator reports `cargo fmt --check` and `cargo test` both passed. No test count was supplied.
 2. **Shared-origin New Window — MULTI-PROCESS LIFECYCLE USER-VERIFIED PASS:** two distinct Tauri processes share one REH server/origin/token; secondary-first and owner-first exit both preserve the shared server for the surviving window; the last exit stops it. Cross-window settings/theme/extensions/authentication and independent folder workflows remain pending.

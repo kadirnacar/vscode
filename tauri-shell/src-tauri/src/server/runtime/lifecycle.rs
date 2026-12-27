@@ -115,7 +115,7 @@ fn stop_shared_server(app_handle: &tauri::AppHandle, release_window_lease: bool)
     }
 }
 
-pub(super) fn stop_child_preserving_handle<F>
+pub(super) fn stop_child_preserving_handle<F>(
     child_guard: &mut Option<Child>,
     terminate_group: F,
 ) -> bool

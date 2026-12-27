@@ -54,7 +54,21 @@ These source paths are listed explicitly as an operator-facing map as well as in
 - `server::bundle`, `server::profile` and `server::runtime` separate package identity, private profile management and process supervision.
 - Runtime ownership/recovery, process state, TCP endpoint readiness and shutdown are separate nested slices with explicit APIs. A new window adopts an existing listener only after PID/PGID, session ID and canonical server executable verification. The REH child writes stdout/stderr to durable per-session files rather than through readers owned by the first Tauri process, allowing that process to exit while the shared server remains alive.
 
+## Production visibility and test-only helper boundaries (v0.0.108)
+
+Production pub(crate) APIs are reserved for operations consumed across the crate's feature boundaries. Helpers used only inside one feature remain private or pub(super), so implementation details do not become general crate APIs.
+
+- server/bundle.rs keeps ServerBundleIdentity and validate_server_bundle_directory within the server module. A small cfg(test) facade in server/mod.rs exposes the validator result to crate-level unit tests without making the bundle identity a production API.
+- server/instance.rs keeps the serialized initial-payload parser within server; crate-level tests reach it through a cfg(test) adapter.
+- server/runtime/ownership.rs keeps RuntimeRecord, its parser and process-entry matcher within the runtime module. server/runtime.rs provides test-only adapters, including a test representation of RuntimeRecord, for the existing recovery regression tests.
+- server/runtime/lifecycle.rs keeps the child-handle shutdown helper and process-group wait operation within the runtime module. The crate-level test facade exposes only the child-handle helper under cfg(test).
+- server/runtime/readiness.rs keeps readiness parsers test-only and visible only to their runtime parent; test adapters preserve the existing root-level test call sites.
+- server/profile.rs limits the private-file-permission primitive to the server module and its descendants. ServerProcess::current_workbench_url is compiled only for tests because production consumers use the publish/queue/stop operations instead.
+
+These changes narrow compile-time visibility only. They do not change lock ownership, process supervision, shared-origin routing, payload validation, file permissions, or shutdown behavior. The static overlay validator checks these visibility constraints so accidental widening is detected.
+
 ## Object-oriented boundaries in idiomatic Rust
+
 
 Rust does not use class inheritance. This design uses encapsulated state and behavior instead. `ServerProcess` owns its child handle, Workbench origin, pending native-open requests and runtime lock. Its methods publish the Workbench URL, queue requests until readiness and stop/reap the owned process. Callers no longer mutate its mutex fields directly. `RuntimeLock` encapsulates advisory-lock acquisition, state transitions and crash recovery. Native menu state similarly keeps its action-token map private.
 

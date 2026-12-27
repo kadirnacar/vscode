@@ -349,6 +349,13 @@ startup_source = (rust_root / "app" / "startup.rs").read_text(encoding="utf-8")
 lifecycle_source = (rust_root / "server" / "runtime" / "lifecycle.rs").read_text(encoding="utf-8")
 app_lifecycle_source = (rust_root / "app" / "lifecycle.rs").read_text(encoding="utf-8")
 process_source = (rust_root / "server" / "runtime" / "process.rs").read_text(encoding="utf-8")
+bundle_source = (rust_root / "server" / "bundle.rs").read_text(encoding="utf-8")
+server_source = (rust_root / "server" / "mod.rs").read_text(encoding="utf-8")
+instance_source = (rust_root / "server" / "instance.rs").read_text(encoding="utf-8")
+profile_source = (rust_root / "server" / "profile.rs").read_text(encoding="utf-8")
+runtime_source = (rust_root / "server" / "runtime.rs").read_text(encoding="utf-8")
+ownership_source = (rust_root / "server" / "runtime" / "ownership.rs").read_text(encoding="utf-8")
+readiness_source = (rust_root / "server" / "runtime" / "readiness.rs").read_text(encoding="utf-8")
 checks = {
     "tauri-plugin-dialog dependency": 'tauri-plugin-dialog = "2"' in cargo,
     "dialog plugin registration": '.plugin(tauri_plugin_dialog::init())' in rust,
@@ -442,6 +449,15 @@ checks = {
     "app.rs remains a thin application composition root": len(app_source.splitlines()) <= 60,
     "shared REH output is file-backed and survives Tauri owner exit": '.stdout(Stdio::from(stdout_log))' in startup_source and '.stderr(Stdio::from(stderr_log))' in startup_source and 'Stdio::piped()' not in startup_source,
     "Unix process-group helpers are platform-gated": '#[cfg(unix)]\nuse super::lifecycle::wait_for_process_group_exit' in rust and '#[cfg(unix)]\nuse super::ownership::terminate_owned_process_group' in rust,
+    "bundle validation data remains server-scoped with a test-only crate facade": 'pub(super) struct ServerBundleIdentity' in bundle_source and 'pub(super) fn validate_server_bundle_directory' in bundle_source and '#[cfg(test)]\npub(crate) struct ServerBundleIdentity' in server_source and '#[cfg(test)]\npub(crate) fn validate_server_bundle_directory' in server_source,
+    "initial payload parser is server-scoped with a test-only crate facade": 'pub(super) fn parse_initial_payload' in instance_source and '#[cfg(test)]\npub(crate) fn parse_initial_payload' in server_source,
+    "runtime ownership record and parser are runtime-scoped": 'pub(super) struct RuntimeRecord' in ownership_source and 'pub(super) fn parse_runtime_record' in ownership_source and '#[cfg(test)]\npub(crate) struct RuntimeRecord' in runtime_source and '#[cfg(test)]\npub(crate) fn parse_runtime_record' in runtime_source,
+    "process identity matcher is exposed to crate tests only": 'pub(super) fn process_entry_matches_record' in ownership_source and '#[cfg(all(test, unix))]\npub(crate) fn process_entry_matches_record' in runtime_source,
+    "child shutdown test helper is exposed to crate tests only": 'pub(super) fn stop_child_preserving_handle' in lifecycle_source and '#[cfg(test)]\npub(crate) fn stop_child_preserving_handle' in runtime_source,
+    "readiness parsers are test-only and runtime-scoped": '#[cfg(test)]\npub(super) fn parse_listening_port' in readiness_source and '#[cfg(test)]\npub(super) fn parse_port_token' in readiness_source,
+    "private file permission helper is limited to server descendants": 'pub(super) fn set_file_permissions_private' in profile_source,
+    "process-group coordination helpers are runtime-scoped": 'pub(super) fn wait_for_process_group_exit' in lifecycle_source and 'pub(super) fn terminate_owned_process_group' in ownership_source,
+    "Workbench URL observation accessor is test-only": '#[cfg(test)]\n    pub(crate) fn current_workbench_url' in process_source,
     "main.rs is a thin composition root": len((rust_root / 'main.rs').read_text(encoding='utf-8').splitlines()) <= 12,
 }
 for name, ok in checks.items():
