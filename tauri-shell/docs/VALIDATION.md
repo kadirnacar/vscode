@@ -107,6 +107,28 @@ The script installs frozen-lockfile dependencies; validates and rebuilds/stages 
 
 Do not paste credential values into chat or logs. Never report production artifacts as accepted until the full pipeline ends with `[PASS] STRICT NO-SKIP VALIDATION COMPLETE` and prints the artifact/manifest paths.
 
+## macOS production signing preflight — operator BLOCKED (2026-12-28)
+
+The operator verified the checkout before release preparation:
+
+- `git status --short` and `git diff` produced no output (clean worktree at that check).
+- `git pull --ff-only` returned `Already up to date`.
+- Checkout HEAD was `0847c30e213ec3cb3fd624f3ab0e33ffbfdb7661`.
+
+The operator ran:
+
+```bash
+security find-identity -v -p codesigning
+```
+
+The only valid identity listed was `Apple Development: ... (3LV8HNZYMF)`. No `Developer ID Application` identity was present, so the production signing preflight is **BLOCKED**. Do not run `validate-all-macos-no-skip.sh` until a valid Developer ID Application identity is installed and selected via `APPLE_SIGNING_IDENTITY`.
+
+The existence of a complete Apple notarization credential tuple was not checked/reported in this output. The runner also requires either `APPLE_API_KEY`, `APPLE_API_ISSUER`, readable `APPLE_API_KEY_PATH`, or the complete `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID` tuple. Check presence locally through the runner; never print or share the values.
+
+To create the required certificate, an authorized Apple Developer account member must use Certificates, Identifiers & Profiles → Certificates → + → Developer ID → Developer ID Application, create the CSR, download the issued `.cer`, and install it into the Mac's Keychain. Apple's current account help says this action requires the Account Holder role; cloud-managed Developer ID access has a separate admin-role route. See the [Apple Developer ID certificate instructions](https://developer.apple.com/help/account/certificates/create-developer-id-certificates/).
+
+After installation, verify that `security find-identity -v -p codesigning` lists a valid `Developer ID Application: ...` identity, then set `APPLE_SIGNING_IDENTITY` to the exact displayed identity and run the strict pipeline.
+
 ## Phase 5 production acceptance — not yet claimed
 
 The following are implementation gates, not recorded PASS results:
