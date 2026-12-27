@@ -793,8 +793,7 @@ fn attached_tauri_window_reuses_the_shared_workbench_origin() {
 
     let runtime_lock_path = root.join("runtime.lock");
     let runtime_owner = RuntimeLock::acquire_without_recovery(&runtime_lock_path).unwrap();
-    let runtime_attachment =
-        crate::server::RuntimeAttachment::open(&runtime_lock_path).unwrap();
+    let runtime_attachment = crate::server::RuntimeAttachment::open(&runtime_lock_path).unwrap();
     drop(runtime_owner);
 
     let url = url::Url::parse("http://127.0.0.1:61939/?tkn=shared-token").unwrap();
