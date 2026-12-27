@@ -1,3 +1,11 @@
+## v0.0.114 — record Web/REH browser verification and staging PASS
+
+- Record operator-reported Web/REH build and staging commands; 20 browser extension entrypoints and both required TypeScript browser assets passed verification.
+- Record successful staging of 4,354 files into `tauri-shell/src-tauri/resources/vscode-server-web`, with matching source/destination REH identity `4c4de530fa87e6f7391c3e7e89d96ed4446bbfaa` / `1.152.0` and the executable `bin/code-server-oss` launcher.
+- Keep the explicit `compile-web`/Gulp completion summaries and launcher `--help` smoke PASS line unclaimed because they were not present in the supplied excerpt; require full-log review.
+- Record that the REH package commit predates seven documentation-only overlay commits now on the remote branch; require a rebuild/restage from the latest checkout so the final release package identity matches HEAD.
+- No `.app`/`.dmg` build, distribution signing, notarization or clean-machine acceptance is claimed.
+
 ## v0.0.113 — record root frozen-lockfile install PASS and advance to Web/REH build
 
 - Record the successful subsequent root `corepack pnpm install --frozen-lockfile` run on pinned pnpm `12.26.0`; three project scripts completed, supply-chain lockfile checks passed and resolution was skipped because the lockfile was current.
