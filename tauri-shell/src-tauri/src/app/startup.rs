@@ -168,8 +168,9 @@ impl StartupContext {
         // Every Tauri process first tries to own or attach to the one shared
         // REH runtime. Active secondary windows keep their own instance leases,
         // but never create a second Workbench origin.
-        let (server_mode, server_port, token) =
-            match RuntimeLock::acquire_without_recovery(&app_data_dir.join(RUNTIME_LOCK_FILE)) {
+        let (server_mode, server_port, token) = match RuntimeLock::acquire_without_recovery(
+            &app_data_dir.join(RUNTIME_LOCK_FILE),
+        ) {
                 Ok(mut runtime_lock) => {
                     let endpoint = if runtime_lock.has_active_session()? {
                         wait_for_shared_server(&app_data_dir, STARTUP_TIMEOUT)?
@@ -177,10 +178,14 @@ impl StartupContext {
                         None
                     };
                     if let Some((port, token)) = endpoint {
-                        eprintln!(
-                            "Adopted shared VS Code Workbench origin: http://127.0.0.1:{port}/"
-                        );
-                        (ServerMode::Attached { runtime_lock: Some(runtime_lock) }, port, token)
+                        eprintln!("Adopted shared VS Code Workbench origin: http://127.0.0.1:{port}/");
+                        (
+                            ServerMode::Attached {
+                                runtime_lock: Some(runtime_lock),
+                            },
+                            port,
+                            token,
+                        )
                     } else {
                         runtime_lock.recover_previous_session()?;
                         prepare_owned_server(&app_data_dir, &executable, runtime_lock)?
@@ -197,12 +202,9 @@ impl StartupContext {
                             "the shared REH lock is held by a legacy Tauri process without a window lease; quit all existing Code - OSS (Tauri) windows, then relaunch",
                         ).into());
                     }
-                    if let Some((port, token)) =
-                        wait_for_shared_server(&app_data_dir, STARTUP_TIMEOUT)?
+                    if let Some((port, token)) = wait_for_shared_server(&app_data_dir, STARTUP_TIMEOUT)?
                     {
-                        eprintln!(
-                            "Attached to shared VS Code Workbench origin: http://127.0.0.1:{port}/"
-                        );
+                        eprintln!("Attached to shared VS Code Workbench origin: http://127.0.0.1:{port}/");
                         (ServerMode::Attached { runtime_lock: None }, port, token)
                     } else {
                         // The former owner may have failed while starting. Recheck
@@ -323,13 +325,21 @@ impl StartupContext {
                     let startup = wait_for_tcp_listener(server_port, STARTUP_TIMEOUT);
 
                     match startup {
-                        Ok(()) => match build_workbench_url(server_port, &token, initial_payload.as_deref()) {
+                        Ok(()) => match build_workbench_url(
+                            server_port,
+                            &token,
+                            initial_payload.as_deref(),
+                        ) {
                             Ok(url) => {
-                                let pending = if let Some(state) = app_handle.try_state::<ServerProcess>() {
+                                let pending = if let Some(state) =
+                                    app_handle.try_state::<ServerProcess>()
+                                {
                                     match state.publish_workbench_url(url.clone()) {
                                         Ok(pending) => pending,
                                         Err(error) => {
-                                            eprintln!("Could not read pending Finder open requests: {error}");
+                                            eprintln!(
+                                                "Could not read pending Finder open requests: {error}"
+                                            );
                                             Vec::new()
                                         }
                                     }
@@ -451,8 +461,8 @@ fn build_workbench_url(
     initial_payload: Option<&[(String, String)]>,
 ) -> io::Result<Url> {
     let target = format!("http://127.0.0.1:{port}/?tkn={token}");
-    let mut url = Url::parse(&target)
-        .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
+    let mut url =
+        Url::parse(&target).map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
     if let Some(payload) = initial_payload {
         let serialized = serde_json::to_string(payload)
             .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
@@ -461,11 +471,7 @@ fn build_workbench_url(
     Ok(url)
 }
 
-fn navigate_to_workbench(
-    window: WebviewWindow,
-    url: Url,
-    pending_requests: Vec<Vec<PathBuf>>,
-) {
+fn navigate_to_workbench(window: WebviewWindow, url: Url, pending_requests: Vec<Vec<PathBuf>>) {
     let pending_paths: Vec<PathBuf> = pending_requests.into_iter().flatten().collect();
     let target = if pending_paths.is_empty() {
         url
