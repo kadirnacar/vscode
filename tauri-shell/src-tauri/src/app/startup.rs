@@ -4,7 +4,7 @@ use crate::server::{
     load_or_create_connection_token, load_or_create_server_port, prepare_private_directory,
     read_persisted_server_port, recover_inactive_instance_runtimes, resolve_server_directory,
     restore_tauri_chat_features, stop_managed_server, stop_server, verify_active_runtime_lock,
-    wait_for_tcp_listener, InstanceLease, RuntimeLock, ServerBoundaryError,
+    wait_for_tcp_listener, InstanceLease, RuntimeAttachment, RuntimeLock, ServerBoundaryError,
     ServerBoundaryErrorKind, ServerProcess, RUNTIME_LOCK_FILE, SERVER_EXECUTABLE, STARTUP_TIMEOUT,
 };
 use crate::workspace::build_open_target_url;
@@ -12,6 +12,8 @@ use std::fs::{self, File, OpenOptions};
 use std::io;
 #[cfg(unix)]
 use std::os::unix::process::CommandExt;
+#[cfg(windows)]
+use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::thread;
@@ -31,6 +33,7 @@ enum ServerMode {
     },
     Attached {
         runtime_lock: Option<RuntimeLock>,
+        runtime_attachment: RuntimeAttachment,
     },
 }
 
@@ -200,9 +203,13 @@ impl StartupContext {
                 };
                 if let Some((port, token)) = endpoint {
                     eprintln!("Adopted shared VS Code Workbench origin: http://127.0.0.1:{port}/");
+                    let runtime_attachment = RuntimeAttachment::open(
+                        &app_data_dir.join(RUNTIME_LOCK_FILE),
+                    )?;
                     (
                         ServerMode::Attached {
                             runtime_lock: Some(runtime_lock),
+                            runtime_attachment,
                         },
                         port,
                         token,
@@ -228,7 +235,17 @@ impl StartupContext {
                     eprintln!(
                         "Attached to shared VS Code Workbench origin: http://127.0.0.1:{port}/"
                     );
-                    (ServerMode::Attached { runtime_lock: None }, port, token)
+                    let runtime_attachment = RuntimeAttachment::open(
+                        &app_data_dir.join(RUNTIME_LOCK_FILE),
+                    )?;
+                    (
+                        ServerMode::Attached {
+                            runtime_lock: None,
+                            runtime_attachment,
+                        },
+                        port,
+                        token,
+                    )
                 } else {
                     // The former owner may have failed while starting. Recheck
                     // the lock and take over only after its process ownership
@@ -280,9 +297,9 @@ impl StartupContext {
         app.manage(instance_lease);
 
         match server_mode {
-            ServerMode::Attached { runtime_lock } => {
+            ServerMode::Attached { runtime_lock, runtime_attachment } => {
                 let url = build_workbench_url(server_port, &token, initial_payload.as_deref())?;
-                let state = ServerProcess::attached(url.clone(), runtime_lock);
+                let state = ServerProcess::attached(url.clone(), runtime_lock, runtime_attachment);
                 let pending = state.publish_workbench_url(url.clone())?;
                 app.manage(state);
                 navigate_to_workbench(window, url, pending);
@@ -330,6 +347,8 @@ impl StartupContext {
                         Ok(())
                     });
                 }
+                #[cfg(windows)]
+                command.creation_flags(windows_sys::Win32::System::Threading::CREATE_SUSPENDED);
 
                 let child = command.spawn().map_err(|source| {
                     let error = ServerBoundaryError::from_io(
@@ -341,6 +360,14 @@ impl StartupContext {
                     error.report();
                     error
                 })?;
+                if let Err(error) = runtime_lock.adopt_spawned_child(&child) {
+                    let mut unregistered_child = Some(child);
+                    if stop_server(&mut unregistered_child) {
+                        let _ = runtime_lock.mark_stopped();
+                    }
+                    let _ = runtime_lock.recover_previous_session();
+                    return Err(error.into());
+                }
                 let child_pid = child.id();
                 if let Err(error) = runtime_lock.mark_running(child_pid, &session_id, &executable) {
                     let mut unregistered_child = Some(child);
