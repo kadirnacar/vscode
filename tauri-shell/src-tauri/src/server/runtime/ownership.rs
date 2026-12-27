@@ -8,11 +8,37 @@ use std::process::{Child, Command};
 #[cfg(unix)]
 use super::lifecycle::wait_for_process_group_exit;
 use super::{PROCESS_KILL_GRACE, PROCESS_TERM_GRACE};
-use crate::server::file_lock::{try_lock_exclusive, unlock_exclusive};
+use crate::server::file_lock::{lock_exclusive, try_lock_exclusive, unlock_exclusive};
+#[cfg(windows)]
+use super::windows_job::WindowsRuntimeJob;
 use crate::server::profile::set_file_permissions_private;
 
 pub(crate) struct RuntimeLock {
     file: File,
+    #[cfg(windows)]
+    job: WindowsRuntimeJob,
+}
+
+#[cfg(windows)]
+pub(crate) struct RuntimeAttachment {
+    _job: WindowsRuntimeJob,
+}
+
+#[cfg(not(windows))]
+pub(crate) struct RuntimeAttachment;
+
+impl RuntimeAttachment {
+    pub(crate) fn open(runtime_lock_path: &Path) -> io::Result<Self> {
+        #[cfg(windows)]
+        {
+            return Ok(Self { _job: WindowsRuntimeJob::open(runtime_lock_path)? });
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = runtime_lock_path;
+            Ok(Self)
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -33,6 +59,20 @@ impl RuntimeLock {
     /// session. The caller first checks whether the existing origin is healthy.
     pub(crate) fn acquire_without_recovery(path: &Path) -> io::Result<Self> {
         Self::acquire_inner(path, false)
+    }
+
+    /// On Windows, assign a suspended REH process to the shared Job Object
+    /// before it is resumed. Unix targets already isolate the child in a process group.
+    pub(crate) fn adopt_spawned_child(&self, child: &Child) -> io::Result<()> {
+        #[cfg(windows)]
+        {
+            self.job.assign_and_resume(child)
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = child;
+            Ok(())
+        }
     }
 
     fn acquire_inner(path: &Path, recover: bool) -> io::Result<Self> {
@@ -71,12 +111,33 @@ impl RuntimeLock {
             Ok(lock)
         }
 
-        #[cfg(not(unix))]
+        #[cfg(windows)]
+        {
+            let file = OpenOptions::new()
+                .create(true)
+                .truncate(false)
+                .read(true)
+                .write(true)
+                .open(path)?;
+            set_file_permissions_private(path)?;
+            try_lock_exclusive(&file, "another application instance holds the runtime lock")?;
+
+            let job = WindowsRuntimeJob::create_or_open(path)?;
+            let mut lock = Self { file, job };
+            if recover {
+                lock.recover_previous_session()?;
+            } else {
+                let _ = lock.read_record()?;
+            }
+            Ok(lock)
+        }
+
+        #[cfg(not(any(unix, windows)))]
         {
             let _ = path;
             Err(io::Error::new(
                 io::ErrorKind::Unsupported,
-                "the crash-safe runtime lock currently requires a Unix platform",
+                "crash-safe runtime locking is not implemented for this target",
             ))
         }
     }
@@ -202,7 +263,30 @@ impl RuntimeLock {
             terminate_process_group(process_group)?;
         }
 
-        #[cfg(not(unix))]
+        #[cfg(windows)]
+        {
+            let active = self.job.active_process_count()?;
+            if active == 0 {
+                eprintln!(
+                    "Previous Windows REH job for session {} has no live processes; stale metadata will be replaced.",
+                    record.session_id
+                );
+                return Ok(());
+            }
+            if !self.job.matches_server_record(&record)? {
+                return Err(io::Error::new(
+                    io::ErrorKind::PermissionDenied,
+                    "runtime lock references a Windows Job Object without a verifiable REH launcher/Node process; refusing to terminate it or start a second server",
+                ));
+            }
+            eprintln!(
+                "Recovering orphaned Code - OSS Windows REH session {} (PID {}).",
+                record.session_id, record.pid
+            );
+            self.job.terminate_and_wait(PROCESS_KILL_GRACE)?;
+        }
+
+        #[cfg(not(any(unix, windows)))]
         {
             let _ = record;
         }
@@ -240,7 +324,26 @@ pub(crate) fn verify_active_runtime_lock(path: &Path) -> io::Result<bool> {
     process_group_has_workbench_server(&record, record.pgid)
 }
 
-#[cfg(not(unix))]
+#[cfg(windows)]
+pub(crate) fn verify_active_runtime_lock(path: &Path) -> io::Result<bool> {
+    let contents = std::fs::read_to_string(path)?;
+    if contents.trim().is_empty() {
+        return Ok(false);
+    }
+    let record = parse_runtime_record(&contents).ok_or_else(|| {
+        io::Error::new(
+            io::ErrorKind::InvalidData,
+            "runtime.lock contains malformed ownership metadata; refusing to attach to its Workbench origin",
+        )
+    })?;
+    if record.state != "running" {
+        return Ok(false);
+    }
+    let job = WindowsRuntimeJob::open(path)?;
+    job.matches_server_record(&record)
+}
+
+#[cfg(not(any(unix, windows)))]
 pub(crate) fn verify_active_runtime_lock(_path: &Path) -> io::Result<bool> {
     Ok(false)
 }
