@@ -2,11 +2,11 @@
 
 The current empty-workspace navigation and blank Workbench startup acceptance is maintained in [WORKBENCH-WORKSPACE-NAVIGATION.md](WORKBENCH-WORKSPACE-NAVIGATION.md). Superseded route patcher experiments and old contradictory workspace-navigation PASS/FAIL history have been removed from this acceptance file.
 
-## Current status — v0.0.105 (2026-12-27)
+## Current status — v0.0.106 (2026-12-27)
 
 - **Repeated File → Close Folder/open-folder navigation: USER-VERIFIED FULL PASS.** The operator confirms the empty Workbench renders and repeated folder open/close cycles work in both primary and secondary Tauri windows without restarting.
 - **Native macOS menubar §2.16: USER-VERIFIED FULL PASS.** The operator explicitly confirms all native menu tests passed; the menu acceptance step is closed.
-- Reload Window has an operator-reported runtime PASS after the Tauri five-second storage-flush bound. The supplied evidence does not identify whether Command Palette and extension invocation were each tested.
+- **Reload Window §2.21: USER-VERIFIED FULL PASS.** Both Command Palette and extension API invocations reload the current project window, restore the workspace and reconnect to the same REH process/origin without a storage-flush timeout warning.
 - **Shared-origin multi-instance process lifecycle: FULL PASS.** Two distinct Tauri application processes held independent window leases while sharing one REH server, one localhost origin/listener and one connection-token fingerprint.
 - Secondary-first shutdown passed: the secondary lease was released while the primary and the same REH server/listener remained active.
 - Owner-first shutdown passed: after the primary/REH-owning Tauri process exited, its lease and `runtime.lock` were released while the secondary lease remained active and the same REH PID/PGID/session, listener, origin and token fingerprint remained available.
@@ -14,7 +14,8 @@ The current empty-workspace navigation and blank Workbench startup acceptance is
 - The v0.0.101 `validate-overlay.sh` run completed with `[PASS] Overlay static validation complete`. This is a static PASS and does not compile Rust or the VS Code TypeScript bundle.
 - The operator reports the latest `validate-overlay.sh`, `cargo fmt --check` and `cargo test` all PASS (2026-12-27); no test count was supplied. A separate Web/REH build result is not inferred.
 - **§2.17 stable macOS Keychain identity after Rust relink: USER-VERIFIED FULL PASS.** Stable Apple Development signing, subsequent signature reuse, strict codesign verification and GitHub session continuity without an application Keychain prompt were all confirmed.
-- Still pending: §2.19 cross-window settings/theme/extensions/authentication visibility; independent folder workflows; and exact current staged Web/REH build identity.
+- **§2.19 cross-window Workbench behavior: USER-VERIFIED FULL PASS.** New Window starts empty without disturbing the originating project; settings/theme/extensions/GitHub authentication are usable in both windows; separate folders can be opened/closed independently while the other window and shared REH remain usable.
+- Still pending: exact current staged Web/REH build identity and other release/package traceability gates.
 
 See [MULTI-INSTANCE-RUNTIME-V0.0.76.md](MULTI-INSTANCE-RUNTIME-V0.0.76.md) and [VALIDATION.md](VALIDATION.md) for the process evidence.
 

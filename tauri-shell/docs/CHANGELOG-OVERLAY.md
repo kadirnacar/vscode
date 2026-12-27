@@ -1,3 +1,12 @@
+## v0.0.106 — accept cross-window Workbench state and Reload Window
+
+- Record operator-confirmed §2.19 FULL PASS for empty New Window behavior, shared settings/theme/extensions/GitHub authentication and independent folder workflows.
+- Record operator-confirmed §2.21 FULL PASS for Command Palette and extension API reload paths, workspace restoration, same-REH/origin reconnection and normal storage flush without timeout warning.
+- Update the multi-instance runtime acceptance record, validation evidence, Phase 2 acceptance, README and roadmap.
+- Align the Phase 1 module inventory with existing `app/startup.rs`, `server/instance.rs`, `server/runtime/*` and `commands/*` modules.
+- Mark startup orchestration extraction, module separation and state-owning APIs complete based on current source.
+- Advance the next implementation focus to typed domain errors and structured process/package boundary diagnostics.
+- Documentation-only update; no Rust, Workbench, REH or runtime source changes and no new build/test result.
 ## v0.0.105 — accept stable macOS Keychain identity after Rust relink
 
 - Record operator-confirmed stable Apple Development signing after a forced Rust source relink.

@@ -2,7 +2,7 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.105  
+**Roadmap revision:** 0.0.106  
 **Baseline branch:** feat/tauri-shell-clean-start  
 **Latest operator-verified source baseline before v0.0.65:** 767205387302580d0c20d8ec740b91298736f197  
 **Audit date:** 2026-12-27  
@@ -10,11 +10,11 @@
 
 ---
 
-## Current focus — cross-window Workbench state and independent workspace behavior (§2.19) (v0.0.105)
+## Current focus — typed domain errors and boundary diagnostics (Phase 1) (v0.0.106)
 
 The shared-origin multi-instance process lifecycle in §2.19 is now **USER-VERIFIED PASS (2026-12-27)**. Operator snapshots proved two distinct Tauri processes holding separate window leases against one REH process, one localhost origin/listener and one stable connection-token fingerprint. Both shutdown orders were exercised: closing the secondary while the primary remained, and closing the REH-owner/primary first while the secondary remained. In both cases the shared REH stayed available to the surviving window; quitting the final window released all leases, stopped the REH process group and removed the listener. See [MULTI-INSTANCE-RUNTIME-V0.0.76.md](docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md) and [VALIDATION.md](docs/VALIDATION.md).
 
-The operator now reports **§2.20 repeated empty-workspace navigation FULL PASS (2026-12-27)**: Close Folder → empty Workbench → open another folder works repeatedly in both primary and secondary Tauri windows. The runtime used repository HEAD `b5a9eada7fe4240399ca17558a43b10b18f997f5`, overlay `0.0.102`, and staged REH package commit `8dd63f6ccfeace3ad4f52d8003ead52878ac5c23` / version `1.152.0`. §2.19 shared-origin multi-instance process lifecycle is also USER-VERIFIED PASS. The operator also confirms **§2.16 native macOS menubar interaction FULL PASS (2026-12-27)**: all menu sections and menu-test actions are accepted, including the Code - OSS application menu. The operator reports `validate-overlay.sh`, `cargo fmt --check` and `cargo test` all PASS. The menu matrix is closed; do not repeat this acceptance step. §2.17 stable macOS Keychain identity is now **USER-VERIFIED FULL PASS (2026-12-27)**. After a Rust source relink the executable was signed with the stable Apple Development identity; the next launch reused the signature; strict codesign verification passed for `com.kadirnacar.code-tauri`; GitHub authentication remained active and no application Keychain access/password prompt appeared. The accepted binary CDHash is `d06dd6bc4d1e7eac8552dcd6abe730d4e134cf85`. The next runtime priority is the remaining §2.19 cross-window behavior: settings, theme, extensions and authentication visibility, plus independent folder open/close workflows while the shared REH remains available. Cross-window settings/theme/extensions/authentication visibility and independent folder workflows remain separate pending scope.
+The operator now reports **§2.20 repeated empty-workspace navigation FULL PASS (2026-12-27)**: Close Folder → empty Workbench → open another folder works repeatedly in both primary and secondary Tauri windows. The runtime used repository HEAD `b5a9eada7fe4240399ca17558a43b10b18f997f5`, overlay `0.0.102`, and staged REH package commit `8dd63f6ccfeace3ad4f52d8003ead52878ac5c23` / version `1.152.0`. §2.19 shared-origin multi-instance process lifecycle is also USER-VERIFIED PASS. The operator also confirms **§2.16 native macOS menubar interaction FULL PASS (2026-12-27)**: all menu sections and menu-test actions are accepted, including the Code - OSS application menu. The operator reports `validate-overlay.sh`, `cargo fmt --check` and `cargo test` all PASS. The menu matrix is closed; do not repeat this acceptance step. §2.17 stable macOS Keychain identity is now **USER-VERIFIED FULL PASS (2026-12-27)**. After a Rust source relink the executable was signed with the stable Apple Development identity; the next launch reused the signature; strict codesign verification passed for `com.kadirnacar.code-tauri`; GitHub authentication remained active and no application Keychain access/password prompt appeared. The accepted binary CDHash is `d06dd6bc4d1e7eac8552dcd6abe730d4e134cf85`. The operator confirms **§2.19 cross-window Workbench acceptance FULL PASS (2026-12-27)**: New Window starts with an empty Workbench while leaving the originating project unchanged; settings, theme, installed extensions and GitHub authentication are visible and usable in both windows; and separate folders can be opened and closed independently while the shared REH/origin remains usable. The operator also confirms **§2.21 Reload Window acceptance FULL PASS (2026-12-27)** through both the Command Palette and extension command API, with the current project restored and the same REH process/origin reconnected. These close the current cross-window and reload runtime gates. The next implementation priority is Phase 1 typed domain errors and consistent structured diagnostics at process/package boundaries.
 
 
 The strict macOS dependency-install failure persists after serializing the build and remote native pnpm roots. The direct Node smoke test of remote/.pnpmfile.mjs and hooks.updateConfig({}) passes, but the actual pnpm install still fails with ERR_PNPM_PNPMFILE_FAIL / Broken pipe (os error 32). pnpm 12.26.0 source shows that a broken pipe may arise while the CLI writes a request to its NodeWorker stdin; this indicates that the worker closed before accepting the request, rather than proving the hook body threw. v0.0.97 restores normal postinstall scheduling and adds minimal CommonJS, ESM, and real-TypeScript-import NodeWorker probes to diagnose-remote-pnpm-hook.sh. The operator must run the expanded diagnostic and share its probe matrix before a hook bypass or environment change is considered. The v0.0.95 STEP 18 source corrections remain in place and await operator validation.
@@ -390,7 +390,7 @@ The Rust secret-storage provider uses the macOS login Keychain. Keychain generic
 
 ## 2.19 New Window follows upstream VS Code behavior with a shared Workbench origin (v0.0.76)
 
-**Status: SHARED-ORIGIN MULTI-PROCESS AND OWNER/FINAL-WINDOW LIFECYCLE USER-VERIFIED PASS; cross-window content/profile acceptance is the current runtime priority.**
+**Status: FULL USER-VERIFIED PASS (2026-12-27) — shared-origin lifecycle, cross-window Workbench state and independent folder workflows. Exact staged Web/REH package identity remains a separate traceability item.**
 
 The original upstream `workbench.action.newWindow` Action2 and its MenuRegistry entry remain authoritative. It calls `hostService.openWindow({ remoteAuthority: null })`. The Tauri-only BrowserHostService adapter translates that original host request into the scoped Rust `open_new_window` command; it does not replace the menu action or route New Window through the current WKWebView.
 
@@ -422,17 +422,20 @@ Operator runtime evidence from read-only `inspect-multi-instance-runtime.sh` sna
 
 Remaining operator acceptance (not established by these process snapshots):
 
-- [ ] Verify the new window visibly starts empty while the originating project window remains unchanged.
-- [ ] Verify settings, theme, installed extensions and GitHub authentication are visible/usable from both windows.
-- [ ] Verify different folders can be opened and closed independently while the shared origin/backend remains usable.
-- [ ] Repeat the empty-workspace/open-folder navigation matrix in primary and secondary windows; see §2.20.
+- [x] Operator confirms the new window visibly starts empty while the originating project window remains unchanged (2026-12-27).
+- [x] Operator confirms settings, theme, installed extensions and GitHub authentication are visible and usable from both windows (2026-12-27).
+- [x] Operator confirms different folders can be opened and closed independently while the shared origin/backend remains usable (2026-12-27).
+- [x] Repeat the empty-workspace/open-folder navigation matrix in primary and secondary windows; see the separate §2.20 acceptance record.
 - [ ] Re-run `cargo fmt --check` and `cargo test` on the exact current source revision before making a current Rust-gate claim.
 - [ ] Record the exact staged Web/REH package commit/version for the runtime session before making a package-identity claim.
+
+**Operator acceptance (2026-12-27):** the operator confirms all cross-window functional tests in this section passed. The exact staged Web/REH package commit/version was not included in the report and is not inferred; retain package identity as a separate traceability gate.
 
 **Architecture policy:** every New Window is a separate Tauri application process with one native window/WKWebView and one window lease. The REH server and browser origin are app-wide, not process-local. Do not create per-window server ports or origins: they split the Workbench's origin-scoped browser state.
 
 
 ---
+
 
 ## 2.20 Empty-workspace navigation and Workbench bootstrap diagnosis (v0.0.83)
 
@@ -455,7 +458,7 @@ See [WORKBENCH-WORKSPACE-NAVIGATION.md](docs/WORKBENCH-WORKSPACE-NAVIGATION.md) 
 
 ## 2.21 Reload Window completes when Tauri storage flush stalls (v0.0.100)
 
-**Status: OPERATOR-REPORTED RUNTIME PASS; FULL STATIC OVERLAY VALIDATION PASS (2026-12-27).**
+**Status: FULL USER-VERIFIED RUNTIME ACCEPTANCE PASS (2026-12-27) — Command Palette, extension API, workspace restoration and same-REH/origin reconnection.**
 
 The upstream `workbench.action.reloadWindow` action remains unchanged and continues to call `BrowserHostService.reload()`. That host method normally awaits `BrowserLifecycleService.withExpectedShutdown(RELOAD)`, which awaits the storage service's shutdown flush before calling `mainWindow.location.reload()`. If an IndexedDB-backed storage flush never settles, Command Palette and extension invocations can remain pending without reloading.
 
@@ -468,14 +471,15 @@ The Tauri-only patch bounds that wait to five seconds. A successful flush still 
 - [x] Preserve the ordinary browser path: await the full upstream shutdown flush, then reload.
 - [x] Extend the clean-checkout integration fixture to verify Tauri and non-Tauri branches, logging, timeout behavior and patcher idempotence.
 - [x] Operator ran `./tauri-shell/scripts/validate-overlay.sh`; it ended with `[PASS] Overlay static validation complete`, including inspector fixture, Tauri Workbench integration, reload fallback assertions and patcher idempotence.
-- [x] Operator reports that Reload Window now works in the running Tauri application (2026-12-27). The exact trigger path (Command Palette versus extension invocation) was not distinguished in the supplied result.
-- [ ] Separately verify Command Palette → Developer: Reload Window reloads the current project window and restores its workspace.
-- [ ] Separately verify an extension calling `vscode.commands.executeCommand('workbench.action.reloadWindow')` triggers the same reload path.
-- [ ] Confirm the app reconnects to the same REH process/origin and that normal storage writes complete without a timeout warning.
+- [x] Operator confirms the complete Reload Window runtime matrix passes via both call paths; the same project/workspace is restored and the shared REH connection is re-established (2026-12-27).
+- [x] Operator confirms Command Palette → Developer: Reload Window reloads the current project window and restores its workspace.
+- [x] Operator confirms an extension calling `vscode.commands.executeCommand('workbench.action.reloadWindow')` triggers the same reload path.
+- [x] Operator confirms the app reconnects to the same REH process/origin and normal storage flush/write behavior completes without a timeout warning.
 
 **Data durability limitation:** when the five-second timeout is reached, pending storage writes may not have completed before navigation. This fallback prevents the UI action from hanging indefinitely; it is not proof that a stalled write succeeded. The ordinary success path still waits for the full flush. No IndexedDB deletion, profile reset, in-memory fallback or non-Tauri behavior change is introduced.
 
 ---
+
 
 ## 3. Baseline audit at 0.0.36
 
@@ -614,14 +618,18 @@ tauri-shell/src-tauri/src/
 ├── main.rs
 ├── app.rs
 ├── app/
-│   └── lifecycle.rs
+│   ├── lifecycle.rs
+│   └── startup.rs
 ├── commands.rs
 ├── commands/
-│       ├── external_url.rs
-│       └── native_menu.rs
+│   ├── external_url.rs
+│   ├── native_menu.rs
+│   ├── secret_storage.rs
+│   └── window.rs
 ├── server/
 │   ├── mod.rs
 │   ├── bundle.rs
+│   ├── instance.rs
 │   ├── profile.rs
 │   └── runtime.rs
 │       ├── ownership.rs
@@ -636,10 +644,10 @@ Next steps:
 
 - [x] Keep main.rs as a minimal composition root; it delegates to `app::run()`.
 - [x] Extract Tauri RunEvent/WindowEvent dispatch into `app/lifecycle.rs`, keeping platform event routing separate from app composition. Operator compile acceptance PASS on 2026-12-26 (v0.0.43: formatting check and 41/41 Rust tests); macOS lifecycle runtime acceptance remains pending.
-- [ ] Continue the app review by extracting server startup orchestration into a cohesive `app/startup.rs` module after the lifecycle extraction passes Mac validation.
-- [ ] Keep server bundle identity, private profile management and process supervision in distinct modules.
-- [ ] Encapsulate child process, runtime lock, Workbench origin, pending Finder opens and state transitions behind explicit APIs.
-- [ ] Add typed domain errors and consistent structured diagnostics at process/package boundaries.
+- [x] Extract server startup orchestration into the cohesive `app/startup.rs` module. `app.rs` is now the composition root and delegates setup to `startup::initialize`; the source boundary is documented in `ARCHITECTURE-MODULAR-RUST.md`.
+- [x] Keep server bundle identity, private profile management and process supervision in distinct modules (`server/bundle.rs`, `server/profile.rs`, `server/runtime.rs` and its submodules).
+- [x] Encapsulate child process ownership, runtime lock, Workbench URL and pending Finder-open queue behind `ServerProcess`, `RuntimeLock`, `InstanceLease` and `workspace` APIs; keep their fields private and lifecycle transitions inside their owning modules.
+- [ ] **NEXT IMPLEMENTATION:** add typed domain errors and consistent structured diagnostics at process/package boundaries. Preserve source errors, identify the failing operation and resource, and keep user-facing Tauri command errors sanitized.
 - [ ] Define traits only for genuine replacement points (for example runtime backend or test doubles).
 - [x] Narrow production module surfaces: package/runtime validators and state-parsing helpers are test-only re-exports; native-menu DTOs are imported through their owning module; process-group waiting remains internal. v0.0.43 operator validation PASS (2026-12-26: `cargo fmt --check`, 41/41 tests, and successful debug compilation).
 - [ ] Avoid broad public visibility, shared mutable state and direct mutex-field manipulation across features.
@@ -842,19 +850,19 @@ The user runs local Git/build/test commands in the Mac checkout unless they expl
 
 ## 7. Current execution queue
 
-Continue Phase 1 native-shell acceptance. §2.19 shared-origin multi-instance lifecycle, §2.20 repeated primary/secondary workspace navigation and §2.16 native macOS menubar interaction are USER-VERIFIED FULL PASS. §2.17 Keychain relink/restart acceptance is now FULL PASS; continue with cross-window settings/theme/extensions/authentication visibility and independent folder workflows in §2.19. The operator also reports the latest `validate-overlay.sh`, `cargo fmt --check` and `cargo test` commands PASS; these results are recorded in §7 below. Cross-window settings/theme/extensions/authentication visibility and independent-folder workflows remain separate pending items.
+Continue Phase 1 native-shell work. §2.16 native macOS menubar, §2.17 stable Keychain identity, §2.19 shared-origin/cross-window Workbench behavior, §2.20 repeated empty-workspace navigation and §2.21 Reload Window runtime acceptance are USER-VERIFIED FULL PASS. The next implementation item is Phase 1 typed domain errors and structured diagnostics at process/package boundaries. Exact staged Web/REH package identity and the previously recorded macOS dependency-install diagnostic remain separate items.
 
 1. **Rust foundation — operator PASS (2026-12-27, v0.0.103 source baseline):** the operator reports `cargo fmt --check` and `cargo test` both passed. No test count was supplied.
 2. **Shared-origin New Window — MULTI-PROCESS LIFECYCLE USER-VERIFIED PASS:** two distinct Tauri processes share one REH server/origin/token; secondary-first and owner-first exit both preserve the shared server for the surviving window; the last exit stops it. Cross-window settings/theme/extensions/authentication and independent folder workflows remain pending.
 3. **Empty-workspace navigation — REPEATED PRIMARY- AND SECONDARY-WINDOW RUNTIME PASS:** Close Folder renders the empty Workbench, another folder can be opened without restarting, and the cycle was repeated in both windows. Runtime package identity is recorded in `docs/VALIDATION.md`; see §2.20 and [WORKBENCH-WORKSPACE-NAVIGATION.md](docs/WORKBENCH-WORKSPACE-NAVIGATION.md).
-4. **Tauri Reload Window — OPERATOR-REPORTED RUNTIME PASS; STATIC VALIDATION PASS:** the five-second Tauri flush fallback is active; Command Palette versus extension invocation and REH reconnection remain separate focused checks.
+4. **Tauri Reload Window — FULL USER-VERIFIED PASS (§2.21):** Command Palette and extension API call paths both reload and restore the current workspace; the app reconnects to the same REH process/origin and normal storage flush completes without a timeout warning.
 5. **Workbench startup diagnostics — IMPLEMENTED in v0.0.83:** stage instrumentation and helper tests exist; fresh logs from repeated Close Folder/open-folder cycles are pending.
 6. **GitHub Authentication persistence — USER-VERIFIED PASS:** the operator reported persistence through a full application restart with the Keychain-backed provider; per-window visibility is still part of the §2.19 sharing matrix.
 7. **Native menubar — FULL USER-VERIFIED PASS:** all menu sections and menu-test actions passed in the running macOS Tauri application; `docs/MENUBAR-ACCEPTANCE.md` records the closed matrix.
 8. **Keychain signing identity — FULL USER-VERIFIED PASS:** Rust relink, stable signature reuse, strict `codesign` verification and GitHub session continuity without an application Keychain prompt; see §2.17.
-9. **Cross-window Workbench state — NEXT ACCEPTANCE:** with primary and secondary Tauri windows open, verify settings/theme, installed extensions and GitHub authentication are visible and usable in both. Open different folders independently, close one window and confirm the other retains its workspace and shared REH connectivity. See §2.19.
+9. **Cross-window Workbench state — FULL USER-VERIFIED PASS:** New Window starts empty; settings/theme/extensions/GitHub authentication are usable in both windows; folders open and close independently without disrupting the surviving window. See §2.19.
 
-For the v0.0.103 source baseline, the operator reports `./tauri-shell/scripts/validate-overlay.sh`, `cargo fmt --check` and `cargo test` all PASS (2026-12-27); no test count was supplied. The v0.0.104 and v0.0.105 updates are documentation-only and add no additional compile result.
+For the v0.0.103 source baseline, the operator reports `./tauri-shell/scripts/validate-overlay.sh`, `cargo fmt --check` and `cargo test` all PASS (2026-12-27); no test count was supplied. The v0.0.104, v0.0.105 and v0.0.106 updates are documentation-only and add no additional compile result.
 
 
 ## 8. Key project documentation

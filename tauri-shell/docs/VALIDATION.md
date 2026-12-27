@@ -1,3 +1,26 @@
+## v0.0.106 §2.19 and §2.21 runtime acceptance — 2026-12-27
+
+**§2.19 — cross-window Workbench behavior: USER-VERIFIED FULL PASS.**
+
+The operator confirms:
+- File → New Window opens an empty Workbench and leaves the originating project window unchanged.
+- Settings and theme are available and usable in both windows.
+- Installed extensions are visible and usable in both windows.
+- GitHub authentication is active and usable in both windows.
+- Different folders can be opened and closed independently; closing one window does not disrupt the other window's workspace or shared REH connection.
+
+**§2.21 — Reload Window: USER-VERIFIED FULL PASS.**
+
+The operator confirms:
+- Command Palette → Developer: Reload Window reloads the current project window and restores its workspace.
+- An extension invoking `vscode.commands.executeCommand('workbench.action.reloadWindow')` triggers the same successful reload behavior.
+- After reload, the Workbench reconnects to the same REH process and localhost origin.
+- Normal storage flush/write behavior completes without a timeout warning.
+
+These are operator-reported runtime acceptance results. No exact staged Web/REH package commit/version or new build identity was supplied, so package-specific identity and a new build result are not inferred.
+
+**Next implementation focus:** Phase 1 typed domain errors and consistent structured diagnostics at process/package boundaries. The startup, bundle/profile/runtime module split and state-owning APIs are already present in the current source; see the updated Phase 1 module map and `docs/ARCHITECTURE-MODULAR-RUST.md`.
+
 ## v0.0.105 §2.17 stable macOS Keychain identity after Rust relink — 2026-12-27
 
 The operator confirms the full test step passed:

@@ -115,8 +115,21 @@ The operator ran `./tauri-shell/scripts/inspect-multi-instance-runtime.sh` at ea
 
 **Accepted lifecycle scope:** two processes/leases share one REH server/origin/token; secondary-first and owner-first exits both preserve the shared server for the surviving window; the last window stops the shared server cleanly.
 
-**Not covered by these snapshots:** new-window empty-workspace presentation, cross-window settings/theme/extensions/authentication visibility, independent folder workflows, repeated Close Folder/open-folder navigation, Cargo checks and exact Web/REH package identity. Track these separately in [ROADMAP.md](../ROADMAP.md) §2.19–§2.20 and [VALIDATION.md](VALIDATION.md).
+**Not covered by these process snapshots alone:** new-window empty-workspace presentation, cross-window settings/theme/extensions/authentication visibility and independent folder workflows. These were subsequently tested and operator-confirmed FULL PASS below. Cargo checks and exact Web/REH package identity remain separate traceability items.
 
+
+## Operator-verified cross-window Workbench acceptance — 2026-12-27
+
+The operator confirms that all remaining §2.19 cross-window functional acceptance tests passed:
+
+- New Window visibly starts with an empty Workbench while the originating project remains open and unchanged.
+- Settings and theme state are available and usable in both windows.
+- Installed extensions are visible and usable in both windows.
+- GitHub authentication is active and usable in both windows through the shared profile/Keychain-backed session.
+- Different folders can be opened and closed independently; closing one window does not disturb the other window's workspace or shared REH connection.
+- Repeated empty-workspace/open-folder navigation in primary and secondary windows is separately accepted under §2.20.
+
+**Result:** §2.19 cross-window functional acceptance is USER-VERIFIED FULL PASS. The report did not include the exact staged Web/REH package commit/version, so no package-specific identity is asserted.
 
 ## Suggested Git commit
 

@@ -1,6 +1,6 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.105**
+**Overlay version: v0.0.106**
 
 ## Normal VS Code New Window behavior (v0.0.76)
 
@@ -8,17 +8,17 @@ File → New Window keeps the upstream `workbench.action.newWindow` action and o
 
 File → Close Folder now has an operator-confirmed runtime PASS for repeated open/close navigation in both primary and secondary Tauri windows (2026-12-27). The same WKWebView renders the empty Workbench and can open another folder without restarting; see [WORKBENCH-WORKSPACE-NAVIGATION.md](docs/WORKBENCH-WORKSPACE-NAVIGATION.md).
 
-The original Workbench **Reload Window** command is preserved. The operator now reports that Reload Window works in the Tauri app (2026-12-27). Its Tauri path waits up to five seconds for the normal storage flush, then reloads even if that flush rejects or remains pending; the condition is logged. Ordinary browser sessions retain the upstream awaited-flush behavior. A timeout is a liveness fallback, not a storage durability guarantee; see §2.21 in the roadmap.
+The original Workbench **Reload Window** command is preserved. The operator now reports that Reload Window works in the Tauri app (2026-12-27). Its Tauri path waits up to five seconds for the normal storage flush, then reloads even if that flush rejects or remains pending; the condition is logged. Ordinary browser sessions retain the upstream awaited-flush behavior. A timeout is a liveness fallback, not a storage durability guarantee; see §2.21 in the roadmap. The operator confirms both Command Palette and extension API Reload Window paths restore the current workspace and reconnect to the same REH/origin without a timeout warning.
 
-File → New Window's shared-origin process lifecycle is now operator-verified PASS (2026-12-27). Read-only snapshots confirmed two distinct Tauri application processes with independent window leases, one shared REH process/origin/listener/token identity, survival after either the secondary or REH-owner process exits first, and clean REH shutdown after the final window quits. Cross-window settings/theme/extensions/authentication visibility and independent folder workflows remain separate pending checks. See `docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md` and `docs/VALIDATION.md` for the evidence.
+File → New Window's shared-origin lifecycle and cross-window Workbench behavior are now operator-verified FULL PASS (2026-12-27). Two application processes share one REH process/origin while retaining independent window leases. The new window starts empty; settings, theme, installed extensions and GitHub authentication are usable from both; separate folders can be opened/closed independently without disrupting the surviving window. See `docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md` and `docs/VALIDATION.md` for the acceptance record.
 
 ## Native macOS menubar (v0.0.104)
 
-The operator reports that all native macOS menubar test actions and menu sections pass in the running Tauri application, including the Code - OSS application menu. The source-contract validator and the current `validate-overlay.sh`, `cargo fmt --check` and `cargo test` runs also passed. The interactive matrix is accepted in [MENUBAR-ACCEPTANCE.md](docs/MENUBAR-ACCEPTANCE.md). The next focused acceptance item is the stable macOS Keychain code-identity check after a Rust source relink (§2.17).
+The operator reports that all native macOS menubar test actions and menu sections pass in the running Tauri application, including the Code - OSS application menu. The source-contract validator and the current `validate-overlay.sh`, `cargo fmt --check` and `cargo test` runs also passed. The interactive matrix is accepted in [MENUBAR-ACCEPTANCE.md](docs/MENUBAR-ACCEPTANCE.md).
 
 ## Stable macOS Keychain identity (v0.0.105)
 
-The operator confirms the §2.17 relink/restart acceptance passed: after a Rust source relink the development executable was signed with the stable Apple Development identity; a subsequent launch reused that valid signature; `codesign --verify --strict` passed for bundle identifier `com.kadirnacar.code-tauri`; GitHub authentication remained active and no application Keychain permission/password prompt appeared. The accepted binary CDHash is `d06dd6bc4d1e7eac8552dcd6abe730d4e134cf85`. No broad Keychain ACL was introduced. The next runtime acceptance is cross-window settings/theme/extensions/authentication visibility and independent folder workflows (§2.19).
+The operator confirms the §2.17 relink/restart acceptance passed: after a Rust source relink the development executable was signed with the stable Apple Development identity; a subsequent launch reused that valid signature; `codesign --verify --strict` passed for bundle identifier `com.kadirnacar.code-tauri`; GitHub authentication remained active and no application Keychain permission/password prompt appeared. The accepted binary CDHash is `d06dd6bc4d1e7eac8552dcd6abe730d4e134cf85`. No broad Keychain ACL was introduced.
 
 ## Open VSX gallery package selection (v0.0.71)
 
@@ -450,3 +450,8 @@ This corrective overlay imports `NativeMenuModel` into the Rust test module, cop
 ## v0.0.21 native menu IPC correction
 
 The TypeScript Workbench bridge sends `actionToken` in camelCase. The Rust native-menu action variant explicitly maps this JSON property to `action_token` (and retains the snake_case alias). Its deserialization regression test verifies tokens in top-level, nested and Preferences menu actions. Run `cargo test` on macOS; the expected suite contains 28 tests.
+
+
+## Current roadmap focus — Phase 1 Rust error boundaries (v0.0.106)
+
+The next implementation item is a typed error model and consistent structured diagnostics at server-process and package-validation boundaries. This follows the accepted startup/module separation and state-owning APIs. No source change is included in v0.0.106; this overlay increment records §2.19/§2.21 operator acceptance and the updated roadmap focus.
