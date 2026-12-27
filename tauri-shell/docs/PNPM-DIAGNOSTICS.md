@@ -1,52 +1,57 @@
 # Remote pnpm hook failure
 
-The fork currently pins `pnpm@12.26.0` in the root and `remote/package.json`; the version printed
+The fork currently pins pnpm 12.26.0 in the root and remote/package.json; the version printed
 by Corepack should match those manifests. Do not upgrade pnpm independently to silence an error.
 
-The root `postinstall` launches a second install in `remote/`. Its `.pnpmfile.mjs` imports
-`build/npm/pnpm/nativeBuildEnv.ts` and creates an `updateConfig` hook from the `nativeBuild` settings
-in `remote/package.json`. A failure reported specifically as `ERR_PNPM_PNPMFILE_FAIL` means that
-remote's hook initialization/configuration failed; it is not evidence that the root lockfile itself
-is corrupt.
+The root postinstall launches a second install in remote/. Its .pnpmfile.mjs imports
+build/npm/pnpm/nativeBuildEnv.ts and creates an updateConfig hook from the nativeBuild settings
+in remote/package.json.
 
-The strict macOS validation runner executes its workspace install with
-`VSCODE_SEQUENTIAL_NATIVE_INSTALLS=1`. The root postinstall already supports this option and
-uses it to install the `build` and `remote` native roots one at a time instead of starting both
-pnpm hook workers simultaneously. This does not skip native dependencies or alter lockfiles.
+The operator's current evidence separates the ordinary hook function from pnpm's worker path:
 
-To reproduce that exact serialized install manually from the repository root:
+- Directly importing remote/.pnpmfile.mjs under Node 24.23.0 and calling
+  hooks.updateConfig({}) succeeds, returning the expected Node 24.23.0 native-build settings.
+- The independent remote install still fails with ERR_PNPM_PNPMFILE_FAIL and
+  Broken pipe (os error 32), even when the root's two native installs are serialized.
+- In pnpm 12.26.0, HookError::Execution wraps failures writing a request to the Node worker's
+  stdin. A broken pipe at this boundary means the worker process closed before accepting the
+  request; it is not proof that updateConfig itself threw.
 
-```bash
-VSCODE_SEQUENTIAL_NATIVE_INSTALLS=1 corepack pnpm install --frozen-lockfile
-```
+The strict runner therefore uses the upstream default install scheduling again. Serializing the
+build and remote roots did not resolve the failure and is not retained as a workaround.
 
-Run the diagnostic separately when the serialized install still reports `ERR_PNPM_PNPMFILE_FAIL`:
+Run the expanded diagnostic from the repository root:
 
 ```bash
 ./tauri-shell/scripts/diagnose-remote-pnpm-hook.sh
 ```
 
-The diagnostic does two separate checks:
+The script runs three minimal pnpm installs outside the VS Code workspace, but on the same volume:
 
-1. Imports `remote/.pnpmfile.mjs` directly under the pinned Node runtime and invokes
-   `hooks.updateConfig({})`. This separates a JavaScript/Node error in the hook from pnpm's hook
-   worker/IPC path.
-2. Runs the remote install with append-only debug logging and
-   `PNPM_CONFIG_FROZEN_LOCKFILE=true`, writing output to
-   `.build/tauri-diagnostics/remote-pnpm-install.log` without allowing lockfile updates.
+1. A CommonJS pnpmfile with a tiny synchronous updateConfig hook.
+2. A minimal ESM pnpmfile with the same hook.
+3. An ESM pnpmfile that imports the repository's real nativeBuildEnv.ts and creates the same
+   remote native-build hook.
 
-Interpretation:
+Each probe uses pnpm 12.26.0, --lockfile-only, and --ignore-scripts; it tests pnpm's own
+NodeWorker without installing project dependencies or running native build scripts. The probe
+workspace and per-probe logs are retained beside the checkout under
+.tauri-pnpmfile-worker-probes.*. The script then retries the actual remote install with
+append-only debug output at .build/tauri-diagnostics/remote-pnpm-install.log.
 
-- If the direct hook test fails, share the exception and stack trace. Do not edit
-  `remote/.pnpmfile.mjs` or `nativeBuildEnv.ts` as a workaround before identifying the exact cause.
-- If the serialized root install passes but the parallel version fails, the failure is consistent
-  with an interaction between concurrent native-root pnpm hook workers; keep the strict runner's
-  serialized setting and retain the failing log for comparison.
-- If the direct hook test passes but a serialized remote install still fails, share the full remote
-  install log; that points to pnpm's hook runner or its process environment rather than the hook's
-  core function.
-- Do not run the VS Code Gulp packaging task until `corepack pnpm install --frozen-lockfile`
-  completes successfully.
+Interpret the result matrix as follows:
 
-No pnpm version, workspace configuration, lockfile or upstream VS Code source file is changed by
-this diagnostic script.
+- CommonJS fails: the pnpm NodeWorker process/IPC fails independently of this repository's
+  ESM and TypeScript hook code.
+- CommonJS passes, ESM fails: investigate pnpm's ESM pnpmfile loading path.
+- CommonJS and ESM pass, native-build-ts fails: investigate Node 24 TypeScript module loading or
+  the imported nativeBuildEnv.ts module.
+- All three pass, actual remote install fails: the failure depends on the real remote workspace,
+  its process environment, or the larger dependency/lockfile resolution path.
+
+Do not remove or alter remote/.pnpmfile.mjs, bypass the hook, change Node/pnpm pins, or regenerate
+lockfiles before the probe result identifies the failing boundary. Do not run the VS Code Gulp
+packaging task until corepack pnpm install --frozen-lockfile completes successfully.
+
+No package version, workspace configuration, lockfile, pnpm implementation, or upstream VS Code
+source file is changed by this diagnostic script.
