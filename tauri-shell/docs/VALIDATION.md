@@ -195,3 +195,14 @@ The operator then reported:
 Tauri printed `Warn skipping app notarization` because no Apple ID/API notarization variables were configured. This is expected and consistent with the operator's explicit request. The result is accepted as a local Ad-Hoc app/DMG build and bundle-integrity PASS only; no Developer ID signing, notarization, Gatekeeper distribution acceptance, or public production-release PASS is claimed.
 
 The operator did not provide the exact source checkout SHA, app-bundle SHA-256, Node/pnpm/Rust/Tauri version details, or a launch/runtime smoke-test result. Those values and the remaining runtime/clean-machine lifecycle checks are not inferred.
+## Local macOS Ad-Hoc runtime acceptance — operator PASS (2026-12-28)
+
+After generating and verifying the local Ad-Hoc `.app` and `.dmg`, the operator opened the `.app` on macOS and confirmed PASS for all three runtime checks:
+
+1. The Workbench loaded normally and the REH server started.
+2. The application used the embedded `Contents/Resources/resources/vscode-server-web/` package.
+3. Folder opening and ordinary editor/terminal use succeeded.
+
+The operator explicitly reports: **macOS application runtime acceptance PASS**. This closes the local development-Mac runtime smoke test for the generated Ad-Hoc build. The supplied confirmation does not include OS version, app launch logs, or a new app/source hash; those are not inferred.
+
+This runtime PASS does not establish clean-machine installation, update/upgrade, downgrade/rollback, uninstall/data-retention behavior, Developer ID distribution signing, notarization or Gatekeeper acceptance. Those remain separate acceptance gates.
