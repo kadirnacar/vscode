@@ -1,3 +1,11 @@
+## v0.0.129 — cross-platform opener and New Window integration
+
+- Route validated external HTTP/HTTPS/mailto URLs through Tauri's system opener on macOS, Linux and Windows.
+- Enable New Window to launch an independent Tauri process on all three desktop targets, carrying a per-window instance ID and validated startup payload.
+- Update platform notes, roadmap and README to reflect the actual shared command implementations.
+- Keep Windows REH Job Object supervision and safe runtime recovery separate from the now-portable window-launch command.
+- Do not add new formal acceptance-criteria steps.
+
 ## v0.0.128 — add native credential providers for Linux and Windows
 
 - Configure keyring 3.6.3 with Windows Credential Manager and Linux Secret Service providers while retaining the macOS Keychain provider.
