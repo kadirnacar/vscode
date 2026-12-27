@@ -2,7 +2,7 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.96  
+**Roadmap revision:** 0.0.97  
 **Baseline branch:** feat/tauri-shell-clean-start  
 **Latest operator-verified source baseline before v0.0.65:** 767205387302580d0c20d8ec740b91298736f197  
 **Audit date:** 2026-12-27  
@@ -14,7 +14,7 @@
 
 The same-WebView route reaches `/?ew=true`, but the operator's current macOS runtime remains white. The Workbench module loads and its configuration/authentication cookie are present, yet `code/willStartWorkbench` and `.monaco-workbench` are absent. This localizes the unresolved startup to BrowserMain's asynchronous service initialization before Workbench construction; the exact pending await is not yet known. v0.0.83 consolidates workspace navigation and adds Tauri-only startup-stage timing plus focused tests. See [WORKBENCH-WORKSPACE-NAVIGATION.md](docs/WORKBENCH-WORKSPACE-NAVIGATION.md).
 
-The latest strict macOS run (2026-12-27) stopped first during dependency installation: the root postinstall launched its `build` and `remote` native pnpm installs in parallel, and the remote pnpmfile worker reported `ERR_PNPM_PNPMFILE_FAIL` with `Broken pipe (os error 32)`. v0.0.96 enables the existing sequential-native-install option in the strict runner only and documents the direct diagnostic path. This is a concurrency mitigation, not yet proof of the pnpm hook's underlying cause; the operator must rerun the dependency-install stage. The preceding v0.0.95 STEP 18 typecheck correction remains in place and still awaits operator validation.
+The strict macOS dependency-install failure persists after serializing the build and remote native pnpm roots. The direct Node smoke test of remote/.pnpmfile.mjs and hooks.updateConfig({}) passes, but the actual pnpm install still fails with ERR_PNPM_PNPMFILE_FAIL / Broken pipe (os error 32). pnpm 12.26.0 source shows that a broken pipe may arise while the CLI writes a request to its NodeWorker stdin; this indicates that the worker closed before accepting the request, rather than proving the hook body threw. v0.0.97 restores normal postinstall scheduling and adds minimal CommonJS, ESM, and real-TypeScript-import NodeWorker probes to diagnose-remote-pnpm-hook.sh. The operator must run the expanded diagnostic and share its probe matrix before a hook bypass or environment change is considered. The v0.0.95 STEP 18 source corrections remain in place and await operator validation.
 
 - [x] Remove the superseded versioned workspace-route and action/menu tracing patchers.
 - [x] Preserve same-WebView empty-workspace navigation and separate-process New Window semantics in one patcher.
