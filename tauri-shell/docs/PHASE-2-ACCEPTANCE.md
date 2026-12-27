@@ -2,7 +2,7 @@
 
 The current empty-workspace navigation and blank Workbench startup acceptance is maintained in [WORKBENCH-WORKSPACE-NAVIGATION.md](WORKBENCH-WORKSPACE-NAVIGATION.md). Superseded route patcher experiments and old contradictory workspace-navigation PASS/FAIL history have been removed from this acceptance file.
 
-## Current status — v0.0.104 (2026-12-27)
+## Current status — v0.0.105 (2026-12-27)
 
 - **Repeated File → Close Folder/open-folder navigation: USER-VERIFIED FULL PASS.** The operator confirms the empty Workbench renders and repeated folder open/close cycles work in both primary and secondary Tauri windows without restarting.
 - **Native macOS menubar §2.16: USER-VERIFIED FULL PASS.** The operator explicitly confirms all native menu tests passed; the menu acceptance step is closed.
@@ -13,7 +13,8 @@ The current empty-workspace navigation and blank Workbench startup acceptance is
 - Final-window shutdown passed: all leases were released, REH reported `stopped`, `runtime.lock` was free, and no listener or Tauri/REH process remained.
 - The v0.0.101 `validate-overlay.sh` run completed with `[PASS] Overlay static validation complete`. This is a static PASS and does not compile Rust or the VS Code TypeScript bundle.
 - The operator reports the latest `validate-overlay.sh`, `cargo fmt --check` and `cargo test` all PASS (2026-12-27); no test count was supplied. A separate Web/REH build result is not inferred.
-- Still pending: §2.17 stable Keychain identity after a Rust source relink; cross-window settings/theme/extensions/authentication visibility; independent folder workflows; and exact current staged Web/REH build identity.
+- **§2.17 stable macOS Keychain identity after Rust relink: USER-VERIFIED FULL PASS.** Stable Apple Development signing, subsequent signature reuse, strict codesign verification and GitHub session continuity without an application Keychain prompt were all confirmed.
+- Still pending: §2.19 cross-window settings/theme/extensions/authentication visibility; independent folder workflows; and exact current staged Web/REH build identity.
 
 See [MULTI-INSTANCE-RUNTIME-V0.0.76.md](MULTI-INSTANCE-RUNTIME-V0.0.76.md) and [VALIDATION.md](VALIDATION.md) for the process evidence.
 

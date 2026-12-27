@@ -1,6 +1,6 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.104**
+**Overlay version: v0.0.105**
 
 ## Normal VS Code New Window behavior (v0.0.76)
 
@@ -15,6 +15,10 @@ File → New Window's shared-origin process lifecycle is now operator-verified P
 ## Native macOS menubar (v0.0.104)
 
 The operator reports that all native macOS menubar test actions and menu sections pass in the running Tauri application, including the Code - OSS application menu. The source-contract validator and the current `validate-overlay.sh`, `cargo fmt --check` and `cargo test` runs also passed. The interactive matrix is accepted in [MENUBAR-ACCEPTANCE.md](docs/MENUBAR-ACCEPTANCE.md). The next focused acceptance item is the stable macOS Keychain code-identity check after a Rust source relink (§2.17).
+
+## Stable macOS Keychain identity (v0.0.105)
+
+The operator confirms the §2.17 relink/restart acceptance passed: after a Rust source relink the development executable was signed with the stable Apple Development identity; a subsequent launch reused that valid signature; `codesign --verify --strict` passed for bundle identifier `com.kadirnacar.code-tauri`; GitHub authentication remained active and no application Keychain permission/password prompt appeared. The accepted binary CDHash is `d06dd6bc4d1e7eac8552dcd6abe730d4e134cf85`. No broad Keychain ACL was introduced. The next runtime acceptance is cross-window settings/theme/extensions/authentication visibility and independent folder workflows (§2.19).
 
 ## Open VSX gallery package selection (v0.0.71)
 

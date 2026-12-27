@@ -1,3 +1,16 @@
+## v0.0.105 §2.17 stable macOS Keychain identity after Rust relink — 2026-12-27
+
+The operator confirms the full test step passed:
+
+- Forced a Rust source relink and launched with `./tauri-shell/scripts/run-macos-dev.sh`; the signing runner reported that it signed the rebuilt executable with the stable Apple Development identity.
+- Launched again without another source relink; the runner printed `[PASS] Reusing the existing stable macOS app signature`.
+- `codesign --verify --strict tauri-shell/src-tauri/target/debug/vscode-tauri-shell` passed.
+- Signature details: identifier `com.kadirnacar.code-tauri`; Apple Development authority chain; CDHash `d06dd6bc4d1e7eac8552dcd6abe730d4e134cf85`.
+- The operator confirms GitHub authentication remained active and no application Keychain permission/password dialog appeared.
+- **§2.17 stable Keychain identity: USER-VERIFIED FULL PASS.** No broad Keychain ACL or change to the per-application secret-access boundary was made.
+
+The next acceptance priority is §2.19 cross-window settings/theme/extensions/authentication visibility and independent folder workflows. This is a development-runtime acceptance result; no release signing, notarization or Web/REH package build is inferred.
+
 # Validation record
 
 This document contains the current operator validation procedure and current evidence only. Superseded workspace-navigation route experiments, contradictory historical PASS/FAIL reports and temporary Close Folder tracing procedures have been removed. The authoritative behavior contract is [WORKBENCH-WORKSPACE-NAVIGATION.md](WORKBENCH-WORKSPACE-NAVIGATION.md).

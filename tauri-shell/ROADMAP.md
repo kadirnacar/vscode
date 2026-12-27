@@ -2,7 +2,7 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.104  
+**Roadmap revision:** 0.0.105  
 **Baseline branch:** feat/tauri-shell-clean-start  
 **Latest operator-verified source baseline before v0.0.65:** 767205387302580d0c20d8ec740b91298736f197  
 **Audit date:** 2026-12-27  
@@ -10,11 +10,11 @@
 
 ---
 
-## Current focus — stable macOS Keychain relink/restart acceptance (§2.17) (v0.0.104)
+## Current focus — cross-window Workbench state and independent workspace behavior (§2.19) (v0.0.105)
 
 The shared-origin multi-instance process lifecycle in §2.19 is now **USER-VERIFIED PASS (2026-12-27)**. Operator snapshots proved two distinct Tauri processes holding separate window leases against one REH process, one localhost origin/listener and one stable connection-token fingerprint. Both shutdown orders were exercised: closing the secondary while the primary remained, and closing the REH-owner/primary first while the secondary remained. In both cases the shared REH stayed available to the surviving window; quitting the final window released all leases, stopped the REH process group and removed the listener. See [MULTI-INSTANCE-RUNTIME-V0.0.76.md](docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md) and [VALIDATION.md](docs/VALIDATION.md).
 
-The operator now reports **§2.20 repeated empty-workspace navigation FULL PASS (2026-12-27)**: Close Folder → empty Workbench → open another folder works repeatedly in both primary and secondary Tauri windows. The runtime used repository HEAD `b5a9eada7fe4240399ca17558a43b10b18f997f5`, overlay `0.0.102`, and staged REH package commit `8dd63f6ccfeace3ad4f52d8003ead52878ac5c23` / version `1.152.0`. §2.19 shared-origin multi-instance process lifecycle is also USER-VERIFIED PASS. The operator also confirms **§2.16 native macOS menubar interaction FULL PASS (2026-12-27)**: all menu sections and menu-test actions are accepted, including the Code - OSS application menu. The operator reports `validate-overlay.sh`, `cargo fmt --check` and `cargo test` all PASS. The menu matrix is closed; do not repeat this acceptance step. The next roadmap priority is §2.17: verify that the stable code-signing identity continues to preserve Keychain access without prompts after a Rust source relink. Cross-window settings/theme/extensions/authentication visibility and independent folder workflows remain separate pending scope.
+The operator now reports **§2.20 repeated empty-workspace navigation FULL PASS (2026-12-27)**: Close Folder → empty Workbench → open another folder works repeatedly in both primary and secondary Tauri windows. The runtime used repository HEAD `b5a9eada7fe4240399ca17558a43b10b18f997f5`, overlay `0.0.102`, and staged REH package commit `8dd63f6ccfeace3ad4f52d8003ead52878ac5c23` / version `1.152.0`. §2.19 shared-origin multi-instance process lifecycle is also USER-VERIFIED PASS. The operator also confirms **§2.16 native macOS menubar interaction FULL PASS (2026-12-27)**: all menu sections and menu-test actions are accepted, including the Code - OSS application menu. The operator reports `validate-overlay.sh`, `cargo fmt --check` and `cargo test` all PASS. The menu matrix is closed; do not repeat this acceptance step. §2.17 stable macOS Keychain identity is now **USER-VERIFIED FULL PASS (2026-12-27)**. After a Rust source relink the executable was signed with the stable Apple Development identity; the next launch reused the signature; strict codesign verification passed for `com.kadirnacar.code-tauri`; GitHub authentication remained active and no application Keychain access/password prompt appeared. The accepted binary CDHash is `d06dd6bc4d1e7eac8552dcd6abe730d4e134cf85`. The next runtime priority is the remaining §2.19 cross-window behavior: settings, theme, extensions and authentication visibility, plus independent folder open/close workflows while the shared REH remains available. Cross-window settings/theme/extensions/authentication visibility and independent folder workflows remain separate pending scope.
 
 
 The strict macOS dependency-install failure persists after serializing the build and remote native pnpm roots. The direct Node smoke test of remote/.pnpmfile.mjs and hooks.updateConfig({}) passes, but the actual pnpm install still fails with ERR_PNPM_PNPMFILE_FAIL / Broken pipe (os error 32). pnpm 12.26.0 source shows that a broken pipe may arise while the CLI writes a request to its NodeWorker stdin; this indicates that the worker closed before accepting the request, rather than proving the hook body threw. v0.0.97 restores normal postinstall scheduling and adds minimal CommonJS, ESM, and real-TypeScript-import NodeWorker probes to diagnose-remote-pnpm-hook.sh. The operator must run the expanded diagnostic and share its probe matrix before a hook bypass or environment change is considered. The v0.0.95 STEP 18 source corrections remain in place and await operator validation.
@@ -362,7 +362,7 @@ The executable validator checks the native menu source contract and DTO deserial
 
 ## 2.17 Stable macOS Keychain application identity (v0.0.70)
 
-**Status: IMPLEMENTED; initial quit/relaunch accepted; Rust-source-relink Keychain acceptance is the next operator gate.**
+**Status: FULL USER-VERIFIED PASS — Rust relink, stable signature reuse, strict codesign verification and Keychain-backed GitHub session continuity (2026-12-27).**
 
 The Rust secret-storage provider uses the macOS login Keychain. Keychain generic-password items authorize the code identity of the application that created them. A Cargo development executable can be ad-hoc signed, and relinking it changes its code identity; macOS then treats it as a new caller and requests access again. This must not be concealed by granting every application access to extension secrets.
 
@@ -378,15 +378,19 @@ The Rust secret-storage provider uses the macOS login Keychain. Keychain generic
 - [x] Operator ran `cargo fmt --check` successfully and `cargo test` passed 43/43 on v0.0.70.
 - [x] Operator confirms GitHub authentication remains active after a full app quit/relaunch and no Keychain access/password dialog appears.
 - [x] No legacy-item authorization action was required in the reported run because macOS displayed no access prompt; no broad Keychain ACL was introduced.
-- [ ] Repeat the restart once more after a Rust source relink on v0.0.71 and confirm the stable identity still avoids prompts.
+- [x] Operator forced a Rust source relink and the runner signed the rebuilt development executable with the stable Apple Development identity; the runner reported successful signing.
+- [x] On the next launch without another source relink, the runner reported `[PASS] Reusing the existing stable macOS app signature`.
+- [x] `codesign --verify --strict` passed. Signature details reported identifier `com.kadirnacar.code-tauri`, an Apple Development authority chain and CDHash `d06dd6bc4d1e7eac8552dcd6abe730d4e134cf85`.
+- [x] Operator confirms GitHub authentication remained active and no application Keychain permission/password dialog appeared after relink and restart (2026-12-27).
 
 **Security boundary:** keep the per-application Keychain ACL. Do not use `security add-generic-password -A`, broad trusted-app lists, plaintext files, WebView localStorage, or committed certificate/private-key material.
 
 ---
 
+
 ## 2.19 New Window follows upstream VS Code behavior with a shared Workbench origin (v0.0.76)
 
-**Status: SHARED-ORIGIN MULTI-PROCESS AND OWNER/FINAL-WINDOW LIFECYCLE USER-VERIFIED PASS (2026-12-27); cross-window content/profile behavior remains pending.**
+**Status: SHARED-ORIGIN MULTI-PROCESS AND OWNER/FINAL-WINDOW LIFECYCLE USER-VERIFIED PASS; cross-window content/profile acceptance is the current runtime priority.**
 
 The original upstream `workbench.action.newWindow` Action2 and its MenuRegistry entry remain authoritative. It calls `hostService.openWindow({ remoteAuthority: null })`. The Tauri-only BrowserHostService adapter translates that original host request into the scoped Rust `open_new_window` command; it does not replace the menu action or route New Window through the current WKWebView.
 
@@ -838,7 +842,7 @@ The user runs local Git/build/test commands in the Mac checkout unless they expl
 
 ## 7. Current execution queue
 
-Continue Phase 1 native-shell acceptance. §2.19 shared-origin multi-instance lifecycle, §2.20 repeated primary/secondary workspace navigation and §2.16 native macOS menubar interaction are USER-VERIFIED FULL PASS. The immediate priority is §2.17 stable macOS Keychain application identity after a Rust source relink. The operator also reports the latest `validate-overlay.sh`, `cargo fmt --check` and `cargo test` commands PASS; these results are recorded in §7 below. Cross-window settings/theme/extensions/authentication visibility and independent-folder workflows remain separate pending items.
+Continue Phase 1 native-shell acceptance. §2.19 shared-origin multi-instance lifecycle, §2.20 repeated primary/secondary workspace navigation and §2.16 native macOS menubar interaction are USER-VERIFIED FULL PASS. §2.17 Keychain relink/restart acceptance is now FULL PASS; continue with cross-window settings/theme/extensions/authentication visibility and independent folder workflows in §2.19. The operator also reports the latest `validate-overlay.sh`, `cargo fmt --check` and `cargo test` commands PASS; these results are recorded in §7 below. Cross-window settings/theme/extensions/authentication visibility and independent-folder workflows remain separate pending items.
 
 1. **Rust foundation — operator PASS (2026-12-27, v0.0.103 source baseline):** the operator reports `cargo fmt --check` and `cargo test` both passed. No test count was supplied.
 2. **Shared-origin New Window — MULTI-PROCESS LIFECYCLE USER-VERIFIED PASS:** two distinct Tauri processes share one REH server/origin/token; secondary-first and owner-first exit both preserve the shared server for the surviving window; the last exit stops it. Cross-window settings/theme/extensions/authentication and independent folder workflows remain pending.
@@ -847,9 +851,10 @@ Continue Phase 1 native-shell acceptance. §2.19 shared-origin multi-instance li
 5. **Workbench startup diagnostics — IMPLEMENTED in v0.0.83:** stage instrumentation and helper tests exist; fresh logs from repeated Close Folder/open-folder cycles are pending.
 6. **GitHub Authentication persistence — USER-VERIFIED PASS:** the operator reported persistence through a full application restart with the Keychain-backed provider; per-window visibility is still part of the §2.19 sharing matrix.
 7. **Native menubar — FULL USER-VERIFIED PASS:** all menu sections and menu-test actions passed in the running macOS Tauri application; `docs/MENUBAR-ACCEPTANCE.md` records the closed matrix.
-8. **Keychain signing identity — NEXT ACCEPTANCE:** force a Rust-source relink, relaunch through the stable macOS Cargo runner and confirm the signature is reused, GitHub authentication remains active and no Keychain access prompt appears. See §2.17.
+8. **Keychain signing identity — FULL USER-VERIFIED PASS:** Rust relink, stable signature reuse, strict `codesign` verification and GitHub session continuity without an application Keychain prompt; see §2.17.
+9. **Cross-window Workbench state — NEXT ACCEPTANCE:** with primary and secondary Tauri windows open, verify settings/theme, installed extensions and GitHub authentication are visible and usable in both. Open different folders independently, close one window and confirm the other retains its workspace and shared REH connectivity. See §2.19.
 
-For the v0.0.103 source baseline, the operator reports `./tauri-shell/scripts/validate-overlay.sh`, `cargo fmt --check` and `cargo test` all PASS (2026-12-27); no test count was supplied. The v0.0.104 documentation update does not change Rust, Workbench or runtime source and adds no additional compile result.
+For the v0.0.103 source baseline, the operator reports `./tauri-shell/scripts/validate-overlay.sh`, `cargo fmt --check` and `cargo test` all PASS (2026-12-27); no test count was supplied. The v0.0.104 and v0.0.105 updates are documentation-only and add no additional compile result.
 
 
 ## 8. Key project documentation

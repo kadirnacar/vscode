@@ -1,3 +1,12 @@
+## v0.0.105 — accept stable macOS Keychain identity after Rust relink
+
+- Record operator-confirmed stable Apple Development signing after a forced Rust source relink.
+- Record subsequent signature reuse, strict `codesign --verify`, bundle identifier and accepted binary CDHash.
+- Record that GitHub authentication remained active and no application Keychain permission/password prompt appeared.
+- Close §2.17 and advance the execution queue to §2.19 cross-window settings/theme/extensions/authentication visibility and independent folder workflows.
+- Preserve the per-application Keychain ACL; no broad access or plaintext secret storage is introduced.
+- Documentation-only update; no Rust, Workbench, signing-runner or runtime source change.
+
 ## v0.0.104 — accept native macOS menubar interaction and current source checks
 
 - Record the operator's explicit confirmation that all native macOS menu tests passed; close §2.16 and accept every menu section/action in `MENUBAR-ACCEPTANCE.md`.

@@ -58,3 +58,16 @@ If the app is rebuilt with the same signing identity, the designated requirement
 - If the login Keychain itself is locked, unlock it through macOS Keychain Access. Do not put the Keychain password in a script or environment variable.
 - If the dialog is for the **codesign** tool's private-key access rather than the app reading an extension secret, authorize Apple's `/usr/bin/codesign` tool once in Keychain Access. The runner signs only after a real executable rebuild; it deliberately skips signing on ordinary restarts.
 
+
+
+## Operator acceptance — Rust relink and stable signature reuse (2026-12-27)
+
+The operator confirms the complete relink/restart acceptance passed:
+
+- A forced Rust source relink caused the macOS Cargo runner to sign the rebuilt Tauri executable with the installed stable **Apple Development** identity.
+- A subsequent launch without another source relink emitted `[PASS] Reusing the existing stable macOS app signature`.
+- `codesign --verify --strict tauri-shell/src-tauri/target/debug/vscode-tauri-shell` completed successfully.
+- Signature details confirmed bundle identifier `com.kadirnacar.code-tauri`, an Apple Development certificate chain and CDHash `d06dd6bc4d1e7eac8552dcd6abe730d4e134cf85`.
+- The operator reports GitHub authentication remained active and no application Keychain permission/password dialog appeared.
+
+**Acceptance:** §2.17 is USER-VERIFIED FULL PASS. The per-application Keychain access boundary remains unchanged; no broad ACL, allow-all setting, plaintext secret store or committed signing material was introduced.
