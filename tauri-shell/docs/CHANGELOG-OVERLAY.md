@@ -1,3 +1,11 @@
+## v0.0.90 — strict Clippy and macOS reset portability
+
+- Box the large startup preparation payload so the enum does not carry a 1 KiB inline variant.
+- Make non-truncating behavior explicit for runtime, instance-lease and profile-migration lock files; their existing contents must remain intact while acquiring locks.
+- Resolve strict Clippy findings in server path selection, runtime ownership, readiness parsing and single-path regression tests.
+- Replace the reset script's parenthesized AWK pattern with portable BSD awk conditional logic.
+- Add the existing `server/instance.rs` module to the package inventory.
+
 ## v0.0.89 — read workspace-navigation tests from the overlay source
 
 - Point the final route-coverage check at `tauri-shell/workbench/tests/tauriWorkspaceNavigation.test.ts`, which exists in a clean checkout.
