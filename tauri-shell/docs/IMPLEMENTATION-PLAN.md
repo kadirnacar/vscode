@@ -1,82 +1,73 @@
-# Implementation plan and acceptance gates
+# Phase 5 implementation plan and release acceptance
 
-## M0 — Repository and toolchain baseline
+This document is the detailed execution checklist for the active production-release phase. The only active roadmap sequence is Phase 5 → Phase 6 → Phase 7; Phase 4 security/privacy review is cancelled and removed, not pending or deferred. See \`../ROADMAP.md\` for authoritative phase sequencing.
 
-- [x] Fork checkout is running locally at `/Volumes/Veri/github/vscode-tauri-port` (user-reported).
-- [ ] Record/confirm the dedicated `feat/tauri-shell` branch; user has not supplied branch output.
-- [ ] Record `git rev-parse HEAD` and branch name for reproducible build evidence.
-- [x] `nvm install && nvm use`; user reports Node v24.23.0 in build shell.
-- [x] Corepack/pnpm selected the fork-pinned pnpm v12.26.0 (earlier user build output).
-- [x] Dependency install reached Gulp build successfully in the later user run; earlier remote hook error was superseded by a successful Web build.
-- [ ] Confirm no upstream files are deleted or rewritten by the shell overlay.
+## Phase 5 — Production packaging and release
 
-**Gate:** source tree and lockfile install are clean; build inputs are recorded.
+### P5.1 — Resolve the frozen-lockfile pnpm NodeWorker blocker
 
-## M1 — Server build
+- [ ] Record \`node --version\`, Corepack pnpm version, root/remote packageManager fields and the exact checkout commit.
+- [ ] Run \`./tauri-shell/scripts/diagnose-remote-pnpm-hook.sh\`.
+- [ ] Compare the isolated CommonJS worker, minimal ESM worker and ESM worker importing the real \`build/npm/pnpm/nativeBuildEnv.ts\` module.
+- [ ] Preserve probe files/logs and the real remote install log; identify the first failing boundary.
+- [ ] Fix the actual hook/worker incompatibility. Do not bypass \`.pnpmfile.mjs\`, replace pnpm, change pinned versions or regenerate lockfiles as a workaround.
+- [ ] Re-run \`corepack pnpm install --frozen-lockfile\` successfully from the repository root and the appropriate remote workspace install with its frozen lockfile.
 
-- [x] Gulp target `vscode-reh-web-darwin-arm64-min` completed on user Mac.
-- [x] Launcher executed as part of the successful Tauri Workbench startup; local output is `../vscode-reh-web-darwin-arm64/bin/code-server-oss`.
-- [ ] Run `--help` and verify the target supports host, port, token-file, user-data, server-data and extension directories.
-- [ ] Start it manually with a local test token and `--port 0`.
-- [ ] Verify startup output reports its actual bound port.
-- [x] VS Code Workbench loads in the Tauri WKWebView (user-confirmed).
+**Acceptance:** both locked installs exit zero without changing lockfiles; the real pnpm NodeWorker path is exercised and the source of the previous Broken pipe is documented.
 
-**Gate:** standalone REH web server works on the target Mac before Tauri is introduced.
+### P5.2 — Build and stage the exact Web/REH runtime
 
-## M2 — Tauri shell bootstrap
+- [ ] Run overlay/static validation and the Rust format/unit-test checks.
+- [ ] Apply the Tauri Workbench patchers and inspect the tracked diff.
+- [ ] Run \`pnpm run compile-web\` before \`pnpm run gulp vscode-reh-web-darwin-arm64-min\`.
+- [ ] Confirm browser extension entrypoints, including TypeScript \`dist/browser/extension.js\` and \`dist/browser/typescript/tsserver.web.js\`, exist in the generated package.
+- [ ] Run the REH launcher \`--help\` smoke test and package verifier.
+- [ ] Stage with \`scripts/copy-server-bundle.sh\`; verify source/staged \`product.json\` commit and version, launcher, Node runtime, \`server-main.js\`, \`node_modules\`, \`extensions\` and executable bits.
+- [ ] Record exact repository commit, REH commit/version, Node/pnpm versions and complete build logs.
 
-- [ ] Copy the complete server distribution with `scripts/copy-server-bundle.sh`.
-- [ ] Generate Tauri icons.
-- [x] `cargo tauri dev` launches successfully on user Mac (user-confirmed).
-- [ ] Confirm the splash/loading screen appears before the server is ready.
-- [x] Workbench is loaded using the local REH server. Confirm exact bind address from current process/server args when collecting security evidence.
-- [ ] Confirm server logs and app data are under the app's isolated data directory.
+**Acceptance:** the staged REH server is built from the exact checkout commit, complete and identity-matched; no stale sibling package is selected.
 
-**Gate:** Workbench loads in the Tauri window; no browser/external port is exposed.
+### P5.3 — Build the Apple Silicon app and DMG
 
-## M3 — Process lifecycle and security
+- [ ] Confirm the active checkout is macOS Apple Silicon and the staged REH identity matches \`git rev-parse HEAD\`.
+- [ ] Confirm a valid Developer ID Application certificate is installed and selected through \`APPLE_SIGNING_IDENTITY\`.
+- [ ] Configure one complete Apple notarization credential set: API key (\`APPLE_API_KEY\`, \`APPLE_API_ISSUER\`, readable \`APPLE_API_KEY_PATH\`) or Apple ID (\`APPLE_ID\`, \`APPLE_PASSWORD\`, \`APPLE_TEAM_ID\`). Prefer API-key authentication where available.
+- [ ] Run \`./tauri-shell/scripts/validate-all-macos-no-skip.sh\`.
+- [ ] Build for \`aarch64-apple-darwin\` with both \`app\` and \`dmg\` bundles from the same checkout and staged REH package.
+- [ ] Verify the \`.app\` resource layout, bundle ID/version, embedded REH identity and app/Node arm64 architecture.
+- [ ] Verify Developer ID authority, team identifier and hardened runtime; strictly verify the app signature.
+- [ ] Confirm the Tauri build's app notarization and stapled ticket.
+- [ ] Sign the final DMG separately, submit it with \`notarytool\`, staple and validate the DMG ticket.
+- [ ] Run Gatekeeper assessment for app and DMG, \`hdiutil verify\`, and final artifact verification.
+- [ ] Generate SHA-256 checksum files and a JSON release manifest containing source/REH identity, target, signature/notarization state and artifact hashes.
 
-- [ ] Verify token file is mode `0600` and parent app-data directory is mode `0700`.
-- [ ] Verify the server binds to `127.0.0.1`, not `0.0.0.0`.
-- [ ] Verify port 0 selection works on repeated launches.
-- [ ] Quit the app and confirm the process group and PTYs are gone.
-- [ ] Simulate invalid server path, server startup timeout and early child exit.
-- [ ] Inspect final WebView network requests and tighten CSP.
+**Acceptance:** both app and DMG pass strict signature verification, app and DMG have independently validated notarization tickets, Gatekeeper accepts both, the DMG verifies, and the manifest/checksums are generated without embedding secrets.
 
-**Gate:** no orphaned process, no unauthenticated listener, useful failure diagnostics.
+### P5.4 — Clean-machine and data-preservation acceptance
 
-## M4 — Native macOS integration
+- [ ] Install and launch the app on the development machine and a clean Apple Silicon Mac without the source checkout or sibling REH build output.
+- [ ] Verify the app starts solely from \`Contents/Resources/resources/vscode-server-web/\`.
+- [ ] Exercise Finder/Launch Services, native menu/dialog actions, normal editor/terminal workflow, Dock/window behavior and Cmd+Q cleanup.
+- [ ] Upgrade from the previous accepted build; verify settings, workspaces, extensions, GitHub session and Keychain-backed secrets remain available.
+- [ ] Test downgrade/rollback and uninstall. Record the expected retention/removal of app-owned settings and user data; never delete workspace files or unrelated VS Code profiles.
+- [ ] Retain OS version, hardware, artifact SHA-256, source/REH identity, logs and acceptance result.
 
-- [x] Add initial native application, File, Edit, View and Window menus in overlay v0.0.6 (runtime verification pending).
-- [x] Add native `File → Open Folder…` directory picker using `tauri-plugin-dialog` (runtime verification pending).
-- [ ] Add Selection, Go, Run, Terminal and Help menu groups matching Workbench behavior.
-- [ ] Preserve Workbench keyboard shortcuts and menu accelerators.
-- [ ] Test `Cmd+W`, `Cmd+Q`, `Cmd+P`, `Cmd+Shift+P`, `Cmd+S`, `Cmd+F`, `Cmd+` and common editor combinations.
-- [ ] Add native save/file dialogs and drag-and-drop forwarding.
-- [ ] Add optional status/menu-bar item and window restore behavior.
+**Acceptance:** a clean Mac installs and runs without development files; upgrade, rollback and uninstall behavior is documented and does not unexpectedly destroy user data.
 
-**Gate:** native app behavior is coherent without stealing essential VS Code shortcuts.
+### P5.5 — Release notes and maintenance handoff
 
-## M5 — Feature compatibility
+- [ ] Verify distributed third-party notices and license materials.
+- [ ] Document the update and rollback strategy; do not claim an in-app updater unless it exists and is accepted.
+- [ ] Prepare release notes and supported platform claims from completed acceptance evidence only.
+- [ ] Confirm release manifest, checksum files and final artifact filenames match.
 
-- [ ] Terminal creation, input, resize, colors, shell integration and process exit.
-- [ ] xterm.js Canvas/WebGL renderer and high-DPI behavior on WKWebView.
-- [ ] Local folder/workspace open, file watching and file permissions.
-- [ ] Language servers (TypeScript, Python, C#, etc.) through extension host.
-- [ ] Debugger launch/attach and debug adapter lifecycle.
-- [ ] Extension install/update, built-in extensions, marketplace and auth.
-- [ ] Copilot sign-in, inline completion, chat and tool-mediated operations where supported by the open-source build configuration.
-- [ ] Settings Sync, Git, SCM authentication, credential storage and restart persistence.
+**Phase 5 exit:** P5.1–P5.5 acceptance evidence is complete. A successful compile or a development-machine launch alone is insufficient.
 
-**Gate:** publish a compatibility matrix. Do not describe support as 100% until each area has reproducible acceptance evidence.
+---
 
-## M6 — Packaging, update and release
+## Not active in this plan
 
-- [ ] Build signed `.app`/DMG for arm64.
-- [ ] Confirm resource path and executable permissions in the final `.app`.
-- [ ] Add code signing/notarization and update mechanism.
-- [ ] Audit third-party notices and license requirements.
-- [ ] Define crash reporting/telemetry policy and privacy disclosures.
-- [ ] Test clean install, upgrade, downgrade and removal without deleting user data unexpectedly.
-
-**Gate:** release artifacts install on a clean supported macOS machine and pass smoke tests.
+- Phases 0–3 are implementation history, not a reopened backlog.
+- Phase 4 security/privacy review is **cancelled and removed**. It is not a deferred or release-prerequisite item.
+- Linux/Windows porting is Phase 6 work.
+- GitHub Release publication is Phase 7 work.
