@@ -428,9 +428,9 @@ The original upstream `workbench.action.newWindow` Action2 and its MenuRegistry 
 
 ## 2.20 Direct Tauri Close Folder host route (v0.0.77)
 
-**Status: IMPLEMENTED IN SOURCE; static overlay validation, rebuilt Web/REH package and macOS retest pending.**
+**Status: PARTIAL USER-VERIFIED — secondary-window Close Folder PASS; primary-window Close Folder FAIL; cold-start differential diagnosis pending.**
 
-The operator's first interactive retest reports File → New Window PASS (a second Tauri window opens) and File → Close Folder FAIL. The upstream `CloseWorkspaceAction` calls `hostService.openWindow({ forceReuseWindow: true, ... })`. Previously the Tauri BrowserHostService adapter sent that request through the generic `doOpen()` and then `WorkspaceProvider.open()`, making the native route depend on the cached initial-workspace state and its early-return guard.
+The operator's interactive retest reports File → New Window PASS; the v0.0.77 direct Close Folder route works in the New Window/secondary Tauri process but still fails in the first-launched/primary window. The upstream `CloseWorkspaceAction` calls `hostService.openWindow({ forceReuseWindow: true, ... })`. The primary normally owns the shared REH runtime (`ServerMode::Owner`) while a later app process attaches (`ServerMode::Attached`), but both WebViews execute the same BrowserHostService route. The differential result therefore needs a cold-start/package-identity check before changing server ownership or shutdown code.
 
 - [x] Add a Tauri-only BrowserHostService branch for `forceReuseWindow` empty-window requests.
 - [x] Complete the normal expected `ShutdownReason.LOAD` transition before navigation.
@@ -439,9 +439,12 @@ The operator's first interactive retest reports File → New Window PASS (a seco
 - [x] Preserve the independent-process New Window branch and all non-Tauri browser behavior.
 - [x] Add a dedicated idempotent patcher and fixture assertions for the direct route and New Window regression.
 - [ ] Operator runs `./tauri-shell/scripts/validate-overlay.sh` and confirms the direct host-route fixture passes.
-- [ ] Operator rebuilds/restages Web/REH and relaunches `cargo tauri dev` so the new patch is compiled into the packaged Workbench.
-- [ ] From an initially empty launch, open Folder A, use File → Close Folder, confirm the empty Welcome workbench, then open Folder B without restarting.
-- [ ] Repeat Close Folder from Folder B and confirm the transition again.
+- [ ] Fully quit every old Tauri app process with Cmd+Q; verify the last app exit stops the previous shared REH before relaunch.
+- [ ] Rebuild/restage Web/REH and launch one fresh `cargo tauri dev` instance. Confirm one process logs shared REH ownership, then New Window logs attachment to the same origin/port.
+- [x] Operator reports New Window opens a second Tauri window and its folder successfully closes to the empty workbench.
+- [ ] In that same cold-start run, open Folder A in the primary/owner window and test File → Close Folder while the secondary/attached window remains open.
+- [ ] Repeat Close Folder in the secondary/attached window and capture both results from the same package identity.
+- [ ] If primary still fails after cold-start verification, capture its Workbench console and shared REH session logs; trace native menu action-token delivery versus BrowserHostService invocation before another code change.
 - [ ] Verify a normal browser build retains its upstream popup/reuse behavior.
 
 **Exit gate:** the same native window returns to an empty workbench and accepts a different folder without restarting; no second Tauri process or REH server is created by Close Folder.
