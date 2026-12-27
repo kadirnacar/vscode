@@ -35,6 +35,26 @@ corepack pnpm install --frozen-lockfile
 A successful remote install alone does not establish that root workspace install or Web/REH generation has passed.
 
 
+## Root workspace frozen-lockfile install attempt — operator FAIL (2026-12-28)
+
+The operator ran:
+
+```bash
+corepack pnpm install --frozen-lockfile
+```
+
+The root install entered `build/npm/postinstall.ts`, which reported `Running 2 native pnpm installs in parallel`. The `[build]` nested install completed (`Already up to date`); the `[remote]` nested install failed while executing `remote/.pnpmfile.mjs`, reporting `ERR_PNPM_PNPMFILE_FAIL`. The root command then exited through `ERR_PNPM_EXECUTOR_LIFECYCLE_SCRIPT_FAILED`. The supplied console excerpt truncates the inner pnpmfile exception, so it does not establish the underlying cause.
+
+This result is **FAIL**, not a frozen-install acceptance pass. It does not contradict the earlier standalone remote diagnostic PASS: that diagnostic exercises the remote install outside the root `postinstall.ts` parallel native-install flow. The output identifies pinned pnpm `12.26.0`; the displayed `12.31.0` notice is only an update notification and does not authorize changing the repository pin. No hook or lockfile workaround is recorded.
+
+**Next controlled experiment:** rerun the root install sequentially and explicitly pass frozen-lockfile mode to the nested installs:
+
+```bash
+VSCODE_SEQUENTIAL_NATIVE_INSTALLS=1 PNPM_CONFIG_FROZEN_LOCKFILE=true corepack pnpm install --frozen-lockfile
+```
+
+If it fails again, retain the complete output so the underlying hook exception can be inspected. Do not proceed to Web/REH compilation until the root install passes.
+
 ## Phase 5 production acceptance — not yet claimed
 
 The following are implementation gates, not recorded PASS results:
