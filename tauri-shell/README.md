@@ -32,7 +32,7 @@ Produced files:
 - `src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Code - OSS (Tauri).app` (631.97 MiB)
 - `src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/Code - OSS (Tauri)_0.1.0_aarch64.dmg` (213.47 MiB)
 
-The embedded REH identity matches the staged package (`bb6ed63043820c08c9860949e8ee234c83681cec`, version `1.152.0`). DMG SHA-256: `eb0ce4c3c5c1189563b682d08bad987a31dcb2c7944c404a3023086961d3bf21`. Tauri skipped notarization because no Apple credentials were configured; these are local Ad-Hoc artifacts, not notarized public-distribution packages. Runtime launch and clean-machine lifecycle checks remain pending.
+The embedded REH identity matches the staged package (`bb6ed63043820c08c9860949e8ee234c83681cec`, version `1.152.0`). DMG SHA-256: `eb0ce4c3c5c1189563b682d08bad987a31dcb2c7944c404a3023086961d3bf21`. Tauri skipped notarization because no Apple credentials were configured; these are local Ad-Hoc artifacts, not notarized public-distribution packages. The operator subsequently confirmed local runtime PASS. The separate clean-Mac test is explicitly skipped for this local build; same-Mac baseline installation and later upgrade/rollback checks are in progress.
 
 After a successful build, run `../scripts/verify-release-bundle.sh "$APP" resources/vscode-server-web` from `tauri-shell/src-tauri`, verify the app signature with `codesign --verify --deep --strict`, and verify the disk image with `hdiutil verify`. Ad-Hoc artifacts are local/test outputs: they are not Developer ID signed or notarized and do not provide broad Gatekeeper acceptance.
 
