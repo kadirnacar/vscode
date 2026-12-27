@@ -15,11 +15,10 @@ ROUTE_ANCHOR = "\t\tif (tauri?.core?.invoke && !options?.forceReuseWindow) {"
 ROUTE_REPLACEMENT = (
     f"\t\t// {MARKER}\n"
     "\t\t// File -> Close Folder is the force-reuse empty-window request.\n"
-    "\t\t// Complete the normal expected-load shutdown, then navigate this\n"
-    "\t\t// WKWebView directly; do not depend on WorkspaceProvider's cached\n"
+    "\t\t// Navigate this\n"
+    "\t\t// WKWebView directly without awaiting shutdown storage flush; do not depend on WorkspaceProvider's cached\n"
     "\t\t// initial URL workspace to decide whether the transition is needed.\n"
     "\t\tif (tauri?.core?.invoke && options?.forceReuseWindow) {\n"
-    "\t\t\tawait this.handleExpectedShutdown(ShutdownReason.LOAD);\n"
     "\t\t\tconst targetUrl = buildTauriWorkspaceNavigationUrl(\n"
     "\t\t\t\tnew URL(mainWindow.location.href),\n"
     "\t\t\t\tundefined,\n"
@@ -35,7 +34,7 @@ REQUIRED = (
     NEW_WINDOW_MARKER,
     "private async doOpenEmptyWindow(options?: IOpenEmptyWindowOptions)",
     "options?.forceReuseWindow",
-    "this.handleExpectedShutdown(ShutdownReason.LOAD)",
+    "buildTauriWorkspaceNavigationUrl(",
 )
 
 
@@ -64,7 +63,6 @@ def main() -> int:
         expected = (
             IMPORT_STATEMENT,
             "if (tauri?.core?.invoke && options?.forceReuseWindow)",
-            "await this.handleExpectedShutdown(ShutdownReason.LOAD)",
             "buildTauriWorkspaceNavigationUrl(",
             "this.preservePayload(true /* empty window */, options)",
             "mainWindow.location.href = targetUrl.toString();",
