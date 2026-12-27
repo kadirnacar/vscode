@@ -1,11 +1,11 @@
 # Tauri Shell — Production Release Roadmap
 
-**Authoritative plan:** this file defines the only active development phases and their acceptance gates. Historical implementation and operator evidence are retained in the linked architecture, changelog, validation and acceptance documents; they are not an active pre-release backlog.
+**Authoritative plan:** this file defines the active development phases, technical scope and execution sequence. Historical implementation and operator evidence are retained in the linked architecture, changelog and validation documents; they are not an active pre-release backlog.
 
-**Roadmap revision:** 0.0.124  
+**Roadmap revision:** 0.0.126  
 **Branch:** `feat/tauri-shell-clean-start`  
 **Repository:** https://github.com/kadirnacar/vscode  
-**Target sequence:** macOS Apple Silicon production release → Linux/Windows ports → GitHub Release publication  
+**Target sequence:** macOS local implementation → Linux/Windows ports (active now) → platform release packaging and GitHub publication  
 **Last plan review:** 2026-12-28
 
 ---
@@ -16,9 +16,9 @@ Only Phases 5, 6 and 7 are active.
 
 | Order | Phase | Objective |
 |---|---|---|
-| 1 | **Phase 5 — Production packaging and release** | Produce, sign, notarize and verify a self-contained macOS Apple Silicon application and DMG; accept installation and data-preserving lifecycle on clean machines. |
-| 2 | **Phase 6 — Linux and Windows ports** | Add platform-native packaging and lifecycle implementations with platform-specific acceptance evidence. |
-| 3 | **Phase 7 — GitHub Release publication** | Publish only verified artifacts, checksums, manifests and supported-platform claims. |
+| 1 | **Phase 5 — macOS production packaging** | Continue the separate public-distribution work for the existing Apple Silicon app and DMG. The unfinished notarized-public-release path does not block Phase 6 engineering. |
+| 2 | **Phase 6 — Linux and Windows ports (active)** | Port the existing Tauri shell and shared REH lifecycle to native Linux and Windows implementations. |
+| 3 | **Phase 7 — GitHub Release publication** | Prepare platform artifacts and release information after the corresponding implementation work is available. |
 
 **Phase 4 security/privacy review is cancelled and removed.** It is not a prerequisite, deferred task, hidden subtask or release gate. No Phase 4 review backlog is retained in this roadmap. Existing Tauri permissions, localhost/token handling, process ownership, Keychain usage and user-data boundaries remain implementation invariants of the running product; maintaining those invariants is not a revived security/privacy audit.
 
@@ -101,31 +101,25 @@ The current local Ad-Hoc app signature verification and DMG integrity check pass
 
 ## Phase 6 — Linux and Windows ports
 
-Phase 6 begins only after Phase 5's macOS production release gate is accepted. Keep the current macOS implementation stable while adding platform-specific Rust adapters and packaging.
+**Active now by operator direction.** Phase 6 implementation proceeds independently of the unfinished macOS Developer ID/notarization route. The macOS Ad-Hoc application, local runtime and app-only uninstall/reinstall work remain the preserved reference implementation; remaining macOS public-distribution work continues separately.
 
-### 6.1 — Shared platform boundary
+### Shared platform architecture
 
-- [ ] Identify OS-specific code in process supervision, file permissions, locking, credentials, paths, dialogs, notifications and application lifecycle.
-- [ ] Introduce only the narrow platform traits/adapters needed to support distinct native implementations; do not abstract stable macOS behavior without a concrete second implementation.
-- [ ] Keep Web/REH package identity, token validation, shared-window semantics and user-data preservation consistent across platforms.
+The Rust shell keeps one platform-neutral application/runtime model and delegates operating-system behavior to small native adapters. The shared model retains the established product behavior: one loopback REH origin and random connection token, one shared REH process across independent Tauri window processes, per-window leases, last-window shutdown, stable user-data and extension locations, and preservation of credentials across ordinary app replacement.
 
-### 6.2 — Linux
+Platform-specific services are separated around process-tree ownership and shutdown, inter-process locking, private profile/file permissions, credential storage, external URL launching, native menus and lifecycle events, notifications, filesystem associations, and application packaging. Existing macOS behavior stays on its current implementation path rather than being replaced by broad abstractions.
 
-- [ ] Build and test x86_64 Linux using the supported WebKitGTK/Tauri toolchain.
-- [ ] Implement Linux process ownership/termination, file permissions, credential storage (Secret Service or documented fallback), native dialogs and notifications.
-- [ ] Produce and verify AppImage and/or `.deb` packages with dependencies and third-party notices.
-- [ ] Test installation, launch, multi-window/shared REH lifecycle, upgrade, rollback and uninstall on a clean supported Linux machine.
+### Linux port
 
-### 6.3 — Windows
+The initial Linux target is x86_64 GNU/Linux using Tauri's Wry/WebKitGTK stack. The port uses the existing Unix process-group model where it is correct, with Linux-specific process inspection and shutdown details kept inside the runtime adapter. Inter-process lock and private-directory behavior use Linux-native file semantics. Credential storage integrates with the desktop Secret Service when available; absence of a credential service is surfaced explicitly rather than silently writing secrets in plaintext. External URL launching uses the desktop opener, and native dialogs/notifications follow the Linux desktop environment. The packaged REH/Node runtime is built for the Linux target rather than reusing the macOS arm64 bundle. Linux package formats remain AppImage and/or Debian package, selected during packaging work.
 
-- [ ] Build and test x86_64 Windows using the MSVC/Tauri toolchain and WebView2.
-- [ ] Implement Windows process-tree ownership and shutdown (Job Objects), credential storage (Windows Credential Manager), native dialogs, notifications and filesystem permissions.
-- [ ] Produce and verify a signed Windows installer (NSIS or the selected Tauri-supported format).
-- [ ] Test installation, launch, multi-window/shared REH lifecycle, upgrade, rollback and uninstall on a clean supported Windows machine.
+### Windows port
 
-**Phase 6 exit gate:** independent Linux and Windows build, packaging, signing (where applicable), clean-machine install, lifecycle and data-preservation evidence. Do not advertise an OS/architecture before its own acceptance is complete.
+The initial Windows target is x86_64 MSVC with Tauri/Wry and WebView2. The process adapter owns the REH process tree through Windows Job Objects so descendants are supervised without broad process-name termination. Runtime/instance coordination uses Windows-native cross-process locking and safe abandoned-owner recovery. App-data and credential protections use Windows ACLs and Windows Credential Manager. External URL opening, file associations, native dialogs and notifications use Windows shell/platform integration. The packaged REH/Node runtime is built for Windows x64. The installer format is selected from Tauri-supported Windows packaging options during packaging work.
 
----
+### Porting order
+
+Implementation begins with the process/lock/profile/credential boundaries because these are the services that differ most from the existing macOS implementation. Shell integration and platform-specific bundle configuration follow. Linux and Windows share the platform-neutral runtime contract but keep distinct native service implementations; unsupported OS behavior must fail explicitly rather than falling through to a weaker generic process-kill or plaintext-secret path.
 
 ## Phase 7 — GitHub Release publication
 
@@ -136,8 +130,6 @@ Phase 6 begins only after Phase 5's macOS production release gate is accepted. K
 - [ ] Verify uploaded asset names, sizes and SHA-256 values against the locally accepted manifest.
 - [ ] Keep unsupported platforms explicitly marked as unavailable; do not imply universal support.
 - [ ] Publish release notes and verify the public GitHub Release page and assets after upload.
-
-**Phase 7 exit gate:** published assets and release notes match the verified manifests/checksums exactly, every advertised platform has completed acceptance, and installation/rollback guidance is available.
 
 ---
 
