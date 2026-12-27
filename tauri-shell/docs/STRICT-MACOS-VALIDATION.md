@@ -5,8 +5,7 @@
 Run the strict release pipeline from the VS Code repository root on Apple Silicon. Before the first expensive dependency/build step it requires:
 
 - A valid `Developer ID Application: ...` identity in `APPLE_SIGNING_IDENTITY`, present in the local `security find-identity -v -p codesigning` list. An `Apple Development` identity is not a substitute for outside-the-Mac-App-Store distribution or notarization.
-
-To create the certificate, use the Apple Developer account's **Certificates, Identifiers & Profiles → Certificates → + → Developer ID → Developer ID Application** flow. Generate a CSR, upload it, download the issued `.cer`, and install it in the Mac's Keychain. Apple's account help currently requires the Account Holder role for this action (cloud-managed Developer ID access has a separate authorized-admin route).
+  - To create the certificate, use the Apple Developer account's **Certificates, Identifiers & Profiles → Certificates → + → Developer ID → Developer ID Application** flow. Generate a CSR, upload it, download the issued `.cer`, and install it in the Mac's Keychain. Apple's account help currently requires the Account Holder role for this action (cloud-managed Developer ID access has a separate authorized-admin route).
 - One complete notarization credential set:
   - App Store Connect API key: `APPLE_API_KEY`, `APPLE_API_ISSUER`, readable `APPLE_API_KEY_PATH`; or
   - Apple ID: `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID`.
