@@ -1,16 +1,17 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.112**
+**Overlay version: v0.0.113**
 
 ## Phase 5 current dependency gate (2026-12-28)
 
-The standalone remote pnpm NodeWorker diagnostic and remote frozen-lockfile install passed, but the root `corepack pnpm install --frozen-lockfile` attempt failed in `postinstall.ts`: the parallel `build` install completed and the nested `remote/.pnpmfile.mjs` hook failed. Root installation is not accepted yet. The next controlled retry runs native installs sequentially and explicitly propagates frozen-lockfile mode:
+The isolated remote pnpm diagnostic and remote frozen-lockfile install passed. The root `corepack pnpm install --frozen-lockfile` initially failed in the parallel native-install path, but a subsequent rerun completed successfully on pinned pnpm `12.26.0`; all three project scripts ran and the lockfile resolution was skipped as up to date. No pnpm/toolchain change is required. The next step is exact-source Web/REH generation and staging:
 
 ```bash
-VSCODE_SEQUENTIAL_NATIVE_INSTALLS=1 PNPM_CONFIG_FROZEN_LOCKFILE=true corepack pnpm install --frozen-lockfile
+./tauri-shell/scripts/build-web-runtime-macos-arm64.sh
+./tauri-shell/scripts/copy-server-bundle.sh
 ```
 
-Keep the pinned pnpm version at `12.26.0`; the availability notice for a newer pnpm release is not a project toolchain update.
+Review `git diff` after the Workbench patchers run. The first script builds and verifies browser bundles and the REH package; the second stages it and checks source/destination identity.
 
 ## Normal VS Code New Window behavior (v0.0.76)
 
@@ -464,4 +465,4 @@ The TypeScript Workbench bridge sends `actionToken` in camelCase. The Rust nativ
 
 The active sequence is Phase 5 production packaging/release, Phase 6 Linux/Windows ports, then Phase 7 GitHub Release publication. Phase 4 security/privacy review is cancelled and removed, not deferred. Existing Tauri permission, token, process-ownership, Keychain and user-data boundaries remain technical implementation invariants.
 
-The remote pnpm NodeWorker diagnostic matrix and remote frozen-lockfile install now report PASS; the previous Broken pipe did not reproduce. The next gate is the root `corepack pnpm install --frozen-lockfile`, then exact-source Web/REH generation. The release pipeline builds, signs, notarizes and verifies both the Apple Silicon `.app` and `.dmg`, then runs clean-machine and data-preservation acceptance. See `ROADMAP.md`, `docs/IMPLEMENTATION-PLAN.md` and `docs/VALIDATION.md`.
+The remote pnpm NodeWorker diagnostic, remote frozen-lockfile install and subsequent root frozen-lockfile install all report PASS; the earlier root postinstall failure did not reproduce on rerun. The next gate is exact-source Web/REH generation and staging. The release pipeline builds, signs, notarizes and verifies both the Apple Silicon `.app` and `.dmg`, then runs clean-machine and data-preservation acceptance. See `ROADMAP.md`, `docs/IMPLEMENTATION-PLAN.md` and `docs/VALIDATION.md`.
