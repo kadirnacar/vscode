@@ -1,3 +1,8 @@
+## v0.0.92 — apply rustfmt layout to process-group shutdown
+
+- Match rustfmt's single-line layout for the final process-group wait after SIGKILL.
+- Keep the shutdown timeout, process-group identity and launcher-reaping behavior unchanged.
+
 ## v0.0.91 — align startup architecture validation with boxed preparation state
 
 - Update the startup coordinator's structural contract to require `Ready(Box<StartupContext>)`.
