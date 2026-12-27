@@ -126,6 +126,41 @@ run_test_step() {
   assert_no_skipped_tests "$LAST_LOG" "$label"
 }
 
+run_rust_documentation_tests_when_available() {
+  local has_doc_test_target
+  has_doc_test_target="$(
+    cargo metadata --no-deps --format-version 1 --manifest-path "$TAURI_ROOT/Cargo.toml" |
+      python3 -c '
+import json
+import sys
+
+metadata = json.load(sys.stdin)
+package = next(
+    (item for item in metadata.get("packages", []) if item.get("name") == "vscode-tauri-shell"),
+    None,
+)
+if package is None:
+    raise SystemExit("[FAIL] Cargo metadata does not contain vscode-tauri-shell.")
+
+doc_targets = [
+    target["name"]
+    for target in package.get("targets", [])
+    if target.get("doctest", False)
+    and set(target.get("kind", [])).intersection({"lib", "proc-macro"})
+]
+print("yes" if doc_targets else "no")
+'
+  )" || return $?
+
+  if [[ "$has_doc_test_target" == "yes" ]]; then
+    cargo test --manifest-path "$TAURI_ROOT/Cargo.toml" --doc --all-features -- --include-ignored
+  elif [[ "$has_doc_test_target" == "no" ]]; then
+    printf '[INFO] DOC TESTS NOT APPLICABLE: vscode-tauri-shell exposes no library/proc-macro documentation-test target.\n'
+  else
+    fail "Could not determine whether vscode-tauri-shell exposes a Rust documentation-test target."
+  fi
+}
+
 validate_python_sources() {
   python3 - "$SCRIPT_DIR" <<'PY'
 from pathlib import Path
@@ -237,7 +272,7 @@ run_step "Verify every packaged browser extension asset directly" "$SCRIPT_DIR/v
 run_step "Rust format check" bash -c 'cd "$1" && cargo fmt --check' _ "$TAURI_ROOT"
 run_step "Rust Clippy with warnings treated as errors" bash -c 'cd "$1" && cargo clippy --all-targets --all-features -- -D warnings' _ "$TAURI_ROOT"
 run_test_step "All Rust targets including ignored tests" cargo test --manifest-path "$TAURI_ROOT/Cargo.toml" --all-targets --all-features -- --include-ignored --test-threads=1
-run_test_step "Rust documentation tests including ignored tests" cargo test --manifest-path "$TAURI_ROOT/Cargo.toml" --doc --all-features -- --include-ignored
+run_test_step "Rust documentation tests when a doc-test target exists" run_rust_documentation_tests_when_available
 
 run_step "VS Code client TypeScript typecheck" corepack pnpm run typecheck-client
 run_step "VS Code unit-test TypeScript typecheck" corepack pnpm run typecheck-test-unit
