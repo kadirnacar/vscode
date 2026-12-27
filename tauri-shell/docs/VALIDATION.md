@@ -1,3 +1,7 @@
+# Validation and operator evidence
+
+This file distinguishes verified source checks from build, signing, notarization and runtime acceptance. A PASS is never inferred from a later phase or from a successful compile alone.
+
 ## App-only uninstall/reinstall — operator PASS with UI checks pending (2026-12-28)
 
 The operator reported:
@@ -10,10 +14,6 @@ The operator reported:
 - Post-reinstall dry run: installed app and backup remain discoverable; Keychain still reports **2 indexed entries plus the index item**.
 
 No destructive reset was run. The dry runs changed no files or Keychain items, and no secret values were exposed. This is PASS for app-bundle removal/reinstall, signature integrity and unchanged Keychain inventory count. It is not yet proof of exact Keychain item identity or secret retrieval. The operator invoked `open` on the reinstalled app but has not reported UI results for settings/theme, workspaces, extensions, REH, GitHub sign-in or a secret-backed feature; those remain pending.
-
-# Validation and operator evidence
-
-This file distinguishes verified source checks from build, signing, notarization and runtime acceptance. A PASS is never inferred from a later phase or from a successful compile alone.
 
 ## Same-Mac baseline app-bundle installation — operator PASS (2026-12-28)
 
