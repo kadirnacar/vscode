@@ -2,7 +2,7 @@
 
 **Authoritative plan:** this file defines the only active development phases and their acceptance gates. Historical implementation and operator evidence are retained in the linked architecture, changelog, validation and acceptance documents; they are not an active pre-release backlog.
 
-**Roadmap revision:** 0.0.116  
+**Roadmap revision:** 0.0.117  
 **Branch:** `feat/tauri-shell-clean-start`  
 **Repository:** https://github.com/kadirnacar/vscode  
 **Target sequence:** macOS Apple Silicon production release → Linux/Windows ports → GitHub Release publication  
@@ -28,12 +28,13 @@ Phases 0–3 describe completed implementation history and accepted product beha
 
 ## Phase 5 — Production packaging and release
 
-**Current phase.** The operator confirms that, after updating the checkout, `build-web-runtime-macos-arm64.sh` and `copy-server-bundle.sh` were run again and both completed successfully (2026-12-28). The user did not include the new checkout SHA, `product.json.commit`/version, file count or full build output in this confirmation, so the latest exact source/REH identity is not yet recorded as independently evidenced. The strict release pipeline below reruns both scripts and checks the staged and embedded REH identities against the exact checkout HEAD before packaging.
+**Current phase.** The operator confirms that, after updating the checkout, `build-web-runtime-macos-arm64.sh` and `copy-server-bundle.sh` were run again and both completed successfully (2026-12-28). The exact checkout SHA, staged `product.json` identity and complete build log were not included in that confirmation; preserve that evidence limitation.
 
-The release pipeline is currently **blocked at signing preflight**. The operator's `security find-identity -v -p codesigning` output contains only an `Apple Development` identity; it contains no `Developer ID Application` identity. The `git status`/`git diff` check was clean and checkout HEAD was `0847c30e213ec3cb3fd624f3ab0e33ffbfdb7661`. Do not start the production runner until a valid Developer ID Application identity is installed and selected, and one complete notarization credential tuple is configured. The operator has not yet reported whether the notarization tuple exists.
+**Immediate packaging request: local Ad-Hoc artifacts.** The operator explicitly chose to produce a local macOS `.app` and `.dmg` without an Apple Developer account, Developer ID certificate, App Store Connect API key or notarization. This local path uses a one-command Tauri config override setting `bundle.macOS.signingIdentity` to `-`; it does not change the tracked Tauri configuration. Ad-Hoc artifacts are local/test outputs and are not Developer ID signed, notarized or accepted for broad Gatekeeper distribution. This local path does not complete the Phase 5 public-production release gate.
 
-After that prerequisite is met, the full `./tauri-shell/scripts/validate-all-macos-no-skip.sh` pipeline on Apple Silicon performs locked dependency installation, script/source validation, complete Rust/TypeScript/upstream test suites, fresh Web/REH build and staging, checkout/package identity checks, then builds the `.app` and `.dmg`, separately notarizes/staples the DMG and verifies signatures, Gatekeeper, disk-image integrity and release manifest.
+The first Ad-Hoc build attempt reached Rust compilation but failed because `commands/external_url.rs` calls `ServerProcess::current_workbench_url()` while that accessor was marked `#[cfg(test)]`. The accessor is now available to production builds in commit `11e4efd32a58d12aab49e48fc74346a954936cdb`. The local `.app`/`.dmg` build must be rerun on the operator's Mac; no artifact PASS is claimed yet.
 
+The separate notarized-production route remains optional for this immediate request and is required only if the project later targets notarized public distribution. The strict `validate-all-macos-no-skip.sh` runner intentionally enforces that production route and is not the command for the current Ad-Hoc build.
 ### 5.1 — Reproducible Web/REH inputs
 
 - [x] Run the isolated CommonJS, minimal ESM and real `nativeBuildEnv.ts` NodeWorker probes; operator reports the diagnostic command completed successfully and the real remote frozen-lockfile install passed.
@@ -47,6 +48,8 @@ After that prerequisite is met, the full `./tauri-shell/scripts/validate-all-mac
 
 ### 5.2 — macOS Apple Silicon application and DMG
 
+For the current local build, use the Ad-Hoc command in `docs/IMPLEMENTATION-PLAN.md`; do not run the Developer ID/notarization-only strict release runner. App structure, architecture, embedded REH identity and DMG integrity still require verification.
+
 - [ ] Build both `.app` and `.dmg` from the same source checkout and staged REH package for `aarch64-apple-darwin`.
 - [ ] Verify bundle identifier `com.kadirnacar.code-tauri`, product/build version, app executable, embedded resource layout and arm64 architecture for the app executable and embedded Node runtime.
 - [ ] Verify the embedded REH `product.json` commit/version equals the staged package and the source checkout identity.
@@ -55,7 +58,9 @@ After that prerequisite is met, the full `./tauri-shell/scripts/validate-all-mac
 
 ### 5.3 — Developer ID signing, notarization and Gatekeeper
 
-- [x] Run `security find-identity -v -p codesigning`; operator output contained only `Apple Development`, so production signing preflight is **BLOCKED** (no Developer ID Application identity is installed).
+**Production-distribution scope only.** These checks are intentionally skipped for the operator-selected local Ad-Hoc artifacts. They remain necessary before claiming a notarized public production release.
+
+- [x] Run `security find-identity -v -p codesigning`; operator output contained only `Apple Development`, so the optional Developer ID production-distribution path is **BLOCKED**. This does not block the selected local Ad-Hoc build.
 - [ ] Obtain/install a valid **Developer ID Application** identity and set `APPLE_SIGNING_IDENTITY` to its exact identity name.
 - [ ] Confirm one complete notarization credential tuple is configured (API key or Apple ID); no credential values should be shared.
 - [ ] Sign the application with the valid identity and hardened runtime.
