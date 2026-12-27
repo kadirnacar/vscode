@@ -387,6 +387,7 @@ class BrowserHostService {
           and "if (tauri?.core?.invoke && options?.forceReuseWindow)" in host_patched
           and "await this.handleExpectedShutdown(ShutdownReason.LOAD)" in host_patched
           and "buildTauriWorkspaceNavigationUrl(" in host_patched
+          and "this.preservePayload(true /* empty window */, options)" in host_patched
           and "new URL(mainWindow.location.href)" in host_patched
           and "mainWindow.location.href = targetUrl.toString();" in host_patched)
     first_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in (source, host_service, navigation)]
