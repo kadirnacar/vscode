@@ -1,3 +1,30 @@
+## v0.0.76 — Close Folder and upstream VS Code New Window parity — 2026-12-27
+
+Source changes are prepared on `feat/tauri-shell-clean-start`. Local format, Cargo tests, Web/REH build and macOS runtime acceptance have not yet been run for this increment.
+
+- [x] Root-cause and fix the Tauri Close Folder no-op: `WorkspaceProvider.workspace` represents the initial URL workspace, not later in-WebView folder changes. The Tauri empty-workspace request now bypasses only that stale early return.
+- [x] Preserve the original `workbench.action.newWindow` Action2 and MenuRegistry callback. The Tauri host adapter translates the upstream host request to a scoped native command and launches another Tauri application process.
+- [x] Give every Tauri application process an independent UUID window lease while sharing one REH process, stable localhost origin/port, connection token, server-data, logs, user-data and extensions.
+- [x] Verify any existing shared server endpoint against the recorded process group, session identifier and canonical server executable before attaching a new window.
+- [x] Keep the Workbench connection token stable across REH restarts so existing WebViews can reconnect at the same origin.
+- [x] Redirect REH stdout/stderr to durable per-session files so the shared server can outlive the Tauri process that started it.
+- [x] Coordinate lease acquisition, last-window detection and REH shutdown with an app-wide registry lock. Release a window lease only on committed app exit; startup failure cleanup leaves a still-open app's lease intact.
+- [x] Keep the registry guard through the final shutdown decision and release the root runtime lock immediately after a successful stop.
+- [x] Reap child Tauri processes launched by New Window.
+- [x] Add Rust/static regression coverage for Close Folder's stale initial-workspace guard, the original VS Code New Window action, shared runtime/leases, persistent token, endpoint ownership validation and child-process reaping.
+- [ ] Before first launch, fully quit all Tauri applications built from v0.0.74/v0.0.75. The shared-origin version reclaims verified inactive legacy secondary REH processes and fails closed if an older live private-runtime process remains.
+- [ ] Operator runs `./tauri-shell/scripts/validate-overlay.sh`.
+- [ ] Operator runs `cargo fmt --check` and `cargo test`.
+- [ ] Rebuild/restage the Web/REH package and launch `cargo tauri dev`.
+- [ ] Verify File → Close Folder from a folder opened after the app initially launched empty; the same window must show the Welcome workbench and allow another folder to open without restart.
+- [ ] Verify File → New Window uses the original VS Code action, opens an empty second Tauri process/window, and leaves the originating project untouched.
+- [ ] Verify all windows report the same REH origin, port and connection token; verify there is only one shared REH process and both windows retain theme, settings, extensions, authentication and Workbench UI state.
+- [ ] Verify different folders can be used independently in the two windows.
+- [ ] Quit one app process and verify the other remains usable; quit the final app and verify the shared REH process group is stopped.
+- [ ] Verify REH restart/orphan recovery reuses the stable token and origin where appropriate.
+
+Evidence boundary: this update is source-authored only. No local Cargo, Rust formatting, Web/REH build or interactive macOS runtime command has been executed for v0.0.76.
+
 ## Operator report — first v0.0.74 macOS build attempt and v0.0.75 correction — 2026-12-27
 
 The operator reported the following on the first checkout of the multi-instance branch:

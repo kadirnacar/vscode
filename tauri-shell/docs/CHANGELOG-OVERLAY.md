@@ -1,3 +1,16 @@
+## v0.0.76 — restore Close Folder and upstream New Window behavior with shared Workbench state
+
+- Fix the Tauri Close Folder no-op caused by `WorkspaceProvider.workspace` retaining only the initial URL workspace. A Tauri empty-workspace request now bypasses the stale `isSame()` short-circuit, while ordinary browser behavior and non-empty reuse semantics remain unchanged.
+- Preserve the upstream `workbench.action.newWindow` Action2, native MenuRegistry callback and command dispatch. The Tauri-only BrowserHostService patch remains a transport adapter that starts a separate Tauri application process.
+- Make every Tauri process attach to one shared REH server and the same persistent loopback origin, port and connection token. Shared `server-data`, `logs`, `user-data` and `extensions` prevent origin/profile state from splitting between windows.
+- Add per-process UUID window leases and an app-wide registry lock. A window releases its lease only when the application exits; startup-error cleanup does not release a still-live window's lease.
+- Keep the registry guard through the last-window shutdown decision. Detach the owner while siblings remain, and let only the final live window stop/recover the verified REH process group.
+- Redirect REH stdout/stderr directly to durable per-session files so the shared server can outlive the Tauri process that first launched it.
+- Persist the connection token across REH restarts so already-open Workbench windows can reconnect without changing their URL/origin.
+- Verify an existing shared endpoint against the recorded PID/PGID, session ID and canonical server executable before allowing another Tauri window to attach.
+- Reap New Window Tauri child processes from the spawning app process, and add Rust/static regression coverage for shared ownership, window leases, token persistence, attach verification, the upstream New Window action and Close Folder's stale-workspace guard.
+- Operator must run the full overlay validator, Cargo format/tests, rebuild/restage Web/REH and complete macOS acceptance. No local compile, test or runtime PASS is claimed by this source change.
+
 ## v0.0.75 — deterministic runtime lock release and validator correction
 
 - Explicitly issue `flock(LOCK_UN)` when a `RuntimeLock` is dropped, so inherited/duplicated descriptor references cannot extend an instance lock beyond its owner object's lifetime.

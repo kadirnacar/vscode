@@ -37,9 +37,18 @@ pub(crate) fn open_new_window(payload: Option<Vec<(String, String)>>) -> Result<
             command.env(INITIAL_PAYLOAD_ENV, serialized);
         }
 
-        command
+        let mut child = command
             .spawn()
-            .map(|_| ())
-            .map_err(|error| format!("could not launch a new Code - OSS (Tauri) instance: {error}"))
+            .map_err(|error| format!("could not launch a new Code - OSS (Tauri) instance: {error}"))?;
+
+        // Reap the child if it exits while this app process remains alive.
+        // Dropping Child without waiting can leave a zombie until its parent
+        // exits; the wait thread does not own or terminate the child process.
+        std::thread::spawn(move || {
+            if let Err(error) = child.wait() {
+                eprintln!("Could not reap a New Window Tauri application process: {error}");
+            }
+        });
+        Ok(())
     }
 }

@@ -33,10 +33,10 @@ src/
 
 The canonical source boundaries checked by `validate-overlay.sh` are:
 
-- `app/startup.rs`: REH package/profile preparation, instance selection, per-instance runtime-lock acquisition, token/log setup, server launch and readiness-driven Workbench navigation.
+- `app/startup.rs`: shared REH endpoint discovery/adoption, app-wide profile preparation, per-window lease acquisition, owner-versus-attached startup, persistent token/port setup and readiness-driven Workbench navigation.
 - `commands.rs` and `commands/`: Tauri command registration and native platform operations; `commands/window.rs` starts an independent Tauri process for New Window.
-- `server/instance.rs`: instance identity, per-instance runtime directories, startup payload validation and inactive sibling recovery.
-- `server/runtime.rs` and `server/runtime/`: per-instance server process lifecycle, readiness, ownership and crash recovery.
+- `server/instance.rs`: UUID window identity, per-window leases, registry locking, active-window detection, legacy-runtime migration and startup-payload validation.
+- `server/runtime.rs` and `server/runtime/`: one shared REH process lifecycle, TCP readiness, process identity verification, ownership and crash recovery.
 - `workspace.rs`: Finder and drag/drop path conversion into authenticated Workbench navigation.
 
 These source paths are listed explicitly as an operator-facing map as well as in the tree above, so a documentation drift failure identifies the module boundary that needs review.
@@ -44,13 +44,13 @@ These source paths are listed explicitly as an operator-facing map as well as in
 ## Dependency direction
 
 - `main.rs` delegates to `app::run`; it is only the composition root.
-- `app.rs` is the thin Tauri builder/composition root. `app::startup::StartupContext` prepares the server package, shared durable profile, instance-specific lock, token and per-session logs before launching the REH process; its explicit preparation outcome distinguishes a ready server from a handled setup state.
-- Each New Window is a separate Tauri process. Its UUID selects `app-data/instances/<uuid>`; the default primary process keeps the legacy root paths. User-data, extension installation and Keychain ownership remain app-wide, while every REH server runtime is isolated.
-- `app::lifecycle` owns Tauri RunEvent/WindowEvent routing (Finder open, Dock reopen, drag/drop, close-to-hide and process cleanup).
+- `app.rs` is the thin Tauri builder/composition root. `app::startup::StartupContext` prepares the server package, shared durable profile, per-window lease and shared REH owner/attachment state before navigating the Workbench; its explicit preparation outcome distinguishes owner/attached startup from a handled setup state.
+- Each New Window is a separate Tauri process and WKWebView with its own window lease (primary `window.lock` at the app-data root; secondary `instances/<uuid>/window.lock`), but all windows attach to the same app-wide REH process, persistent localhost origin, token, server-data, user-data and extensions directories.
+- `app::lifecycle` owns Tauri RunEvent/WindowEvent routing (Finder open, Dock reopen, drag/drop, close-to-hide and registry-aware shared-server cleanup). It releases a window lease only on committed application exit and holds the registry guard through the final REH stop decision.
 - `commands` is the native platform boundary. External URL opening and native menu synchronization are separate sub-features.
 - `workspace` translates Finder and drag/drop events into Workbench URLs.
 - `server::bundle`, `server::profile` and `server::runtime` separate package identity, private profile management and process supervision.
-- Runtime ownership/recovery, process state, output readiness and shutdown are separate nested slices with explicit APIs. Startup scans sibling instance locks, leaves active siblings untouched and only recovers a runtime after its lock is free and the recorded server identity is verified.
+- Runtime ownership/recovery, process state, TCP endpoint readiness and shutdown are separate nested slices with explicit APIs. A new window adopts an existing listener only after PID/PGID, session ID and canonical server executable verification. The REH child writes stdout/stderr to durable per-session files rather than through readers owned by the first Tauri process, allowing that process to exit while the shared server remains alive.
 
 ## Object-oriented boundaries in idiomatic Rust
 

@@ -7,6 +7,7 @@ use std::os::fd::AsRawFd;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 const SERVER_PORT_FILE: &str = "server-port";
+const CONNECTION_TOKEN_FILE: &str = "connection-token";
 const CHAT_FEATURES_RESTORED_MARKER: &str = "chat-features-restored-v1";
 const CHAT_FEATURES_SETTING: &str = "chat.disableAIFeatures";
 
@@ -77,6 +78,42 @@ pub(crate) fn load_or_create_server_port(app_data_dir: &Path) -> io::Result<u16>
         }
         Err(error) => Err(error),
     }
+}
+
+/// Loads the stable REH connection token, generating it only on first launch.
+/// Every Tauri application window shares this value and existing WebViews keep
+/// reconnecting to it if the shared REH process is restarted.
+pub(crate) fn load_or_create_connection_token(app_data_dir: &Path) -> io::Result<String> {
+    prepare_private_directory(app_data_dir)?;
+    let token_path = app_data_dir.join(CONNECTION_TOKEN_FILE);
+    let token = match fs::read_to_string(&token_path) {
+        Ok(contents) => {
+            let token = contents.trim();
+            if token.is_empty()
+                || token.len() > 256
+                || token.chars().any(|character| character.is_control())
+            {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "persisted Workbench connection token is invalid",
+                ));
+            }
+            token.to_string()
+        }
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            let token = uuid::Uuid::new_v4().to_string().to_ascii_uppercase();
+            let mut file = OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&token_path)?;
+            file.write_all(token.as_bytes())?;
+            file.sync_all()?;
+            token
+        }
+        Err(error) => return Err(error),
+    };
+    set_file_permissions_private(&token_path)?;
+    Ok(token)
 }
 
 pub(crate) fn set_file_permissions_private(path: &Path) -> io::Result<()> {
@@ -421,6 +458,28 @@ mod policy_tests {
             2
         );
         assert!(!updated.contains("\"chat.disableAIFeatures\": true"));
+    }
+
+    #[test]
+    fn connection_token_is_stable_across_server_restarts() {
+        let root =
+            std::env::temp_dir().join(format!("tauri-connection-token-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&root).unwrap();
+
+        let first = super::load_or_create_connection_token(&root).unwrap();
+        let second = super::load_or_create_connection_token(&root).unwrap();
+        assert_eq!(first, second);
+        assert!(!first.is_empty());
+
+        std::fs::write(root.join("connection-token"), "existing-session-token").unwrap();
+        assert_eq!(
+            super::load_or_create_connection_token(&root).unwrap(),
+            "existing-session-token"
+        );
+        std::fs::write(root.join("connection-token"), "invalid\ntoken").unwrap();
+        assert!(super::load_or_create_connection_token(&root).is_err());
+
+        let _ = std::fs::remove_dir_all(root);
     }
 
     #[test]

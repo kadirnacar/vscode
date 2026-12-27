@@ -1,11 +1,11 @@
 # Code - OSS — Tauri Port
 
-**This README describes the Tauri port on branch `feat/tauri-multi-instance-new-window`.** It is not the README for Microsoft's official Visual Studio Code distribution and it does not replace the upstream Code - OSS project documentation preserved below.
+**This README describes the Tauri port on branch `feat/tauri-shell-clean-start`.** It is not the README for Microsoft's official Visual Studio Code distribution and it does not replace the upstream Code - OSS project documentation preserved below.
 
 | Project information | Value |
 |---|---|
 | Repository | [kadirnacar/vscode](https://github.com/kadirnacar/vscode) |
-| Development branch | [`feat/tauri-multi-instance-new-window`](https://github.com/kadirnacar/vscode/tree/feat/tauri-multi-instance-new-window) |
+| Development branch | [`feat/tauri-shell-clean-start`](https://github.com/kadirnacar/vscode/tree/feat/tauri-shell-clean-start) |
 | Overlay revision | `0.0.74` |
 | Native shell | Tauri v2 + Rust |
 | Workbench runtime | VS Code Web / Remote Extension Host (REH) |

@@ -2,8 +2,8 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.74  
-**Baseline branch:** feat/tauri-multi-instance-new-window (based on feat/tauri-shell-clean-start)  
+**Roadmap revision:** 0.0.76  
+**Baseline branch:** feat/tauri-shell-clean-start  
 **Latest operator-verified source baseline before v0.0.65:** 767205387302580d0c20d8ec740b91298736f197  
 **Audit date:** 2026-12-27  
 **Current target:** macOS Apple Silicon (aarch64), Tauri v2, Rust native shell, VS Code Web/Remote Extension Host (REH) runtime.
@@ -380,43 +380,45 @@ The Rust secret-storage provider uses the macOS login Keychain. Keychain generic
 
 ---
 
-## 2.18 Canonical File menu Close Folder correction (v0.0.73)
+## 2.18 Canonical File menu Close Folder correction and live-workspace guard (v0.0.76)
 
-**Status: IMPLEMENTED; runtime retest remains pending.**
+**Status: IMPLEMENTED IN SOURCE; macOS runtime retest pending.**
 
-The 2026-12-27 native-menu smoke test exposed duplicate Close Folder entries; the non-canonical entry closed the active file rather than the workspace. The Tauri menu serializer now retains only the canonical `workbench.action.closeFolder` item when duplicate visible labels exist.
+The native File menu keeps only the canonical `workbench.action.closeFolder` action. A further source-level issue explains the reported no-op: `WorkspaceProvider.workspace` describes the initial URL workspace, not the active workspace after later in-WebView folder navigation. If the application initially opens empty, then opens a folder, Close Folder requests an empty workspace with `reuse: true`; the stale initial `undefined` value makes upstream's `isSame()` fast path return before the Tauri URL navigation occurs.
 
 - [x] Retain one canonical Close Folder action in the Tauri native File menu.
-- [x] Keep the Tauri-only WorkspaceProvider empty-workspace URL adapter so File → Close Folder navigates the active WKWebView and preserves the authenticated origin, connection token and unrelated query state.
-- [ ] Operator retests Close Folder followed by opening another folder without restarting the application.
-
-The previous v0.0.73 BrowserHostService change that translated New Window into same-WKWebView reuse is superseded by §2.19. The WorkspaceProvider empty-workspace adapter remains specifically for Close Folder; it is not the New Window implementation.
+- [x] Preserve the authenticated origin, connection token and unrelated query state in the Tauri empty-workspace URL.
+- [x] Bypass the stale initial-workspace same-target fast path only for a Tauri empty-workspace target; normal browser behavior and non-empty workspace reuse are unchanged.
+- [x] Add a patcher fixture that includes the stale early-return path and verifies the Tauri guard plus idempotence.
+- [ ] Operator verifies Close Folder from a folder opened after an initially empty launch, then opens another folder in the same app without restarting.
 
 ---
 
-## 2.19 New Window launches an independent Tauri application instance (v0.0.74)
+## 2.19 New Window follows upstream VS Code behavior with a shared Workbench origin (v0.0.76)
 
-**Status: IMPLEMENTED IN SOURCE; static checks and macOS runtime acceptance pending.**
+**Status: IMPLEMENTED IN SOURCE; static, Cargo and macOS runtime acceptance pending.**
 
-The supplied `vscode-tauri-port-overlay-v0.0.25` reference retains VS Code's unmodified `BrowserHostService.doOpenEmptyWindow` path. The v0.0.73 overlay later replaced that path with same-WebView reuse, which diverged from the requested desktop behavior. This increment restores a Tauri-specific bridge at the BrowserHostService boundary: Workbench New Window calls a scoped Rust command that launches the current Tauri executable as a separate process.
+The original upstream `workbench.action.newWindow` Action2 and its MenuRegistry entry remain authoritative. It calls `hostService.openWindow({ remoteAuthority: null })`. The Tauri-only BrowserHostService adapter translates that original host request into the scoped Rust `open_new_window` command; it does not replace the menu action or route New Window through the current WKWebView.
 
-- [x] Keep the ordinary non-Tauri browser New Window path unchanged.
-- [x] Route Tauri Workbench New Window to `open_new_window`; forward the allowlisted VS Code profile/extension-development payload.
-- [x] Assign every new process a UUID instance ID through `VSCODE_TAURI_INSTANCE_ID`.
-- [x] Give each process an independent `runtime.lock`, REH port file, `server-data`, logs, connection-token file and managed REH process group.
-- [x] Preserve the existing primary instance's app-data layout for backward compatibility.
-- [x] Share the durable Tauri `user-data` and `extensions` directories so settings and installed extensions remain available across application windows; keep per-instance server runtime data separate.
-- [x] Recover inactive/orphaned sibling instance runtimes only after acquiring their per-instance lock; skip active siblings whose lock returns `WouldBlock`.
-- [x] Keep File → Close Folder on the current WKWebView; do not route it through New Window.
-- [x] Add Rust tests for independent runtime locks, primary/secondary instance paths and validated Workbench payload metadata; add isolated Workbench patcher/idempotence checks.
+- [x] Preserve the original VS Code `workbench.action.newWindow` command, File menu contribution and `MenuItemAction.run()` dispatch.
+- [x] Open a separate Tauri application process with its own native window and WKWebView; start it with an empty workspace and leave the originating project/window unchanged.
+- [x] Give each process a validated UUID and an independent window lease (primary `window.lock` at the app-data root; secondary `instances/<uuid>/window.lock`).
+- [x] Share one REH server, one root `runtime.lock`, persistent port, stable connection token, `server-data`, logs, `user-data` and `extensions` across all Tauri application windows.
+- [x] Use the same localhost origin in every WKWebView so origin-scoped IndexedDB/localStorage and Workbench UI state are not split by per-window ports.
+- [x] Verify an existing listener against the recorded PID/PGID, session UUID and canonical server executable before attaching to the shared server.
+- [x] Persist the REH connection token across server restarts so existing Workbench windows can reconnect without a URL/origin change.
+- [x] Coordinate window lease registration and last-window checks with an app-wide registry lock; release a lease only when the Tauri process exits.
+- [x] Detach a closing server-owner process while sibling windows remain; only the last live window may stop/recover the shared process group after executable/session verification.
+- [x] Keep REH stdout/stderr file-backed so the shared backend does not depend on the original Tauri process's pipe readers.
+- [x] Reap child Tauri processes launched by New Window.
 - [ ] Operator runs `validate-overlay.sh`, `cargo fmt --check` and `cargo test` on macOS.
-- [ ] Rebuild and restage Web/REH, then launch `cargo tauri dev`.
-- [ ] Verify File → New Window opens a second Tauri process/window with its own Workbench and REH port.
-- [ ] Verify both windows can open different folders, close independently, and the surviving window continues working when the other exits.
-- [ ] Verify both windows see the same settings and installed extensions; test GitHub Keychain authentication in each.
-- [ ] Verify process-group cleanup and orphan recovery for both primary and secondary instances.
+- [ ] Rebuild/restage Web/REH and launch `cargo tauri dev`.
+- [ ] Verify that New Window creates a separate native Tauri process/window, but no second REH server or port.
+- [ ] Verify the new window opens empty, original project window remains unchanged, and settings/theme/extensions/authentication/UI state are shared.
+- [ ] Verify different folders can be opened and closed independently while the shared origin/backend remains usable.
+- [ ] Verify closing/quitting one app process leaves the other usable, and quitting the last app process stops the shared REH process group.
 
-**Architecture policy:** each New Window is a separate Tauri application process with one native window, one WKWebView and one owned REH server process group. The process-local runtime is isolated; durable user settings, extensions and Keychain secrets remain app-wide. A second process must never reuse another instance's runtime lock, port, connection token, server-data directory or logs.
+**Architecture policy:** every New Window is a separate Tauri application process with one native window/WKWebView and one window lease. The REH server and browser origin are app-wide, not process-local. Do not create per-window server ports or origins: they split the Workbench's origin-scoped browser state.
 
 ---
 
@@ -821,7 +823,7 @@ Continue Phase 1. The immediate native-shell priority is operator acceptance of 
 - Rust module boundaries: docs/ARCHITECTURE-MODULAR-RUST.md.
 - Design decisions: docs/DECISIONS.md.
 - Security constraints: docs/SECURITY-NOTES.md.
-- Multi-instance New Window and process ownership: docs/MULTI-INSTANCE-RUNTIME-V0.0.74.md.
+- Multi-instance New Window and process ownership: docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md.
 - Release resource integrity: docs/RELEASE-BUNDLE-INTEGRITY.md.
 
 When two documents disagree about project status, use this roadmap's status table and the latest dated validation evidence. Update the other document in the same work item so the discrepancy does not persist.

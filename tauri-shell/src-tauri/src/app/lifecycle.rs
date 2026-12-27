@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use tauri::{AppHandle, DragDropEvent, Manager, RunEvent, WindowEvent};
 
-use crate::server::stop_managed_server;
+use crate::server::shutdown_managed_server;
 use crate::workspace::open_paths_or_queue;
 
 /// Owns Tauri's operating-system and window lifecycle events.
@@ -55,7 +55,7 @@ pub(super) fn handle_event(app_handle: &AppHandle, event: RunEvent) {
             _ => {}
         },
         RunEvent::ExitRequested { .. } | RunEvent::Exit => {
-            stop_managed_server(app_handle);
+            shutdown_managed_server(app_handle);
         }
         _ => {}
     }

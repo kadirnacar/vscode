@@ -1,5 +1,7 @@
 # Multi-instance runtime ownership and crash recovery — v0.0.74
 
+> **Historical implementation note — superseded by v0.0.76.** This document describes the brief per-Tauri-process REH design introduced by v0.0.74. The current design keeps separate Tauri application processes/window leases but shares one REH server and Workbench origin. Do not use the per-window server/port/connection-token layout below for current development. See [MULTI-INSTANCE-RUNTIME-V0.0.76.md](MULTI-INSTANCE-RUNTIME-V0.0.76.md).
+
 ## Goals
 
 - Match desktop VS Code's File → New Window behavior by launching a separate Tauri application process.

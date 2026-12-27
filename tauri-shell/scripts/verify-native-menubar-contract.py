@@ -15,6 +15,9 @@ def main() -> int:
     root = Path(sys.argv[1]).resolve()
     shell = root / "tauri-shell"
     workbench = (shell / "workbench/tauriNativeMenu.ts").read_text(encoding="utf-8")
+    upstream_window_actions = (root / "src/vs/workbench/browser/actions/windowActions.ts").read_text(encoding="utf-8")
+    browser_host = (root / "src/vs/workbench/services/host/browser/browserHostService.ts").read_text(encoding="utf-8")
+    new_window_patcher = (shell / "scripts/apply-tauri-multi-instance-new-window.py").read_text(encoding="utf-8")
     native = (shell / "src-tauri/src/commands/native_menu.rs").read_text(encoding="utf-8")
     startup = (shell / "src-tauri/src/app/startup.rs").read_text(encoding="utf-8")
     lifecycle = (shell / "src-tauri/src/app/lifecycle.rs").read_text(encoding="utf-8")
@@ -80,6 +83,21 @@ def main() -> int:
         "action instanceof SubmenuItemAction" in workbench
         and "this.menuService.createMenu(action.item.submenu" in workbench
         and "this.serializeMenu(submenu, serialization, depth + 1)" in workbench,
+    )
+    check(
+        "New Window menu remains the original VS Code workbench.action.newWindow command",
+        "id: 'workbench.action.newWindow'" in upstream_window_actions
+        and "return hostService.openWindow({ remoteAuthority: null });" in upstream_window_actions
+        and "void action.run().catch" in workbench,
+    )
+    check(
+        "Tauri translates the original New Window host request into a separate app process",
+        "private async doOpenEmptyWindow(options?: IOpenEmptyWindowOptions)" in browser_host
+        and "this.preservePayload(true /* empty window */, options)" in browser_host
+        and "TAURI_MULTI_INSTANCE_NEW_WINDOW_V0_0_74" in new_window_patcher
+        and "tauri?.core?.invoke && !options?.forceReuseWindow" in new_window_patcher
+        and "tauri.core.invoke<void>('open_new_window'" in new_window_patcher
+        and "return this.doOpen(undefined" in new_window_patcher,
     )
     check(
         "leaf actions preserve command execution, enablement, checked state and accelerators",

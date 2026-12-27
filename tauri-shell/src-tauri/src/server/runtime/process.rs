@@ -22,6 +22,34 @@ impl ServerProcess {
             pending_open_requests: Mutex::new(Vec::new()),
         }
     }
+
+    pub(crate) fn attached(url: Url, runtime_lock: Option<RuntimeLock>) -> Self {
+        Self {
+            child: Mutex::new(None),
+            workbench_url: Mutex::new(Some(url)),
+            runtime_lock: Mutex::new(runtime_lock),
+            pending_open_requests: Mutex::new(Vec::new()),
+        }
+    }
+
+    pub(crate) fn owns_shared_runtime(&self) -> bool {
+        self.runtime_lock
+            .lock()
+            .map(|lock| lock.is_some())
+            .unwrap_or(false)
+    }
+
+    /// Relinquishes REH ownership without terminating it so other Tauri windows
+    /// can continue using the shared Workbench origin after this app process exits.
+    pub(crate) fn detach(&self) {
+        if let Ok(mut child) = self.child.lock() {
+            drop(child.take());
+        }
+        if let Ok(mut lock) = self.runtime_lock.lock() {
+            drop(lock.take());
+        }
+    }
+
     pub(crate) fn publish_workbench_url(&self, url: Url) -> io::Result<Vec<Vec<PathBuf>>> {
         *self
             .workbench_url
@@ -55,25 +83,39 @@ impl ServerProcess {
             .map_err(|_| io::Error::other("workbench URL state is poisoned"))
     }
 
-    pub(crate) fn try_wait(&self) -> io::Result<Option<std::process::ExitStatus>> {
-        let mut guard = self
-            .child
-            .lock()
-            .map_err(|_| io::Error::other("server child lock is poisoned"))?;
-        match guard.as_mut() {
-            Some(child) => child.try_wait(),
-            None => Ok(None),
-        }
-    }
 
     pub(crate) fn stop(&self) -> bool {
-        let stopped = match self.child.lock() {
-            Ok(mut guard) => stop_server(&mut guard),
+        let has_child = match self.child.lock() {
+            Ok(guard) => guard.is_some(),
             Err(error) => {
                 eprintln!("Could not lock server process state during shutdown: {error}");
-                false
+                return false;
             }
         };
+        let has_runtime_lock = match self.runtime_lock.lock() {
+            Ok(guard) => guard.is_some(),
+            Err(error) => {
+                eprintln!("Could not lock shared runtime ownership during shutdown: {error}");
+                return false;
+            }
+        };
+
+        let stopped = if has_child {
+            match self.child.lock() {
+                Ok(mut guard) => stop_server(&mut guard),
+                Err(_) => false,
+            }
+        } else if has_runtime_lock {
+            match self.runtime_lock.lock() {
+                Ok(mut guard) => guard
+                    .as_mut()
+                    .is_some_and(|lock| lock.recover_previous_session().is_ok()),
+                Err(_) => false,
+            }
+        } else {
+            true
+        };
+
         if stopped {
             if let Ok(mut guard) = self.runtime_lock.lock() {
                 if let Some(lock) = guard.as_mut() {
@@ -81,24 +123,17 @@ impl ServerProcess {
                         eprintln!("Could not mark runtime session stopped: {error}");
                     }
                 }
+                // Release the shared lock before releasing the app-wide window
+                // registry guard. A New Window arriving immediately after the
+                // last-window shutdown can then acquire the stopped runtime.
+                drop(guard.take());
             }
         }
         stopped
     }
 }
-impl Drop for ServerProcess {
-    fn drop(&mut self) {
-        let stopped = match self.child.get_mut() {
-            Ok(guard) => stop_server(guard),
-            Err(_) => false,
-        };
-        if stopped {
-            if let Ok(guard) = self.runtime_lock.get_mut() {
-                if let Some(lock) = guard.as_mut() {
-                    let _ = lock.mark_stopped();
-                }
-            }
-        }
-        // Retain ownership metadata unless the whole process group is confirmed gone.
-    }
-}
+// The Tauri exit lifecycle explicitly decides whether this is the last
+// window before stopping the shared REH process. Do not kill it from Drop:
+// the same ServerProcess type is also used by secondary windows and may be
+// destroyed while another native application is still attached.
+

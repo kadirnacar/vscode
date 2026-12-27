@@ -25,6 +25,16 @@ pub(crate) struct RuntimeRecord {
 
 impl RuntimeLock {
     pub(crate) fn acquire(path: &Path) -> io::Result<Self> {
+        Self::acquire_inner(path, true)
+    }
+
+    /// Acquire the shared server lock without killing a still-running REH
+    /// session. The caller first checks whether the existing origin is healthy.
+    pub(crate) fn acquire_without_recovery(path: &Path) -> io::Result<Self> {
+        Self::acquire_inner(path, false)
+    }
+
+    fn acquire_inner(path: &Path, recover: bool) -> io::Result<Self> {
         #[cfg(unix)]
         {
             let file = OpenOptions::new()
@@ -59,7 +69,13 @@ impl RuntimeLock {
             }
 
             let mut lock = Self { file };
-            lock.recover_previous_session()?;
+            if recover {
+                lock.recover_previous_session()?;
+            } else {
+                // Validate any prior record before allowing a new owner to
+                // inspect or adopt its shared server endpoint.
+                let _ = lock.read_record()?;
+            }
             Ok(lock)
         }
 
@@ -71,6 +87,12 @@ impl RuntimeLock {
                 "the crash-safe runtime lock currently requires a Unix platform",
             ))
         }
+    }
+
+    pub(crate) fn has_active_session(&mut self) -> io::Result<bool> {
+        Ok(self
+            .read_record()?
+            .is_some_and(|record| record.state == "starting" || record.state == "running"))
     }
 
     pub(crate) fn mark_starting(
@@ -144,7 +166,7 @@ impl RuntimeLock {
             ))
     }
 
-    fn recover_previous_session(&mut self) -> io::Result<()> {
+    pub(crate) fn recover_previous_session(&mut self) -> io::Result<()> {
         let Some(record) = self.read_record()? else {
             eprintln!("Runtime lock has no valid previous session record; no process group will be touched.");
             return Ok(());
@@ -207,6 +229,30 @@ impl Drop for RuntimeLock {
             eprintln!("Could not explicitly release runtime lock: {error}");
         }
     }
+}
+
+#[cfg(unix)]
+pub(crate) fn verify_active_runtime_lock(path: &Path) -> io::Result<bool> {
+    let contents = std::fs::read_to_string(path)?;
+    if contents.trim().is_empty() {
+        return Ok(false);
+    }
+    let record = parse_runtime_record(&contents).ok_or_else(|| {
+        io::Error::new(
+            io::ErrorKind::InvalidData,
+            "runtime.lock contains malformed ownership metadata; refusing to attach to its Workbench origin",
+        )
+    })?;
+
+    if record.state != "running" {
+        return Ok(false);
+    }
+    process_group_has_workbench_server(&record, record.pgid)
+}
+
+#[cfg(not(unix))]
+pub(crate) fn verify_active_runtime_lock(_path: &Path) -> io::Result<bool> {
+    Ok(false)
 }
 
 pub(crate) fn parse_runtime_record(contents: &str) -> Option<RuntimeRecord> {
@@ -317,6 +363,55 @@ pub(crate) fn process_entry_matches_record(
     } else {
         is_server_main || is_agent_host
     }
+}
+
+#[cfg(unix)]
+fn process_group_has_workbench_server(
+    record: &RuntimeRecord,
+    process_group: i32,
+) -> io::Result<bool> {
+    if process_group <= 1 {
+        return Ok(false);
+    }
+    let Some(server_root) = record.server_executable.parent().and_then(Path::parent) else {
+        return Ok(false);
+    };
+    let server_main = server_root.join("out").join("server-main.js");
+    let server_main_text = server_main.to_string_lossy();
+    let executable_text = record.server_executable.to_string_lossy();
+
+    let output = Command::new("ps")
+        .args(["-ww", "-axo", "pid=,pgid=,command="])
+        .output()?;
+    if !output.status.success() {
+        return Err(io::Error::other(
+            "could not inspect process table while verifying the shared Workbench server",
+        ));
+    }
+
+    for line in String::from_utf8_lossy(&output.stdout).lines() {
+        let mut fields = line.split_whitespace();
+        let Some(_pid_text) = fields.next() else {
+            continue;
+        };
+        let Some(pgid_text) = fields.next() else {
+            continue;
+        };
+        let Ok(pgid) = pgid_text.parse::<i32>() else {
+            continue;
+        };
+        if pgid != process_group {
+            continue;
+        }
+        let command_line = fields.collect::<Vec<_>>().join(" ");
+        if command_line.contains(record.session_id.as_str())
+            && (command_line.contains(server_main_text.as_ref())
+                || command_line.contains(executable_text.as_ref()))
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 #[cfg(unix)]

@@ -309,6 +309,9 @@ with tempfile.TemporaryDirectory(prefix="tauri-close-folder-and-multi-instance-f
     source.write_text(
         """class WorkspaceProvider {
 \tasync open(workspace: IWorkspace, options?: { reuse?: boolean; payload?: object }): Promise<boolean> {
+\t\tif (options?.reuse && !options.payload && this.isSame(this.workspace, workspace)) {
+\t\t\treturn true;
+\t\t}
 \t\tconst targetHref = this.createTargetUrl(workspace, options);
 \t\tif (targetHref) {
 \t\t\tif (options?.reuse) {
@@ -356,6 +359,10 @@ with tempfile.TemporaryDirectory(prefix="tauri-close-folder-and-multi-instance-f
     )
     run_patcher(CLOSE_FOLDER_PATCHER, root)
     patched = source.read_text(encoding="utf-8")
+    check("Tauri Close Folder bypasses the stale initial-workspace early return",
+          "TAURI_CLOSE_FOLDER_STALE_INITIAL_WORKSPACE_GUARD_V0_0_76" in patched
+          and "(!isTauriWorkspaceNavigation || !!workspace)" in patched
+          and "this.isSame(this.workspace, workspace)" in patched)
     check("Tauri Close Folder fixture keeps the empty-workspace transition in the current WKWebView",
           "TAURI_SINGLE_WEBVIEW_CLOSE_FOLDER_V0_0_59" in patched
           and "if (!workspace && (mainWindow as Window & { __TAURI__?: unknown }).__TAURI__)" in patched

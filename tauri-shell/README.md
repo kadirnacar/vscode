@@ -1,12 +1,14 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.74**
+**Overlay version: v0.0.76**
 
-## Normal VS Code New Window behavior (v0.0.74)
+## Normal VS Code New Window behavior (v0.0.76)
 
-File → New Window starts a separate Tauri application process, with its own WKWebView, Workbench session and managed REH server. Each process has its own runtime lock, port, connection token, server-data directory and logs. The primary app-data layout remains compatible with existing installations; secondary instances use `instances/<uuid>/`. Durable `user-data`, installed extensions and Keychain secrets are shared across windows.
+File → New Window keeps the upstream `workbench.action.newWindow` action and opens a separate Tauri application process with its own native window and WKWebView. All windows attach to one shared REH server, persistent localhost origin, connection token, `server-data`, `user-data` and installed extensions, preserving origin-scoped Workbench state instead of appearing as a reset profile. Each native process has an independent window lease; only the last application process to exit stops the shared REH server.
 
-File → Close Folder remains a same-WebView empty-workspace transition and preserves the authenticated REH origin and token. The previous v0.0.73 same-window New Window behavior is superseded. The v0.0.74 source and fixtures are implemented, but macOS acceptance requires a fresh Workbench rebuild and operator retest.
+File → Close Folder stays in the current WKWebView and returns to the authenticated empty-workspace route. The Tauri route bypasses a stale Workbench same-workspace shortcut because `WorkspaceProvider.workspace` is initialized from the first URL and does not track later folder transitions.
+
+See `docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md` for the upgrade notes and complete macOS acceptance matrix. Source changes are implemented, but operator Cargo, Web/REH build and runtime acceptance remain pending.
 
 ## Open VSX gallery package selection (v0.0.71)
 
@@ -381,7 +383,7 @@ Operator commands:
 ./tauri-shell/scripts/diagnose-server-startup.sh
 ```
 
-Legacy orphaned processes from overlays before v0.0.11 have no ownership record; inspect and clean those once before relying on automatic recovery. Do not use broad `pkill node` commands. See `docs/MULTI-INSTANCE-RUNTIME-V0.0.74.md` for the v0.0.74 multi-instance acceptance matrix.
+Legacy orphaned processes from overlays before v0.0.11 have no ownership record; inspect and clean those once before relying on automatic recovery. Do not use broad `pkill node` commands. See `docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md` for the shared-origin multi-window acceptance matrix.
 
 
 ## Runtime ownership hardening (v0.0.12)

@@ -1,3 +1,18 @@
+## v0.0.76 shared-origin New Window and Close Folder acceptance — 2026-12-27
+
+Source changes are implemented on `feat/tauri-shell-clean-start`; local build/test/runtime results have not been supplied.
+
+- [x] Keep the upstream `workbench.action.newWindow` action and launch a separate Tauri process through a Tauri-only host bridge.
+- [x] Share one REH server, persistent port/token and Workbench origin across application windows.
+- [x] Add per-window leases and registry-guarded last-window shutdown.
+- [x] Correct Close Folder's stale initial-workspace early return for Tauri empty-workspace transitions.
+- [ ] Verify two or more independent native Tauri windows while sharing settings, theme, extensions, authentication and Workbench UI storage.
+- [ ] Verify each window can open/close different folders independently.
+- [ ] Verify quitting one app process leaves the other connected; quitting the last one stops the shared REH process group.
+- [ ] Verify Close Folder from a folder opened after an initially empty launch, then open a different folder without restarting.
+
+Detailed acceptance steps: `docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md`.
+
 ## Multi-instance New Window acceptance — v0.0.74 — 2026-12-27
 
 Source implementation is present on `feat/tauri-multi-instance-new-window`; no local Cargo, Web/REH or macOS runtime result is claimed.
@@ -13,7 +28,7 @@ Source implementation is present on `feat/tauri-multi-instance-new-window`; no l
 - [ ] Verify repeated New Window launches, Cmd+Q cleanup and controlled crash recovery.
 - [ ] Verify File → Close Folder still clears the current Workbench and allows another folder to be opened without restarting.
 
-The detailed commands and full acceptance matrix are in `docs/MULTI-INSTANCE-RUNTIME-V0.0.74.md`.
+The current shared-origin multi-window commands and acceptance matrix are in `docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md`.
 
 ## v0.0.72 Open VSX gallery acceptance — 2026-12-27
 
@@ -128,10 +143,10 @@ The following items that were previously pending have since been explicitly conf
 
 ## v0.0.11 single-instance/crash-recovery acceptance — historical design
 
-This was the original v0.0.11 policy: a second Tauri process was rejected so only one process could use the root user-data, server-data and extension paths. That acceptance record is retained as historical evidence for the original single-instance design; it is superseded by the per-instance runtime model in v0.0.74.
+This was the original v0.0.11 policy: a second Tauri process was rejected so only one process could use the root user-data, server-data and extension paths. That acceptance record is retained as historical evidence for the original single-instance design; v0.0.74 briefly introduced per-process REH servers, and v0.0.76 supersedes that with separate Tauri application processes attached to one shared REH server and origin.
 
 
-Historical acceptance criteria for v0.0.11: the second concurrent Tauri process was expected to exit, three sequential launch/quit cycles were expected to leave no process group behind, and a controlled Tauri-parent crash was expected to recover the one recorded server group. The second-instance rejection criterion is no longer current. v0.0.74 replaces it with the separate-process New Window acceptance matrix in `docs/MULTI-INSTANCE-RUNTIME-V0.0.74.md`.
+Historical acceptance criteria for v0.0.11: the second concurrent Tauri process was expected to exit, three sequential launch/quit cycles were expected to leave no process group behind, and a controlled Tauri-parent crash was expected to recover the one recorded server group. The second-instance rejection criterion is no longer current. v0.0.76 uses separate Tauri application processes with independent window leases but a shared REH process and Workbench origin. See `docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md`.
 
 
 ## Phase 3 user-confirmed compatibility evidence — 2026-12-25

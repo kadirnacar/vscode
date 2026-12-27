@@ -1,7 +1,9 @@
 use crate::commands::native_menu::{NativeMenuItem, NativeMenuModel};
 use crate::server::{
-    instance_data_directory, parse_initial_payload, parse_listening_port, parse_port_token,
-    parse_runtime_record, prepare_private_directory, validate_server_bundle_directory, RuntimeLock,
+    acquire_if_last_live_instance, has_live_other_instances, instance_data_directory,
+    parse_initial_payload, parse_listening_port, parse_port_token, parse_runtime_record,
+    prepare_private_directory, validate_server_bundle_directory, verify_active_runtime_lock,
+    InstanceLease, RuntimeLock, ServerProcess,
 };
 
 fn create_test_server_bundle() -> std::path::PathBuf {
@@ -714,33 +716,75 @@ fn native_menu_model_rejects_unknown_item_kinds() {
 
 #[cfg(unix)]
 #[test]
-fn new_tauri_instances_use_independent_runtime_locks_and_shared_profile_paths() {
+fn new_tauri_windows_share_one_reh_runtime_and_hold_independent_window_leases() {
     use std::fs;
 
-    let root = std::env::temp_dir().join(format!("code-tauri-instances-{}", uuid::Uuid::new_v4()));
-    let primary = instance_data_directory(&root, "primary");
+    let root = std::env::temp_dir().join(format!(
+        "code-tauri-shared-runtime-{}",
+        uuid::Uuid::new_v4()
+    ));
+    prepare_private_directory(&root).unwrap();
+
     let secondary_id = uuid::Uuid::new_v4().simple().to_string();
-    let secondary = instance_data_directory(&root, &secondary_id);
+    let primary_dir = instance_data_directory(&root, "primary");
+    let secondary_dir = instance_data_directory(&root, &secondary_id);
+    assert_eq!(primary_dir, root);
+    assert_ne!(primary_dir, secondary_dir);
 
-    assert_eq!(primary, root);
-    assert_ne!(primary, secondary);
-    let primary_user_data = root.join("user-data");
-    let secondary_user_data = root.join("user-data");
-    let primary_extensions = root.join("extensions");
-    let secondary_extensions = root.join("extensions");
-    assert_eq!(primary_user_data, secondary_user_data);
-    assert_eq!(primary_extensions, secondary_extensions);
+    let primary_lease = InstanceLease::acquire(&root, "primary").unwrap();
+    assert!(!has_live_other_instances(&root, "primary").unwrap());
 
-    prepare_private_directory(&primary).unwrap();
-    prepare_private_directory(&secondary).unwrap();
-    let primary_lock = RuntimeLock::acquire(&primary.join("runtime.lock")).unwrap();
-    let secondary_lock = RuntimeLock::acquire(&secondary.join("runtime.lock")).unwrap();
+    let secondary_lease = InstanceLease::acquire(&root, &secondary_id).unwrap();
+    assert!(has_live_other_instances(&root, "primary").unwrap());
+    assert!(has_live_other_instances(&root, &secondary_id).unwrap());
+    assert!(acquire_if_last_live_instance(&root, "primary").unwrap().is_none());
 
-    drop(secondary_lock);
-    drop(primary_lock);
+    // Both application windows coordinate through one shared REH ownership
+    // record rather than creating per-window server locks and ports.
+    let shared_lock_path = root.join("runtime.lock");
+    let shared_lock = RuntimeLock::acquire(&shared_lock_path).unwrap();
+    let second_owner = RuntimeLock::acquire_without_recovery(&shared_lock_path);
+    assert!(matches!(
+        second_owner,
+        Err(error) if error.kind() == std::io::ErrorKind::WouldBlock
+    ));
+
+    drop(shared_lock);
+    secondary_lease.release().unwrap();
+    assert!(!has_live_other_instances(&root, "primary").unwrap());
+    drop(secondary_lease);
+    let registry_guard = acquire_if_last_live_instance(&root, "primary")
+        .unwrap()
+        .expect("last-window shutdown must retain the registry guard");
+    drop(registry_guard);
+    drop(primary_lease);
     let _ = fs::remove_dir_all(root);
 }
 
+#[cfg(unix)]
+#[test]
+fn shared_workbench_attachment_rejects_stopped_and_malformed_runtime_records() {
+    let path = std::env::temp_dir().join(format!(
+        "code-tauri-attach-verification-{}.lock",
+        uuid::Uuid::new_v4()
+    ));
+    std::fs::write(&path, "state=stopped\npid=0\npgid=0\nsession=\nserver_executable=\n").unwrap();
+    assert!(!verify_active_runtime_lock(&path).unwrap());
+
+    std::fs::write(&path, "state=running\npid=not-a-pid\n").unwrap();
+    let error = verify_active_runtime_lock(&path).unwrap_err();
+    assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn attached_tauri_window_reuses_the_shared_workbench_origin() {
+    let url = url::Url::parse("http://127.0.0.1:61939/?tkn=shared-token").unwrap();
+    let state = ServerProcess::attached(url.clone(), None);
+
+    assert_eq!(state.current_workbench_url().unwrap(), Some(url));
+    assert!(!state.owns_shared_runtime());
+}
 #[test]
 fn new_window_payload_accepts_only_known_vs_code_window_metadata() {
     let payload = parse_initial_payload(

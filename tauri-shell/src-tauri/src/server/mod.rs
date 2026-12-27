@@ -7,8 +7,9 @@ mod runtime;
 pub(crate) use bundle::validate_server_bundle_directory;
 pub(crate) use bundle::{resolve_server_directory, SERVER_EXECUTABLE};
 pub(crate) use instance::{
-    current_instance_id, instance_data_directory, load_initial_payload,
-    recover_inactive_instance_runtimes, validate_initial_payload, INITIAL_PAYLOAD_ENV,
+    acquire_if_last_live_instance, current_instance_id, has_live_other_instances,
+    instance_data_directory, load_initial_payload, recover_inactive_instance_runtimes,
+    validate_initial_payload, InstanceLease, InstanceRegistryLock, INITIAL_PAYLOAD_ENV,
     INSTANCE_ID_ENV,
 };
 
@@ -16,14 +17,13 @@ pub(crate) use instance::{
 pub(crate) use instance::parse_initial_payload;
 
 pub(crate) use profile::{
-    load_or_create_server_port, prepare_private_directory, restore_tauri_chat_features,
-    set_file_permissions_private,
+    load_or_create_connection_token, load_or_create_server_port, prepare_private_directory,
+    read_persisted_server_port, restore_tauri_chat_features, set_file_permissions_private,
 };
 
 pub(crate) use runtime::{
-    stop_managed_server, stop_server, stream_server_output, wait_for_server_port,
-    wait_for_tcp_listener, RuntimeLock, ServerProcess, HTTP_READY_TIMEOUT, RUNTIME_LOCK_FILE,
-    STARTUP_TIMEOUT,
+    shutdown_managed_server, stop_managed_server, stop_server, verify_active_runtime_lock,
+    wait_for_tcp_listener, RuntimeLock, ServerProcess, RUNTIME_LOCK_FILE, STARTUP_TIMEOUT,
 };
 
 #[cfg(test)]
