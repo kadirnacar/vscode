@@ -4,6 +4,8 @@ use std::net::TcpListener;
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
+#[cfg(windows)]
+use std::process::Command;
 
 use super::file_lock::lock_exclusive;
 const SERVER_PORT_FILE: &str = "server-port";
@@ -15,6 +17,8 @@ pub(crate) fn prepare_private_directory(path: &Path) -> io::Result<()> {
     fs::create_dir_all(path)?;
     #[cfg(unix)]
     fs::set_permissions(path, fs::Permissions::from_mode(0o700))?;
+    #[cfg(windows)]
+    set_windows_private_acl(path, true)?;
     Ok(())
 }
 
@@ -138,6 +142,53 @@ pub(crate) fn load_or_create_connection_token(app_data_dir: &Path) -> io::Result
 pub(super) fn set_file_permissions_private(path: &Path) -> io::Result<()> {
     #[cfg(unix)]
     fs::set_permissions(path, fs::Permissions::from_mode(0o600))?;
+    #[cfg(windows)]
+    set_windows_private_acl(path, fs::metadata(path)?.is_dir())?;
+    Ok(())
+}
+
+#[cfg(windows)]
+fn set_windows_private_acl(path: &Path, directory: bool) -> io::Result<()> {
+    let identity = Command::new("whoami.exe")
+        .args(["/user", "/fo", "csv", "/nh"])
+        .output()?;
+    if !identity.status.success() {
+        return Err(io::Error::other(
+            "could not resolve the current Windows user SID for private app-data permissions",
+        ));
+    }
+
+    let output = String::from_utf8_lossy(&identity.stdout);
+    let sid = output
+        .lines()
+        .find_map(|line| {
+            line.split(',')
+                .nth(1)
+                .map(|value| value.trim().trim_matches('\"'))
+                .filter(|value| value.starts_with("S-1-"))
+        })
+        .ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                "whoami did not return a valid Windows user SID",
+            )
+        })?;
+
+    let permission = if directory { "(OI)(CI)F" } else { "F" };
+    let grant = format!("*{sid}:{permission}");
+    let result = Command::new("icacls.exe")
+        .arg(path)
+        .arg("/inheritance:r")
+        .arg("/grant:r")
+        .arg(&grant)
+        .output()?;
+    if !result.status.success() {
+        let detail = String::from_utf8_lossy(&result.stderr);
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            format!("could not restrict app-data ACL to the current user: {}", detail.trim()),
+        ));
+    }
     Ok(())
 }
 
