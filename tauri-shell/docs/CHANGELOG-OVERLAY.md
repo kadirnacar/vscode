@@ -1,3 +1,11 @@
+## v0.0.131 — parameterize REH web runtime build and staging
+
+- Add one target-parameterized REH web build script for `darwin-arm64`, `linux-x64` and `win32-x64`.
+- Keep the existing macOS ARM64 build entry point as a thin wrapper; add Linux and Windows x64 target wrappers.
+- Make package copy/staging target-aware and preserve the REH product commit/version identity using a cross-platform Python copy operation.
+- Resolve the Windows `.cmd` launcher separately from the bundled `node.exe` process used by the Rust supervisor.
+- No formal acceptance-criteria checklist or gate is added.
+
 ## v0.0.130 — Windows Job Object ownership and desktop menu separation
 
 - Add a named per-profile Windows Job Object backend with kill-on-final-handle-close behavior.
