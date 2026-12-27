@@ -58,8 +58,252 @@ pub(crate) enum NativeMenuItem {
 /// Builds a native macOS menu tree from the menu actions resolved by VS Code's
 /// IMenuService. The Web Workbench owns visibility, enablement, checked state,
 /// extension contributions and command execution; Tauri only renders the tree.
+pub(crate) fn install_native_menu<R: tauri::Runtime>(app: &tauri::App<R>) -> tauri::Result<()> {
+    #[cfg(target_os = "macos")]
+    {
+        return install_native_menu_macos(app);
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        install_native_menu_desktop(app)
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn install_native_menu_desktop<R: tauri::Runtime>(app: &tauri::App<R>) -> tauri::Result<()> {
+    let test_notification =
+        MenuItemBuilder::with_id("test-system-notification", "Send Test Notification…")
+            .build(app)?;
+
+    let open_file = MenuItemBuilder::with_id("open-file", "Open File…")
+        .accelerator("CmdOrCtrl+O")
+        .build(app)?;
+    let open_folder = MenuItemBuilder::with_id("open-folder", "Open Folder…")
+        .accelerator("CmdOrCtrl+Alt+O")
+        .build(app)?;
+    let open_workspace = MenuItemBuilder::with_id("open-workspace", "Open Workspace…")
+        .accelerator("CmdOrCtrl+Alt+Shift+O")
+        .build(app)?;
+    let file_menu = SubmenuBuilder::new(app, "File")
+        .item(&open_file)
+        .item(&open_folder)
+        .item(&open_workspace)
+        .separator()
+        .close_window()
+        .build()?;
+
+    let edit_menu = SubmenuBuilder::new(app, "Edit")
+        .undo()
+        .redo()
+        .separator()
+        .cut()
+        .copy()
+        .paste()
+        .separator()
+        .select_all()
+        .build()?;
+
+    let reload = MenuItemBuilder::with_id("reload-workbench", "Reload Workbench")
+        .accelerator("CmdOrCtrl+R")
+        .build(app)?;
+    let view_menu = Submenu::new(app, "View", true)?;
+    view_menu.append(&reload)?;
+    #[cfg(debug_assertions)]
+    {
+        let developer_tools =
+            MenuItemBuilder::with_id("toggle-developer-tools", "Toggle Developer Tools")
+                .accelerator("CmdOrCtrl+Alt+I")
+                .build(app)?;
+        view_menu.append(&developer_tools)?;
+    }
+
+    let window_menu = SubmenuBuilder::new(app, "Window")
+        .minimize()
+        .maximize()
+        .build()?;
+    let help_menu = SubmenuBuilder::new(app, "Help")
+        .item(&test_notification)
+        .build()?;
+
+    let menu = MenuBuilder::new(app)
+        .item(&file_menu)
+        .item(&edit_menu)
+        .item(&view_menu)
+        .item(&window_menu)
+        .item(&help_menu)
+        .build()?;
+    app.set_menu(menu)?;
+
+    app.on_menu_event(|app_handle, event| {
+    match event.id().as_ref() {
+    "open-file" => {
+    let handle = app_handle.clone();
+    app_handle.dialog().file().pick_file(move |selected| {
+    if let Some(selected) = selected {
+    match selected.into_path() {
+    Ok(path) => {
+    if let Err(error) = open_paths_or_queue(&handle, vec![path]) {
+    eprintln!("Could not open selected file: {error}");
+    }
+    }
+    Err(error) => eprintln!("Could not convert selected file to a local path: {error}"),
+    }
+    }
+    });
+    }
+    "open-folder" => {
+    let handle = app_handle.clone();
+    app_handle.dialog().file().pick_folder(move |selected| {
+    if let Some(selected) = selected {
+    match selected.into_path() {
+    Ok(path) => {
+    if let Err(error) = open_paths_or_queue(&handle, vec![path]) {
+    eprintln!("Could not open selected folder: {error}");
+    }
+    }
+    Err(error) => eprintln!("Could not convert selected folder to a local path: {error}"),
+    }
+    }
+    });
+    }
+    "open-workspace" => {
+    let handle = app_handle.clone();
+    app_handle.dialog().file()
+    .add_filter("VS Code Workspace", &["code-workspace"])
+    .pick_file(move |selected| {
+    if let Some(selected) = selected {
+    match selected.into_path() {
+    Ok(path) => {
+    if let Err(error) = open_paths_or_queue(&handle, vec![path]) {
+    eprintln!("Could not open selected workspace: {error}");
+    }
+    }
+    Err(error) => eprintln!("Could not convert selected workspace to a local path: {error}"),
+    }
+    }
+    });
+    }
+    "test-system-notification" => {
+    if let Some(window) = app_handle.get_webview_window("main") {
+    let script = r#"(async () => {
+    const api = window.__TAURI__?.notification;
+    if (!api) { console.error('[Code - OSS Tauri] Notification plugin is unavailable.'); return; }
+    try {
+    let granted = await api.isPermissionGranted();
+    if (!granted) granted = (await api.requestPermission()) === 'granted';
+    if (granted) await api.sendNotification({ title: 'Code - OSS (Tauri)', body: 'macOS system notifications are working.' });
+    } catch (error) { console.error('[Code - OSS Tauri] Native notification failed:', error); }
+    })();"#;
+    if let Err(error) = window.eval(script) {
+    eprintln!("Could not request a test system notification: {error}");
+    }
+    }
+    }
+    "reload-workbench" => {
+    if let Some(window) = app_handle.get_webview_window("main") {
+    if let Err(error) = window.eval("window.location.reload()") {
+    eprintln!("Could not reload VS Code workbench: {error}");
+    }
+    }
+    }
+    #[cfg(debug_assertions)]
+    "toggle-developer-tools" => {
+    if let Some(window) = app_handle.get_webview_window("main") {
+    if window.is_devtools_open() {
+    window.close_devtools();
+    } else {
+    window.open_devtools();
+    }
+    }
+    }
+    native_id if native_id.starts_with("vscode-native-menu-") => {
+    let action_token = app_handle
+    .state::<NativeMenuCommandState>()
+    .commands
+    .lock()
+    .ok()
+    .and_then(|commands| commands.get(native_id).cloned());
+    match action_token {
+    Some(action_token) => {
+    eprintln!("[Code - OSS Tauri][native-menu] selected item '{native_id}' maps to Workbench token '{action_token}'");
+    if let Err(error) = app_handle.emit("tauri-native-menu-command", action_token) {
+    eprintln!("[Code - OSS Tauri][native-menu] event emission failed: {error}");
+    }
+    }
+    None => {
+    eprintln!("[Code - OSS Tauri][native-menu] selected item '{native_id}' has no registered Workbench token");
+    }
+    }
+    }
+    _ => {}
+    }
+    });
+
+    Ok(())
+}
+
+#[cfg(not(target_os = "macos"))]
+fn sync_native_menubar_desktop(
+    app: tauri::AppHandle,
+    model: NativeMenuModel,
+) -> Result<(), String> {
+    let generation = uuid::Uuid::new_v4().simple().to_string();
+    let mut command_map = HashMap::new();
+    let menu = Menu::new(&app).map_err(|error| error.to_string())?;
+
+    for (menu_index, definition) in model.menus.iter().enumerate() {
+        let submenu = build_dynamic_submenu(
+            &app,
+            &definition.title,
+            &definition.items,
+            &format!("menu-{menu_index}"),
+            &generation,
+            &mut command_map,
+        )?;
+        menu.append(&submenu).map_err(|error| error.to_string())?;
+    }
+
+    if !model.preferences.is_empty() {
+        let preferences = build_dynamic_submenu(
+            &app,
+            "Preferences",
+            &model.preferences,
+            "preferences",
+            &generation,
+            &mut command_map,
+        )?;
+        menu.append(&preferences).map_err(|error| error.to_string())?;
+    }
+
+    app.set_menu(menu)
+        .map_err(|error| format!("could not install native VS Code menu: {error}"))?;
+
+    let state = app.state::<NativeMenuCommandState>();
+    let mut stored = state
+        .commands
+        .lock()
+        .map_err(|_| "native menu command map is unavailable".to_string())?;
+    *stored = command_map;
+    Ok(())
+}
+
 #[tauri::command]
 pub(crate) fn sync_native_menubar(
+    app: tauri::AppHandle,
+    model: NativeMenuModel,
+) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        return sync_native_menubar_macos(app, model);
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        sync_native_menubar_desktop(app, model)
+    }
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn sync_native_menubar_macos(
     app: tauri::AppHandle,
     model: NativeMenuModel,
 ) -> Result<(), String> {
@@ -291,7 +535,8 @@ fn append_dynamic_items<R: tauri::Runtime, M: tauri::Manager<R>>(
     Ok(())
 }
 
-pub(crate) fn install_native_menu<R: tauri::Runtime>(app: &tauri::App<R>) -> tauri::Result<()> {
+#[cfg(target_os = "macos")]
+fn install_native_menu_macos<R: tauri::Runtime>(app: &tauri::App<R>) -> tauri::Result<()> {
     // macOS interprets the first top-level submenu as the application menu.
     let test_notification =
         MenuItemBuilder::with_id("test-system-notification", "Send Test Notification…")
