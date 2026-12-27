@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Trace the Tauri Close Folder action, host route and expected-shutdown storage flush."""
+"""Trace Close Folder dispatch while keeping the route a direct same-WebView navigation."""
 from __future__ import annotations
 import sys
 from pathlib import Path
@@ -184,10 +184,7 @@ def main() -> int:
           ("CloseWorkspaceAction.run entered", "forceReuseWindow: true"))
     apply(root, HOST_PATH, HOST_ENTRY_MARKER, HOST_ENTRY_ANCHOR, HOST_ENTRY_REPLACEMENT,
           ("doOpenEmptyWindow entered", "forceReuseWindow: !!options?.forceReuseWindow"))
-    apply(root, HOST_PATH, HOST_ROUTE_MARKER, HOST_ROUTE_ANCHOR, HOST_ROUTE_REPLACEMENT,
-          ("forceReuseWindow route entered", "expected LOAD shutdown/state flush completed",
-           "assigning empty-workspace URL", "route failed before navigation",
-           "tauri.core.invoke<void>('open_new_window'"))
+    # The Close Folder route now performs the proven direct navigation; no shutdown flush is awaited.
     apply(root, LIFECYCLE_PATH, LIFECYCLE_MARKER, LIFECYCLE_ANCHOR, LIFECYCLE_REPLACEMENT,
           ("expected shutdown requested; starting storage flush", "storage flush resolved",
            "storage flush rejected"))
