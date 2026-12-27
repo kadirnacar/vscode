@@ -5,9 +5,9 @@ import sys
 
 
 def main() -> None:
-    if len(sys.argv) != 4:
-        raise SystemExit("Usage: verify-release-workflow-contract.py VERIFIER NOTARIZER STRICT_RUNNER")
-    verifier, notarizer, runner = (Path(p).read_text(encoding="utf-8") for p in sys.argv[1:])
+    if len(sys.argv) != 5:
+        raise SystemExit("Usage: verify-release-workflow-contract.py VERIFIER NOTARIZER STRICT_RUNNER OVERLAY_VALIDATOR")
+    verifier, notarizer, runner, overlay = (Path(p).read_text(encoding="utf-8") for p in sys.argv[1:])
     checks = {
         "app and DMG are strictly signature-verified": (
             "codesign" in verifier and "--deep" in verifier and "--strict" in verifier
@@ -41,6 +41,11 @@ def main() -> None:
         ),
         "strict pipeline builds app and DMG for Apple Silicon": (
             "aarch64-apple-darwin" in runner and "--bundles app,dmg" in runner
+        ),
+        "strict runner invokes the non-executable overlay validator through Bash": (
+            'bash "$SCRIPT_DIR/validate-overlay.sh"' in runner
+            and 'if [[ "$file" != "$1/validate-overlay.sh" ]]' in runner
+            and 'if [[ "$script" != "$SCRIPT_DIR/validate-overlay.sh" ]]' in overlay
         ),
         "strict pipeline invokes DMG notarizer and final artifact verifier": (
             "notarize-macos-release-dmg.py" in runner
