@@ -1,3 +1,11 @@
+## v0.0.130 — Windows Job Object ownership and desktop menu separation
+
+- Add a named per-profile Windows Job Object backend with kill-on-final-handle-close behavior.
+- Create the Windows REH launcher suspended, assign it to the shared job before resume, and hold a separate non-inheritable job handle for each attached Tauri window.
+- Verify job process membership against the recorded REH launcher/bundled Node path during runtime recovery.
+- Separate the macOS Application/Services/Hide menu conventions from the Linux/Windows File/Edit/View/Window/Help bootstrap and dynamic Workbench menu paths.
+- Update platform port notes and Phase 6 technical implementation state; no formal acceptance-criteria checklist or gate is introduced.
+
 ## v0.0.129 — cross-platform opener and New Window integration
 
 - Route validated external HTTP/HTTPS/mailto URLs through Tauri's system opener on macOS, Linux and Windows.
