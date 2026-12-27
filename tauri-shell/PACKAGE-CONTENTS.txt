@@ -12,6 +12,7 @@ Compatibility policy:
 VS Code source integrations:
   src/vs/code/browser/workbench/workbench.ts
   src/vs/workbench/services/host/browser/tauriWorkspaceNavigation.ts
+  src/vs/workbench/services/host/test/browser/tauriWorkspaceNavigation.test.ts
   src/vs/workbench/services/host/test/browser/browserHostService.test.ts
 
 Tauri shell files (146):

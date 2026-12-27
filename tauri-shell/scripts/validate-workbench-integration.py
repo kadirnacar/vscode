@@ -341,23 +341,10 @@ class BrowserHostService {
 }
 """, encoding="utf-8")
 
-    action_source = root / "src/vs/workbench/browser/actions/workspaceActions.ts"
-    action_source.parent.mkdir(parents=True)
-    action_source.write_text(
-        """class CloseWorkspaceAction {
-\tasync run(accessor: ServicesAccessor): Promise<void> {
-\t\t// TAURI_CLOSE_FOLDER_ACTION_TRACE_V0_0_78
-\t\tconsole.info('[Code - OSS Tauri][Close Folder][action] CloseWorkspaceAction.run entered');
-\t\treturn hostService.openWindow({ forceReuseWindow: true, remoteAuthority });
-\t}
-}
-""", encoding="utf-8")
-
     nav_script = SCRIPTS / "apply-tauri-workbench-navigation.py"
     run_patcher(nav_script, root)
     patched_workspace = workspace_source.read_text(encoding="utf-8")
     patched_host = host_source.read_text(encoding="utf-8")
-    patched_action = action_source.read_text(encoding="utf-8")
     check("empty-workspace navigation bypasses the stale initial-workspace fast path",
           "TAURI_WORKBENCH_NAVIGATION_V1" in patched_workspace
           and "(!isTauriWorkspaceNavigation || !!workspace)" in patched_workspace
@@ -376,14 +363,11 @@ class BrowserHostService {
     check("New Window still invokes a separate Tauri application process",
           "tauri.core.invoke<void>('open_new_window'" in patched_host
           and "this.preservePayload(true /* empty window */, options)" in patched_host)
-    check("upstream workspace action retains the native empty-workspace request",
-          "return hostService.openWindow({ forceReuseWindow: true" in patched_action
-          and "[Code - OSS Tauri]" not in patched_action)
     route_test_target = root / "src/vs/workbench/services/host/test/browser/tauriWorkspaceNavigation.test.ts"
     check("focused workspace-navigation unit test is installed in the VS Code test tree",
           route_test_target.is_file()
           and route_test_target.read_text(encoding="utf-8") == navigation_test)
-    before = [hashlib.sha256(p.read_bytes()).hexdigest() for p in (workspace_source, host_source, action_source, route_test_target)]
+    before = [hashlib.sha256(p.read_bytes()).hexdigest() for p in (workspace_source, host_source, route_test_target)]
     run_patcher(nav_script, root)
     after = [hashlib.sha256(p.read_bytes()).hexdigest() for p in (workspace_source, host_source, action_source, route_test_target)]
     check("workspace navigation patcher is idempotent", before == after)

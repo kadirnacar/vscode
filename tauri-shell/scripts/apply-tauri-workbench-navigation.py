@@ -9,6 +9,8 @@ NAVIGATION_SOURCE = Path("tauri-shell/workbench/tauriWorkspaceNavigation.ts")
 NAVIGATION_TARGET = Path("src/vs/workbench/services/host/browser/tauriWorkspaceNavigation.ts")
 NAVIGATION_TEST_SOURCE = Path("tauri-shell/workbench/tests/tauriWorkspaceNavigation.test.ts")
 NAVIGATION_TEST_TARGET = Path("src/vs/workbench/services/host/test/browser/tauriWorkspaceNavigation.test.ts")
+NAVIGATION_TEST_SOURCE = Path("tauri-shell/workbench/tests/tauriWorkspaceNavigation.test.ts")
+NAVIGATION_TEST_TARGET = Path("src/vs/workbench/services/host/test/browser/tauriWorkspaceNavigation.test.ts")
 WORKBENCH_METHOD = """\tasync open(workspace: IWorkspace, options?: { reuse?: boolean; payload?: object }): Promise<boolean> {
 \t\t// TAURI_WORKBENCH_NAVIGATION_V1
 \t\tconst isTauriWorkspaceNavigation = !!(mainWindow as Window & { __TAURI__?: unknown }).__TAURI__;
