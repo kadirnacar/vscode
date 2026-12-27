@@ -14,6 +14,7 @@ IMPORT_ANCHOR = "import { showBrowserToast } from './toasts.js';"
 ROUTE_ANCHOR = "\t\tif (tauri?.core?.invoke && !options?.forceReuseWindow) {"
 ROUTE_REPLACEMENT = (
     f"\t\t// {MARKER}\n"
+    "\t\t// TAURI_CLOSE_FOLDER_HOST_ROUTE_TRACE_V0_0_78\n"
     "\t\t// File -> Close Folder is the force-reuse empty-window request.\n"
     "\t\t// Navigate this\n"
     "\t\t// WKWebView directly without awaiting shutdown storage flush; do not depend on WorkspaceProvider's cached\n"
