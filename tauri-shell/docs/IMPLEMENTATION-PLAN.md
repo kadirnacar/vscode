@@ -31,9 +31,12 @@ This document is the detailed execution checklist for the active production-rele
 
 The production entrypoint is `./tauri-shell/scripts/validate-all-macos-no-skip.sh`. It runs the no-skip source and test gates, rebuilds/restages and checks exact checkout/REH identity, builds both `app,dmg` bundles, relies on Tauri for app signing/notarization, then separately signs/notarizes/staples the DMG and runs final artifact verification. Required preflight: valid `Developer ID Application:` certificate in `APPLE_SIGNING_IDENTITY` plus either the complete Apple API-key tuple or complete Apple ID tuple. See `STRICT-MACOS-VALIDATION.md`.
 
+**Current blocker (operator check, 2026-12-28):** `security find-identity -v -p codesigning` returned one valid `Apple Development` identity and no `Developer ID Application` identity. The production preflight is therefore blocked. The operator must install a Developer ID Application certificate and select it through `APPLE_SIGNING_IDENTITY` before running the full pipeline. The notarization credential tuple has not yet been verified.
+
 - [ ] Confirm the active checkout is macOS Apple Silicon and the staged REH identity matches `git rev-parse HEAD`.
-- [ ] Confirm a valid Developer ID Application certificate is installed and selected through `APPLE_SIGNING_IDENTITY`.
-- [ ] Configure one complete Apple notarization credential set: API key (`APPLE_API_KEY`, `APPLE_API_ISSUER`, readable `APPLE_API_KEY_PATH`) or Apple ID (`APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID`). Prefer API-key authentication where available.
+- [x] Check installed signing identities; current result is **BLOCKED** because only an Apple Development identity is present.
+- [ ] Create/install a valid Developer ID Application certificate and select it through `APPLE_SIGNING_IDENTITY`.
+- [ ] Verify/configure one complete Apple notarization credential set: API key (`APPLE_API_KEY`, `APPLE_API_ISSUER`, readable `APPLE_API_KEY_PATH`) or Apple ID (`APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID`). Prefer API-key authentication where available.
 - [ ] Run `./tauri-shell/scripts/validate-all-macos-no-skip.sh`.
 - [ ] Build for `aarch64-apple-darwin` with both `app` and `dmg` bundles from the same checkout and staged REH package.
 - [ ] Verify the `.app` resource layout, bundle ID/version, embedded REH identity and app/Node arm64 architecture.
