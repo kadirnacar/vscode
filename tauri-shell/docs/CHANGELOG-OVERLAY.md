@@ -1,3 +1,8 @@
+## v0.0.86 — make workspace-navigation fixture directory setup idempotent
+
+- Create the BrowserHostService fixture parent with `exist_ok=True`; the shared Workbench navigation-helper setup has already created the same directory.
+- Keep the validator focused on checking the navigation patcher and its idempotence instead of failing during fixture setup.
+
 ## v0.0.85 — align workspace-navigation validation with tracked sources
 
 - Update the navigation patcher and integration fixture to use the helper already tracked under `src/vs/workbench/services/host/browser/`.
