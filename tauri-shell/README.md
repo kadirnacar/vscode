@@ -1,6 +1,6 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.117**
+**Overlay version: v0.0.118**
 
 ## Local macOS Ad-Hoc app and DMG build (2026-12-28)
 
@@ -25,7 +25,14 @@ env \
     --config '{"bundle":{"macOS":{"signingIdentity":"-"}}}'
 ```
 
-The first build attempt exposed a Rust compile error: `open_external_url` needed `ServerProcess::current_workbench_url()`, but the accessor was compiled only for tests. Commit `11e4efd32a58d12aab49e48fc74346a954936cdb` makes the accessor available to application builds. Re-run the command from the updated checkout; no successful `.app`/`.dmg` result is claimed yet.
+The first build attempt exposed a Rust compile error: `open_external_url` needed `ServerProcess::current_workbench_url()`, but the accessor was compiled only for tests. Commit `11e4efd32a58d12aab49e48fc74346a954936cdb` made the accessor available to application builds. The operator reran the Ad-Hoc build successfully: the `.app` and `.dmg` were produced, the app bundle verifier passed, `codesign --verify --deep --strict` passed for the app, and `hdiutil verify` passed for the DMG.
+
+Produced files:
+
+- `src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Code - OSS (Tauri).app` (631.97 MiB)
+- `src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/Code - OSS (Tauri)_0.1.0_aarch64.dmg` (213.47 MiB)
+
+The embedded REH identity matches the staged package (`bb6ed63043820c08c9860949e8ee234c83681cec`, version `1.152.0`). DMG SHA-256: `eb0ce4c3c5c1189563b682d08bad987a31dcb2c7944c404a3023086961d3bf21`. Tauri skipped notarization because no Apple credentials were configured; these are local Ad-Hoc artifacts, not notarized public-distribution packages. Runtime launch and clean-machine lifecycle checks remain pending.
 
 After a successful build, run `../scripts/verify-release-bundle.sh "$APP" resources/vscode-server-web` from `tauri-shell/src-tauri`, verify the app signature with `codesign --verify --deep --strict`, and verify the disk image with `hdiutil verify`. Ad-Hoc artifacts are local/test outputs: they are not Developer ID signed or notarized and do not provide broad Gatekeeper acceptance.
 
