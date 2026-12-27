@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Route Tauri Close Folder directly to the active WKWebView's empty-workspace URL."""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+MARKER = "TAURI_CLOSE_FOLDER_DIRECT_HOST_ROUTE_V0_0_77"
+NEW_WINDOW_MARKER = "TAURI_MULTI_INSTANCE_NEW_WINDOW_V0_0_74"
+RELATIVE_PATH = Path("src/vs/workbench/services/host/browser/browserHostService.ts")
+NAVIGATION_PATH = Path("src/vs/workbench/services/host/browser/tauriWorkspaceNavigation.ts")
+IMPORT_STATEMENT = "import { buildTauriWorkspaceNavigationUrl } from './tauriWorkspaceNavigation.js';"
+IMPORT_ANCHOR = "import { showBrowserToast } from './toasts.js';"
+ROUTE_ANCHOR = "\t\tif (tauri?.core?.invoke && !options?.forceReuseWindow) {"
+ROUTE_REPLACEMENT = (
+    f"\t\t// {MARKER}\n"
+    "\t\t// File -> Close Folder is the force-reuse empty-window request.\n"
+    "\t\t// Complete the normal expected-load shutdown, then navigate this\n"
+    "\t\t// WKWebView directly; do not depend on WorkspaceProvider's cached\n"
+    "\t\t// initial URL workspace to decide whether the transition is needed.\n"
+    "\t\tif (tauri?.core?.invoke && options?.forceReuseWindow) {\n"
+    "\t\t\tawait this.handleExpectedShutdown(ShutdownReason.LOAD);\n"
+    "\t\t\tconst targetUrl = buildTauriWorkspaceNavigationUrl(\n"
+    "\t\t\t\tnew URL(mainWindow.location.href),\n"
+    "\t\t\t\tundefined,\n"
+    "\t\t\t\tthis.preservePayload(true /* empty window */, options)\n"
+    "\t\t\t);\n"
+    "\t\t\tmainWindow.location.href = targetUrl.toString();\n"
+    "\t\t\treturn;\n"
+    "\t\t}\n"
+    + ROUTE_ANCHOR
+)
+
+REQUIRED = (
+    NEW_WINDOW_MARKER,
+    "private async doOpenEmptyWindow(options?: IOpenEmptyWindowOptions)",
+    "options?.forceReuseWindow",
+    "this.handleExpectedShutdown(ShutdownReason.LOAD)",
+)
+
+
+def main() -> int:
+    if len(sys.argv) != 2:
+        print("Usage: apply-tauri-close-folder-host-route.py <vscode-checkout>", file=sys.stderr)
+        return 2
+
+    root = Path(sys.argv[1]).resolve()
+    if not (root / "src/vs/workbench").is_dir():
+        raise SystemExit(f"[FAIL] Not a VS Code checkout: {root}")
+
+    target = root / RELATIVE_PATH
+    navigation = root / NAVIGATION_PATH
+    if not target.is_file():
+        raise SystemExit(f"[FAIL] BrowserHostService source not found: {target}")
+    if not navigation.is_file():
+        raise SystemExit(f"[FAIL] Tauri workspace navigation helper not found: {navigation}")
+
+    source = target.read_text(encoding="utf-8")
+    missing = [value for value in REQUIRED if value not in source]
+    if missing:
+        raise SystemExit("[FAIL] BrowserHostService prerequisites changed: " + "; ".join(missing))
+
+    if MARKER in source:
+        expected = (
+            IMPORT_STATEMENT,
+            "if (tauri?.core?.invoke && options?.forceReuseWindow)",
+            "await this.handleExpectedShutdown(ShutdownReason.LOAD)",
+            "buildTauriWorkspaceNavigationUrl(",
+            "mainWindow.location.href = targetUrl.toString();",
+        )
+        absent = [value for value in expected if value not in source]
+        if absent:
+            raise SystemExit("[FAIL] Close Folder host-route marker exists but implementation is incomplete: " + "; ".join(absent))
+        print(f"[SKIP] {MARKER} is already applied.")
+        return 0
+
+    if IMPORT_STATEMENT not in source:
+        import_occurrences = source.count(IMPORT_ANCHOR)
+        if import_occurrences != 1:
+            raise SystemExit(f"[FAIL] Expected one BrowserHostService import anchor; found {import_occurrences}: {target}")
+        source = source.replace(IMPORT_ANCHOR, IMPORT_ANCHOR + "\n" + IMPORT_STATEMENT, 1)
+
+    occurrences = source.count(ROUTE_ANCHOR)
+    if occurrences != 1:
+        raise SystemExit(f"[FAIL] Expected one Tauri New Window route anchor; found {occurrences}: {target}")
+
+    source = source.replace(ROUTE_ANCHOR, ROUTE_REPLACEMENT, 1)
+    target.write_text(source, encoding="utf-8")
+    print(f"[PASS] Applied {MARKER} to {RELATIVE_PATH}.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
