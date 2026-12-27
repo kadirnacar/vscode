@@ -204,7 +204,9 @@ impl StartupContext {
                 }
                 if let Some((port, token)) = wait_for_shared_server(&app_data_dir, STARTUP_TIMEOUT)?
                 {
-                    eprintln!("Attached to shared VS Code Workbench origin: http://127.0.0.1:{port}/");
+                    eprintln!(
+                        "Attached to shared VS Code Workbench origin: http://127.0.0.1:{port}/"
+                    );
                     (ServerMode::Attached { runtime_lock: None }, port, token)
                 } else {
                     // The former owner may have failed while starting. Recheck
