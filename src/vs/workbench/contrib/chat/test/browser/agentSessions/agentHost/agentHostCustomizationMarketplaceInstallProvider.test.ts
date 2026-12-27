@@ -69,6 +69,7 @@ function createTestProvider(
 		providerId,
 		resolveAuthentication,
 		options.target,
+		undefined,
 		agentHostService,
 		connections,
 		customizations,
