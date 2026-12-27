@@ -18,8 +18,8 @@ Each platform needs its own Web/REH/Node runtime package. The existing macOS arm
 |---|---|---|
 | `server/runtime/ownership.rs` | Unix `flock`, `fcntl`, process groups, `kill(2)`, and `ps`; non-Unix runtime lock currently returns Unsupported and active-runtime verification returns false | Keep the Unix implementation for Linux. Add a Windows lock/process-ownership backend with explicit ownership identity and safe crash recovery. |
 | `server/runtime/lifecycle.rs` | Unix process-group termination; non-Unix path only calls `Child::kill` on the launcher | Keep process-group shutdown on Linux. Windows needs process-tree supervision with Job Objects; do not use broad process-name kills. |
-| `server/instance.rs` | File-backed registry guarded by Unix `flock` | Preserve registry data format and lease semantics; supply a cross-process Windows lock implementation with abandoned-owner behavior. |
-| `server/profile.rs` | Unix mode bits and `flock` for private files/directories and migration serialization | Retain restrictive Unix permissions on Linux. Apply user-only Windows ACLs and native locking on Windows. |
+| `server/file_lock.rs`, `server/instance.rs` | Shared registry and window leases use `File::lock`, `File::try_lock` and `File::unlock`; Rust maps these to the native Unix and Windows file-lock primitives | Keep one lock contract across Linux and Windows; preserve registry and lease formats while layering platform-specific runtime ownership separately. |
+| `server/profile.rs` | Unix mode bits; profile migration serialization now uses the shared file-lock module | Retain restrictive Unix permissions on Linux. Apply user-only Windows ACLs on Windows; use the shared native file-lock API for migration serialization. |
 | `commands/secret_storage.rs`, `Cargo.toml` | SecretStorage is implemented only on macOS; `keyring` is currently a macOS-only dependency with `apple-native` | Use Linux Secret Service and Windows Credential Manager backends. Keep the existing service/account names and fail explicitly when secure storage is unavailable; no plaintext fallback. |
 | `commands/external_url.rs` | Validated URLs launch only through macOS `/usr/bin/open` | Keep URL validation common; use the native desktop opener on Linux and Windows shell URL activation on Windows. |
 | `commands/window.rs` | New Window launches another application process only on macOS | Enable equivalent independent Tauri process creation on Linux and Windows while retaining one shared REH runtime and one lease per window process. |
@@ -55,3 +55,8 @@ Start at the runtime ownership boundary:
 - then connect profile/instance locks and credential storage to the same platform boundary.
 
 No per-platform acceptance-criteria checklist is maintained for this work.
+
+
+## Initial shared file-lock implementation
+
+The native code now has `server/file_lock.rs`. It centralizes blocking and non-blocking exclusive locks through Rust's stable `std::fs::File` locking API. The standard library currently maps these calls to `flock` on Unix and `LockFileEx` on Windows. `server/instance.rs` uses the common lock operations for the registry and per-window leases; `server/profile.rs` uses them for profile-migration serialization. The Unix runtime-owner lock now shares the same helper while retaining its Unix-specific process-group recovery path. This removes the previous no-lock behavior for instance leases and profile migration on non-Unix builds; it does not yet make Windows REH startup available because Windows process-tree ownership and runtime recovery are separate work.
