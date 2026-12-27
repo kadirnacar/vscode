@@ -105,7 +105,6 @@ printf 'APP: %s\nDMG: %s\n' "$APP" "$DMG"
 - [x] Read-only lifecycle preflight — operator PASS: app data/cache/preferences/WebKit paths exist; no installed bundle and no app-specific Keychain index were found. No data was changed.
 - [ ] **Next active step:** install the current Ad-Hoc artifact into `~/Applications` as a same-Mac baseline after backing up Application Support and the current `.app`. This is a first install, not an upgrade. Verify settings/workspaces/extensions and in-app GitHub state; mark Keychain continuity not exercised if no secret index exists.
 - [ ] After a distinguishable subsequent build exists, test real app-bundle upgrade/rollback and app-only uninstall/reinstall. Follow `MACOS-UPGRADE-ROLLBACK-ACCEPTANCE.md`.
-- [ ] After upgrade PASS, test app-binary rollback and app-only uninstall/reinstall. Preserve Application Support and the app-specific Keychain service; do not run the destructive first-run reset as part of this test.
 - [ ] Retain OS version, hardware, artifact SHA-256, source/REH identity, logs and acceptance result.
 
 **Acceptance:** development-Mac runtime acceptance is PASS. Clean-Mac installation is explicitly skipped for the current local Ad-Hoc build and is not marked PASS. A prior installed binary and indexed Keychain secret baseline were not found. Install the current bundle as a baseline first; true upgrade/rollback remains pending until a distinguishable subsequent build exists. App-only uninstall/reinstall remains pending.
