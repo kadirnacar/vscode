@@ -56,7 +56,9 @@ fi
 printf 'Backup: %s\n' "$BACKUP_ROOT"
 ```
 
-Copy the previously installed accepted app bundle identified by the dry-run output to `$BACKUP_ROOT/Previous-Code-Tauri.app` using `ditto`. If no previously installed app bundle exists, record that an upgrade-from-previous-install test cannot yet be performed; do not label it passed by copying the current build onto itself.
+The operator's 2026-12-28 dry run found **no installed app bundle** in `/Applications` or `~/Applications`. It also found **no app-specific Keychain secret index** under the dedicated service. Therefore no prior installed binary is available for a real upgrade/rollback comparison, and the dedicated extension-secret store currently has no indexed entries to test for continuity. This does not by itself prove that GitHub sign-in is absent; test the in-app account state separately.
+
+Do not copy the current app to `Previous-Code-Tauri.app` and call it an old version. The current Ad-Hoc artifact must first be installed as a **baseline installation** on this same development Mac. Keep the original build output as the source and create a private backup copy before any later build replaces that output. Only a later, distinguishable app build can be used for a genuine upgrade/rollback test.
 
 Optionally record non-secret profile counts before upgrade:
 
@@ -74,7 +76,41 @@ done
 
 Do not print the contents of `connection-token`, settings databases, or Keychain items into chat.
 
-## Step 2 — upgrade the installed app bundle
+## Step 1b — install the current artifact as a same-Mac baseline
+
+The current dry run found no installed bundle. The next operation is therefore a first installation on the existing development Mac, **not an upgrade**. Use the per-user Applications folder so no administrator password is required. The dry run also found no dedicated Keychain index; do not claim Keychain-preservation PASS until the app has a real sign-in/secret entry to verify.
+
+From the repository root, with all app processes quit:
+
+```bash
+REPO_ROOT="$PWD"
+APP_SOURCE="$REPO_ROOT/tauri-shell/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Code - OSS (Tauri).app"
+APP_DEST="$HOME/Applications/Code - OSS (Tauri).app"
+APP_DATA="$HOME/Library/Application Support/com.kadirnacar.code-tauri"
+BACKUP_ROOT="$HOME/Code-Tauri-lifecycle-backup-$(date +%Y%m%d-%H%M%S)"
+
+test -d "$APP_SOURCE" || { echo "[FAIL] Built app not found: $APP_SOURCE"; exit 1; }
+test -d "$APP_DATA" || { echo "[FAIL] App data directory not found: $APP_DATA"; exit 1; }
+mkdir -m 700 -p "$BACKUP_ROOT" "$HOME/Applications"
+chmod 700 "$BACKUP_ROOT"
+ditto "$APP_DATA" "$BACKUP_ROOT/Application-Support"
+ditto "$APP_SOURCE" "$BACKUP_ROOT/AdHoc-Baseline.app"
+ditto "$APP_SOURCE" "$APP_DEST"
+codesign --verify --deep --strict --verbose=2 "$APP_DEST"
+printf 'Backup: %s\nInstalled baseline: %s\n' "$BACKUP_ROOT" "$APP_DEST"
+```
+
+This preserves a backup of the current profile and current app bundle before any later build. Launch the installed baseline:
+
+```bash
+open "$HOME/Applications/Code - OSS (Tauri).app"
+```
+
+Verify the existing settings, theme, workspace/recent projects, installed extensions and REH startup. Check GitHub sign-in in the app. If sign-in creates extension secrets through Tauri SecretStorage, quit the app and rerun the read-only `reset-macos-first-run.sh` dry run to see whether the dedicated Keychain index now exists; never print secret values. If the index remains absent, record Keychain secret continuity as **not exercised / no indexed baseline**, not PASS.
+
+Keep `$BACKUP_ROOT` and the original `target/.../Code - OSS (Tauri).app` untouched. Do not call this first installation an upgrade. A genuine upgrade/rollback run begins only after there is a distinguishable prior app binary and a subsequent build to replace it.
+
+ ## Step 2 — upgrade the installed app bundle
 
 Use the newly verified bundle:
 
