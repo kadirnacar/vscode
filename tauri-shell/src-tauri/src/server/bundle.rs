@@ -7,20 +7,40 @@ use tauri::Manager;
 
 use super::{ServerBoundaryError, ServerBoundaryErrorKind};
 
+#[cfg(windows)]
+pub(crate) const SERVER_EXECUTABLE: &str = "code-server-oss.cmd";
+#[cfg(not(windows))]
 pub(crate) const SERVER_EXECUTABLE: &str = "code-server-oss";
+
+#[cfg(windows)]
+const SERVER_NODE_EXECUTABLE: &str = "node.exe";
+#[cfg(not(windows))]
+const SERVER_NODE_EXECUTABLE: &str = "node";
+
 const SERVER_DIRECTORY_NAME: &str = "vscode-server-web";
 
 #[cfg(debug_assertions)]
 fn development_server_candidates(repository_root: &Path) -> Vec<PathBuf> {
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    const TARGET: &str = "darwin-arm64";
+    #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
+    const TARGET: &str = "darwin-x64";
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    const TARGET: &str = "linux-x64";
+    #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
+    const TARGET: &str = "linux-arm64";
+    #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+    const TARGET: &str = "win32-x64";
+    #[cfg(all(target_os = "windows", target_arch = "aarch64"))]
+    const TARGET: &str = "win32-arm64";
+
     let mut candidates = Vec::with_capacity(4);
     if let Some(build_root) = repository_root.parent() {
-        // Match copy-server-bundle.sh: prefer the current local Gulp output,
-        // then its CI-renamed sibling, before checkout-local fallbacks.
-        candidates.push(build_root.join("vscode-reh-web-darwin-arm64"));
-        candidates.push(build_root.join("vscode-server-darwin-arm64-web"));
+        candidates.push(build_root.join(format!("vscode-reh-web-{TARGET}")));
+        candidates.push(build_root.join(format!("vscode-server-{TARGET}-web")));
     }
-    candidates.push(repository_root.join("vscode-reh-web-darwin-arm64"));
-    candidates.push(repository_root.join("vscode-server-darwin-arm64-web"));
+    candidates.push(repository_root.join(format!("vscode-reh-web-{TARGET}")));
+    candidates.push(repository_root.join(format!("vscode-server-{TARGET}-web")));
     candidates
 }
 
@@ -139,7 +159,7 @@ pub(super) fn validate_server_bundle_directory(
     }
 
     require_server_executable(&directory.join("bin").join(SERVER_EXECUTABLE))?;
-    require_server_executable(&directory.join("node"))?;
+    require_server_executable(&directory.join(SERVER_NODE_EXECUTABLE))?;
 
     for required in [
         directory.join("out").join("server-main.js"),
