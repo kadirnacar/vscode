@@ -186,6 +186,33 @@ private setupOpenHandlers(): void {
     second_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in generated]
     check("native dialog and external URL patch is idempotent", first_hashes == second_hashes)
 
+    # Simulate a checkout that already has the v0.0.13 bridge with the old
+    # bare returns; applying the patcher again must repair that source in place.
+    stale_window = window.read_text(encoding="utf-8")
+    stale_window, stale_assign = re.subn(
+        r"(mainWindow\\.location\\.assign\\(externalUrl\\.href\\);\\r?\\n[ \\t]*)return true;",
+        r"\\1return;",
+        stale_window,
+        count=1,
+    )
+    stale_window, stale_invoke = re.subn(
+        r"(console\\.error\\('\\[Code - OSS Tauri\\] Could not open external URL:', error\\);\\r?\\n[ \\t]*}\\r?\\n[ \\t]*)return true;",
+        r"\\1return;",
+        stale_window,
+        count=1,
+    )
+    check("fixture recreates the previously applied external URL bridge with bare returns",
+          stale_assign == 1 and stale_invoke == 1)
+    window.write_text(stale_window, encoding="utf-8")
+    run_patcher(DIALOG_PATCHER, root)
+    repaired_bridge = window.read_text(encoding="utf-8").split("TAURI_EXTERNAL_URL_BRIDGE_V0_0_13", 1)[1].split("let isAllowedOpener = false;", 1)[0]
+    check("existing external URL bridge is normalized to boolean handled results",
+          repaired_bridge.count("return true;") == 2)
+    repaired_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in generated]
+    run_patcher(DIALOG_PATCHER, root)
+    check("normalized pre-existing external URL bridge remains idempotent",
+          repaired_hashes == [hashlib.sha256(path.read_bytes()).hexdigest() for path in generated])
+
 with tempfile.TemporaryDirectory(prefix="tauri-server-csp-fixture-") as temp:
     root = Path(temp)
     source = root / "src/vs/server/node/webClientServer.ts"
