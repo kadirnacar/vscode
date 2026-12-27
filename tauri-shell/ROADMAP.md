@@ -77,9 +77,10 @@ The current local Ad-Hoc app signature verification and DMG integrity check pass
 
 ### 5.4 — Clean-machine install and lifecycle acceptance
 
-- [ ] Install and launch the signed/notarized app on the development Mac and a clean Apple Silicon Mac that has no VS Code checkout or sibling REH build directory.
-- [ ] Prove the running app uses only `Contents/Resources/resources/vscode-server-web/`; no source checkout or adjacent REH fallback may be required.
-- [ ] Verify Finder/Launch Services opening, native menus/dialogs, Dock/window behavior, notifications, normal editing/terminal smoke tests and Cmd+Q process cleanup.
+- [x] Install/launch the local Ad-Hoc app on the development Mac and complete the reported runtime smoke test — operator PASS (2026-12-28).
+- [ ] Repeat installation and launch on a clean Apple Silicon Mac that has no VS Code checkout or sibling REH build directory.
+- [x] Verify on the development Mac that the app uses the embedded `Contents/Resources/resources/vscode-server-web/` package — operator PASS. [ ] Verify that no source checkout or adjacent REH fallback is needed on the clean Mac.
+- [x] Verify folder opening and normal editor/terminal use on the development Mac — operator PASS. [ ] Separately verify Finder/Launch Services opening, native menus/dialogs, Dock/window behavior, notifications and Cmd+Q process cleanup as part of the broader lifecycle matrix.
 - [ ] Upgrade from the previous accepted build and confirm settings, workspaces, installed extensions, GitHub session/Keychain items and user data survive.
 - [ ] Test downgrade/rollback and uninstall. Explicitly document which app-owned data is retained or removed; unrelated projects and other VS Code profiles must remain untouched.
 - [ ] Record machine/OS versions, artifact hashes, package identities, signature/notarization/Gatekeeper output and runtime logs.
