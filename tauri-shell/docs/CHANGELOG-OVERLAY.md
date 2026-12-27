@@ -1,3 +1,11 @@
+## v0.0.117 — enable local Ad-Hoc app/DMG build path
+
+- Record the operator's explicit choice to produce local macOS `.app` and `.dmg` artifacts without an Apple Developer account, Developer ID certificate, App Store Connect API key or notarization.
+- Document the temporary Tauri Ad-Hoc signing override (`signingIdentity: "-"`) and distinguish local/test artifacts from a notarized public-production release.
+- Fix the Rust production-build error by removing the `#[cfg(test)]` guard from `ServerProcess::current_workbench_url()`, which is called by the production `open_external_url` command.
+- Record the operator's first Ad-Hoc build attempt as compile FAIL before artifact generation; the corrected source has not yet been compiled on the operator's Mac.
+- No `.app`/`.dmg` artifact, signature verification or notarization PASS is claimed.
+
 ## v0.0.116 — record Developer ID signing preflight blocker
 
 - Record that the operator's Git worktree was clean, `git pull --ff-only` was already up to date, and checkout HEAD was `0847c30e213ec3cb3fd624f3ab0e33ffbfdb7661`.
