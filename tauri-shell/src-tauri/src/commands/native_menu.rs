@@ -84,18 +84,24 @@ fn install_native_menu_desktop<R: tauri::Runtime>(app: &tauri::App<R>) -> tauri:
     let open_workspace = MenuItemBuilder::with_id("open-workspace", "Open Workspace…")
         .accelerator("CmdOrCtrl+Alt+Shift+O")
         .build(app)?;
+    let close_window = MenuItemBuilder::with_id("close-window", "Close Window")
+        .accelerator("CmdOrCtrl+W")
+        .build(app)?;
+    let quit_app = MenuItemBuilder::with_id("quit-app", "Quit Code - OSS")
+        .accelerator("CmdOrCtrl+Q")
+        .build(app)?;
     let file_menu = SubmenuBuilder::new(app, "File")
         .item(&open_file)
         .item(&open_folder)
         .item(&open_workspace)
         .separator()
-        .close_window()
+        .item(&close_window)
+        .item(&quit_app)
         .build()?;
 
+    // Undo/Redo predefined menu roles are unsupported on Linux and Windows.
+    // Workbench supplies its own dynamic Undo/Redo actions after startup.
     let edit_menu = SubmenuBuilder::new(app, "Edit")
-        .undo()
-        .redo()
-        .separator()
         .cut()
         .copy()
         .paste()
@@ -117,10 +123,9 @@ fn install_native_menu_desktop<R: tauri::Runtime>(app: &tauri::App<R>) -> tauri:
         view_menu.append(&developer_tools)?;
     }
 
-    let window_menu = SubmenuBuilder::new(app, "Window")
-        .minimize()
-        .maximize()
-        .build()?;
+    // Linux does not support Tauri's predefined Minimize/Maximize menu roles.
+    // Window management remains available through native window controls.
+    let window_menu = SubmenuBuilder::new(app, "Window").build()?;
     let help_menu = SubmenuBuilder::new(app, "Help")
         .item(&test_notification)
         .build()?;
@@ -135,8 +140,8 @@ fn install_native_menu_desktop<R: tauri::Runtime>(app: &tauri::App<R>) -> tauri:
     app.set_menu(menu)?;
 
     app.on_menu_event(|app_handle, event| {
-    match event.id().as_ref() {
-    "open-file" => {
+        match event.id().as_ref() {
+            "open-file" => {
     let handle = app_handle.clone();
     app_handle.dialog().file().pick_file(move |selected| {
     if let Some(selected) = selected {
@@ -151,7 +156,7 @@ fn install_native_menu_desktop<R: tauri::Runtime>(app: &tauri::App<R>) -> tauri:
     }
     });
     }
-    "open-folder" => {
+            "open-folder" => {
     let handle = app_handle.clone();
     app_handle.dialog().file().pick_folder(move |selected| {
     if let Some(selected) = selected {
@@ -166,7 +171,7 @@ fn install_native_menu_desktop<R: tauri::Runtime>(app: &tauri::App<R>) -> tauri:
     }
     });
     }
-    "open-workspace" => {
+            "open-workspace" => {
     let handle = app_handle.clone();
     app_handle.dialog().file()
     .add_filter("VS Code Workspace", &["code-workspace"])
@@ -183,7 +188,7 @@ fn install_native_menu_desktop<R: tauri::Runtime>(app: &tauri::App<R>) -> tauri:
     }
     });
     }
-    "test-system-notification" => {
+            "test-system-notification" => {
     if let Some(window) = app_handle.get_webview_window("main") {
     let script = r#"(async () => {
     const api = window.__TAURI__?.notification;
@@ -199,15 +204,15 @@ fn install_native_menu_desktop<R: tauri::Runtime>(app: &tauri::App<R>) -> tauri:
     }
     }
     }
-    "reload-workbench" => {
+            "reload-workbench" => {
     if let Some(window) = app_handle.get_webview_window("main") {
     if let Err(error) = window.eval("window.location.reload()") {
     eprintln!("Could not reload VS Code workbench: {error}");
     }
     }
     }
-    #[cfg(debug_assertions)]
-    "toggle-developer-tools" => {
+            #[cfg(debug_assertions)]
+            "toggle-developer-tools" => {
     if let Some(window) = app_handle.get_webview_window("main") {
     if window.is_devtools_open() {
     window.close_devtools();
@@ -216,7 +221,15 @@ fn install_native_menu_desktop<R: tauri::Runtime>(app: &tauri::App<R>) -> tauri:
     }
     }
     }
-    native_id if native_id.starts_with("vscode-native-menu-") => {
+            "close-window" => {
+                if let Some(window) = app_handle.get_webview_window("main") {
+                    if let Err(error) = window.close() {
+                        eprintln!("Could not close the current Tauri window: {error}");
+                    }
+                }
+            }
+            "quit-app" => app_handle.exit(0),
+            native_id if native_id.starts_with("vscode-native-menu-") => {
     let action_token = app_handle
     .state::<NativeMenuCommandState>()
     .commands
@@ -235,8 +248,8 @@ fn install_native_menu_desktop<R: tauri::Runtime>(app: &tauri::App<R>) -> tauri:
     }
     }
     }
-    _ => {}
-    }
+            _ => {}
+        }
     });
 
     Ok(())
