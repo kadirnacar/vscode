@@ -303,11 +303,14 @@ class AgentHostContribution {
 
 with tempfile.TemporaryDirectory(prefix="tauri-workspace-navigation-fixture-") as temp:
     root = Path(temp)
-    (root / "src/vs/workbench").mkdir(parents=True)
+    navigation_helper_target = root / "src/vs/workbench/services/host/browser/tauriWorkspaceNavigation.ts"
+    navigation_helper_target.parent.mkdir(parents=True, exist_ok=True)
     (root / "tauri-shell/workbench/tests").mkdir(parents=True)
-    navigation_helper = (SHELL / "workbench/tauriWorkspaceNavigation.ts").read_text(encoding="utf-8")
+    navigation_helper_source = ROOT / "src/vs/workbench/services/host/browser/tauriWorkspaceNavigation.ts"
+    check("tracked Workbench navigation helper is available", navigation_helper_source.is_file())
+    navigation_helper = navigation_helper_source.read_text(encoding="utf-8")
     navigation_test = (SHELL / "workbench/tests/tauriWorkspaceNavigation.test.ts").read_text(encoding="utf-8")
-    (root / "tauri-shell/workbench/tauriWorkspaceNavigation.ts").write_text(navigation_helper, encoding="utf-8")
+    navigation_helper_target.write_text(navigation_helper, encoding="utf-8")
     (root / "tauri-shell/workbench/tests/tauriWorkspaceNavigation.test.ts").write_text(navigation_test, encoding="utf-8")
 
     workspace_source = root / "src/vs/code/browser/workbench/workbench.ts"
@@ -367,9 +370,9 @@ class BrowserHostService {
     check("focused workspace-navigation unit test is installed in the VS Code test tree",
           route_test_target.is_file()
           and route_test_target.read_text(encoding="utf-8") == navigation_test)
-    before = [hashlib.sha256(p.read_bytes()).hexdigest() for p in (workspace_source, host_source, route_test_target)]
+    before = [hashlib.sha256(p.read_bytes()).hexdigest() for p in (workspace_source, host_source, navigation_helper_target, route_test_target)]
     run_patcher(nav_script, root)
-    after = [hashlib.sha256(p.read_bytes()).hexdigest() for p in (workspace_source, host_source, action_source, route_test_target)]
+    after = [hashlib.sha256(p.read_bytes()).hexdigest() for p in (workspace_source, host_source, navigation_helper_target, route_test_target)]
     check("workspace navigation patcher is idempotent", before == after)
 
 with tempfile.TemporaryDirectory(prefix="tauri-workbench-startup-diagnostics-fixture-") as temp:
