@@ -12,7 +12,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use windows_sys::Win32::Foundation::{
-    CloseHandle, GetLastError, ERROR_MORE_DATA, HANDLE, INVALID_HANDLE_VALUE,
+    ERROR_INVALID_PARAMETER, ERROR_MORE_DATA, HANDLE, INVALID_HANDLE_VALUE,
 };
 use windows_sys::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, Thread32First, Thread32Next, THREADENTRY32, TH32CS_SNAPTHREAD,
@@ -300,7 +300,11 @@ fn job_name(runtime_lock_path: &Path) -> io::Result<Vec<u16>> {
 
 fn canonical_path(path: &Path) -> String {
     let path = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
-    path.to_string_lossy().replace('/', "\\")
+    let value = path.to_string_lossy().replace('/', "\\");
+    value
+        .strip_prefix("\\\\?\\")
+        .unwrap_or(&value)
+        .to_ascii_lowercase()
 }
 
 fn process_image_path(pid: u32) -> io::Result<Option<PathBuf>> {
@@ -321,7 +325,7 @@ fn process_image_path(pid: u32) -> io::Result<Option<PathBuf>> {
     };
     if result == 0 {
         let error = io::Error::last_os_error();
-        if error.raw_os_error() == Some(87) {
+        if error.raw_os_error() == Some(ERROR_INVALID_PARAMETER as i32) {
             return Ok(None);
         }
         return Err(error);
