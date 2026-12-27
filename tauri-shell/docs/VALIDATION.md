@@ -1,6 +1,12 @@
 ## v0.0.76 — Close Folder and upstream VS Code New Window parity — 2026-12-27
 
-Source changes are prepared on `feat/tauri-shell-clean-start`. Local format, Cargo tests, Web/REH build and macOS runtime acceptance have not yet been run for this increment.
+Source changes are prepared on `feat/tauri-shell-clean-start`. Operator evidence received on 2026-12-27:
+
+- `./tauri-shell/scripts/validate-overlay.sh` — PASS; the complete static overlay validation finished successfully, including 20 browser entrypoints, native menubar contracts, multi-instance ownership checks and patcher idempotence.
+- `cargo test` — **53 passed, 0 failed, 0 ignored**. The build reported staged REH package commit `9371a188d569b2781e36af5e4198c34323946884`, version `1.152.0`.
+- `cargo fmt --check` initially reported two formatting-only differences in `app/startup.rs` and `server/runtime.rs`. They were corrected in [620db55](https://github.com/kadirnacar/vscode/commit/620db55c7acbb5cf73cdcb8e726c8df9af101500) and [01332ed](https://github.com/kadirnacar/vscode/commit/01332ed6404807e106d5316b84ac0683f18ceec0). A clean rerun is still required.
+
+The Web/REH rebuild, Tauri relaunch and interactive macOS acceptance remain pending.
 
 - [x] Root-cause and fix the Tauri Close Folder no-op: `WorkspaceProvider.workspace` represents the initial URL workspace, not later in-WebView folder changes. The Tauri empty-workspace request now bypasses only that stale early return.
 - [x] Preserve the original `workbench.action.newWindow` Action2 and MenuRegistry callback. The Tauri host adapter translates the upstream host request to a scoped native command and launches another Tauri application process.
@@ -13,8 +19,10 @@ Source changes are prepared on `feat/tauri-shell-clean-start`. Local format, Car
 - [x] Reap child Tauri processes launched by New Window.
 - [x] Add Rust/static regression coverage for Close Folder's stale initial-workspace guard, the original VS Code New Window action, shared runtime/leases, persistent token, endpoint ownership validation and child-process reaping.
 - [ ] Before first launch, fully quit all Tauri applications built from v0.0.74/v0.0.75. The shared-origin version reclaims verified inactive legacy secondary REH processes and fails closed if an older live private-runtime process remains.
-- [ ] Operator runs `./tauri-shell/scripts/validate-overlay.sh`.
-- [ ] Operator runs `cargo fmt --check` and `cargo test`.
+- [x] Operator ran `./tauri-shell/scripts/validate-overlay.sh`; complete static validation passed (2026-12-27).
+- [x] Operator ran `cargo test`; **53 passed, 0 failed, 0 ignored** (2026-12-27).
+- [x] Correct the two formatting differences reported by `cargo fmt --check` in `app/startup.rs` and `server/runtime.rs`; fixes are committed as [620db55](https://github.com/kadirnacar/vscode/commit/620db55c7acbb5cf73cdcb8e726c8df9af101500) and [01332ed](https://github.com/kadirnacar/vscode/commit/01332ed6404807e106d5316b84ac0683f18ceec0).
+- [ ] Operator reruns `cargo fmt --check` and confirms it emits no diff.
 - [ ] Rebuild/restage the Web/REH package and launch `cargo tauri dev`.
 - [ ] Verify File → Close Folder from a folder opened after the app initially launched empty; the same window must show the Welcome workbench and allow another folder to open without restart.
 - [ ] Verify File → New Window uses the original VS Code action, opens an empty second Tauri process/window, and leaves the originating project untouched.
@@ -23,7 +31,7 @@ Source changes are prepared on `feat/tauri-shell-clean-start`. Local format, Car
 - [ ] Quit one app process and verify the other remains usable; quit the final app and verify the shared REH process group is stopped.
 - [ ] Verify REH restart/orphan recovery reuses the stable token and origin where appropriate.
 
-Evidence boundary: this update is source-authored only. No local Cargo, Rust formatting, Web/REH build or interactive macOS runtime command has been executed for v0.0.76.
+Evidence boundary: the supplied static-validator and Cargo test outputs are operator evidence for this source state. The formatting corrections were committed afterwards and still need a clean `cargo fmt --check` rerun. No Web/REH build or interactive macOS runtime acceptance is claimed for v0.0.76.
 
 ## Operator report — first v0.0.74 macOS build attempt and v0.0.75 correction — 2026-12-27
 
