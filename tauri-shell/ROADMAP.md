@@ -2,7 +2,7 @@
 
 **Authoritative plan:** this file defines the only active development phases and their acceptance gates. Historical implementation and operator evidence are retained in the linked architecture, changelog, validation and acceptance documents; they are not an active pre-release backlog.
 
-**Roadmap revision:** 0.0.117  
+**Roadmap revision:** 0.0.118  
 **Branch:** `feat/tauri-shell-clean-start`  
 **Repository:** https://github.com/kadirnacar/vscode  
 **Target sequence:** macOS Apple Silicon production release → Linux/Windows ports → GitHub Release publication  
@@ -32,7 +32,11 @@ Phases 0–3 describe completed implementation history and accepted product beha
 
 **Immediate packaging request: local Ad-Hoc artifacts.** The operator explicitly chose to produce a local macOS `.app` and `.dmg` without an Apple Developer account, Developer ID certificate, App Store Connect API key or notarization. This local path uses a one-command Tauri config override setting `bundle.macOS.signingIdentity` to `-`; it does not change the tracked Tauri configuration. Ad-Hoc artifacts are local/test outputs and are not Developer ID signed, notarized or accepted for broad Gatekeeper distribution. This local path does not complete the Phase 5 public-production release gate.
 
-The first Ad-Hoc build attempt reached Rust compilation but failed because `commands/external_url.rs` calls `ServerProcess::current_workbench_url()` while that accessor was marked `#[cfg(test)]`. The accessor is now available to production builds in commit `11e4efd32a58d12aab49e48fc74346a954936cdb`. The local `.app`/`.dmg` build must be rerun on the operator's Mac; no artifact PASS is claimed yet.
+The first Ad-Hoc build attempt reached Rust compilation but failed because `commands/external_url.rs` calls `ServerProcess::current_workbench_url()` while that accessor was marked `#[cfg(test)]`. The accessor was made available to production builds in commit `11e4efd32a58d12aab49e48fc74346a954936cdb`.
+
+**Local Ad-Hoc build result — operator PASS (2026-12-28).** The operator reran `cargo tauri build --target aarch64-apple-darwin --bundles app,dmg` with a one-command `signingIdentity: "-"` override. Tauri produced `Code - OSS (Tauri).app` (631.97 MiB) and `Code - OSS (Tauri)_0.1.0_aarch64.dmg` (213.47 MiB). The app bundle verifier passed: app executable and embedded Node are arm64; staged/embedded REH identity matches at commit `bb6ed63043820c08c9860949e8ee234c83681cec`, version `1.152.0`; required launcher, server entrypoint, directories and all 20 browser entrypoints plus both required TypeScript web assets passed. `codesign --verify --deep --strict` reported the app valid on disk and satisfying its Designated Requirement. `hdiutil verify` reported a valid DMG checksum. DMG SHA-256: `eb0ce4c3c5c1189563b682d08bad987a31dcb2c7944c404a3023086961d3bf21`.
+
+The operator did not supply the exact source checkout SHA or app-bundle SHA-256. The output explicitly says app notarization was skipped because no Apple ID/API credentials were configured; this was expected for the chosen local Ad-Hoc route. No Developer ID, notarization or Gatekeeper distribution acceptance is claimed. Runtime launch, clean-machine use and user-data lifecycle acceptance remain pending.
 
 The separate notarized-production route remains optional for this immediate request and is required only if the project later targets notarized public distribution. The strict `validate-all-macos-no-skip.sh` runner intentionally enforces that production route and is not the command for the current Ad-Hoc build.
 ### 5.1 — Reproducible Web/REH inputs
@@ -50,13 +54,15 @@ The separate notarized-production route remains optional for this immediate requ
 
 For the current local build, use the Ad-Hoc command in `docs/IMPLEMENTATION-PLAN.md`; do not run the Developer ID/notarization-only strict release runner. App structure, architecture, embedded REH identity and DMG integrity still require verification.
 
-- [ ] Build both `.app` and `.dmg` from the same source checkout and staged REH package for `aarch64-apple-darwin`.
+- [x] Build both `.app` and `.dmg` for `aarch64-apple-darwin` using local Ad-Hoc signing; operator reports both artifacts were produced successfully.
 - [ ] Verify bundle identifier `com.kadirnacar.code-tauri`, product/build version, app executable, embedded resource layout and arm64 architecture for the app executable and embedded Node runtime.
-- [ ] Verify the embedded REH `product.json` commit/version equals the staged package and the source checkout identity.
-- [ ] Confirm required resource files, browser extension assets and Unix executable bits survive packaging.
-- [ ] Record exact source commit, REH identity, build toolchain, artifact paths and SHA-256 values.
+- [x] Verify the embedded REH `product.json` commit/version equals the staged package: `bb6ed63043820c08c9860949e8ee234c83681cec`, version `1.152.0`. The exact source checkout SHA was not supplied, so source-HEAD equality is not asserted.
+- [x] Verify required packaged resources, executable launcher/Node, server entrypoint, directories, 20 browser entrypoints and both required TypeScript web assets.
+- [x] Record artifact paths, REH identity and DMG SHA-256. Exact source checkout SHA, build toolchain versions and app-bundle SHA-256 were not included in the operator output and remain unrecorded.
 
 ### 5.3 — Developer ID signing, notarization and Gatekeeper
+
+The current local Ad-Hoc app signature verification and DMG integrity check passed. Tauri explicitly skipped app notarization because credentials were absent, as intended. This does not satisfy the production-distribution gate below.
 
 **Production-distribution scope only.** These checks are intentionally skipped for the operator-selected local Ad-Hoc artifacts. They remain necessary before claiming a notarized public production release.
 
