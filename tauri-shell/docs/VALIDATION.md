@@ -2,6 +2,21 @@
 
 This file distinguishes verified source checks from build, signing, notarization and runtime acceptance. A PASS is never inferred from a later phase or from a successful compile alone.
 
+## Same-Mac baseline app-bundle installation — operator PASS (2026-12-28)
+
+After the current Ad-Hoc app bundle and Application Support data were backed up, the operator reran the read-only command:
+
+```bash
+bash ./tauri-shell/scripts/reset-macos-first-run.sh
+```
+
+The dry run reports these app bundle paths:
+
+- `~/Applications/Code - OSS (Tauri).app` — intended per-user baseline installation.
+- `~/Code-Tauri-lifecycle-backup-20261228-020321/AdHoc-Baseline.app` — preserved backup copy. The helper also discovers this `.app` inside the backup directory; it is not a second active installation.
+
+The output still reports **no app-specific Keychain secret index**. This is evidence that the installed bundle is discoverable at its expected location and that the backup copy exists; it does not establish UI/runtime profile continuity or Keychain secret continuity. Verify settings/theme, workspaces/recent projects, extensions, REH startup and in-app GitHub state separately. Until an indexed secret exists, mark Keychain continuity as **not exercised / no indexed baseline**. The dry run made no changes.
+
 ## v0.0.109 source validation — 2026-12-28
 
 The operator confirmed the following results against remote commit `c0099375b6f5b0013f5184a012f83149b018b8d0` on `feat/tauri-shell-clean-start`:
