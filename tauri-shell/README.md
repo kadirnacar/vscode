@@ -1,17 +1,12 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.113**
+**Overlay version: v0.0.114**
 
 ## Phase 5 current dependency gate (2026-12-28)
 
-The isolated remote pnpm diagnostic and remote frozen-lockfile install passed. The root `corepack pnpm install --frozen-lockfile` initially failed in the parallel native-install path, but a subsequent rerun completed successfully on pinned pnpm `12.26.0`; all three project scripts ran and the lockfile resolution was skipped as up to date. No pnpm/toolchain change is required. The next step is exact-source Web/REH generation and staging:
+The root and standalone remote frozen-lockfile installs pass on pinned pnpm `12.26.0`. The operator then ran the Web/REH build and staging scripts. The supplied output verifies 20 browser entrypoints, both required TypeScript web assets, and a 4,354-file staged REH package with matching source/destination identity `4c4de530fa87e6f7391c3e7e89d96ed4446bbfaa` / `1.152.0`. The full `compile-web`/Gulp completion and explicit launcher `--help` smoke lines were not included in the excerpt; see `docs/VALIDATION.md` for the evidence boundary.
 
-```bash
-./tauri-shell/scripts/build-web-runtime-macos-arm64.sh
-./tauri-shell/scripts/copy-server-bundle.sh
-```
-
-Review `git diff` after the Workbench patchers run. The first script builds and verifies browser bundles and the REH package; the second stages it and checks source/destination identity.
+The package commit predates the latest remote documentation-only overlay commits. Before the final app/DMG build, pull the latest overlay commit, review the Workbench patcher `git diff`, then rebuild and restage so the REH `product.json` commit matches the exact checkout HEAD.
 
 ## Normal VS Code New Window behavior (v0.0.76)
 
@@ -465,4 +460,4 @@ The TypeScript Workbench bridge sends `actionToken` in camelCase. The Rust nativ
 
 The active sequence is Phase 5 production packaging/release, Phase 6 Linux/Windows ports, then Phase 7 GitHub Release publication. Phase 4 security/privacy review is cancelled and removed, not deferred. Existing Tauri permission, token, process-ownership, Keychain and user-data boundaries remain technical implementation invariants.
 
-The remote pnpm NodeWorker diagnostic, remote frozen-lockfile install and subsequent root frozen-lockfile install all report PASS; the earlier root postinstall failure did not reproduce on rerun. The next gate is exact-source Web/REH generation and staging. The release pipeline builds, signs, notarizes and verifies both the Apple Silicon `.app` and `.dmg`, then runs clean-machine and data-preservation acceptance. See `ROADMAP.md`, `docs/IMPLEMENTATION-PLAN.md` and `docs/VALIDATION.md`.
+The remote pnpm diagnostic, remote frozen-lockfile install and subsequent root frozen-lockfile install all report PASS. The operator has staged a verified 4,354-file REH package with 20 browser entrypoints and matching source/destination identity; the latest-checkout rebuild and exact identity alignment remain required before release. The release pipeline builds, signs, notarizes and verifies both the Apple Silicon `.app` and `.dmg`, then runs clean-machine and data-preservation acceptance. See `ROADMAP.md`, `docs/IMPLEMENTATION-PLAN.md` and `docs/VALIDATION.md`.
