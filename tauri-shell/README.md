@@ -461,7 +461,7 @@ This corrective overlay imports `NativeMenuModel` into the Rust test module, cop
 The TypeScript Workbench bridge sends `actionToken` in camelCase. The Rust native-menu action variant explicitly maps this JSON property to `action_token` (and retains the snake_case alias). Its deserialization regression test verifies tokens in top-level, nested and Preferences menu actions. Run `cargo test` on macOS; the expected suite contains 28 tests.
 
 
-## Current development phase — Phase 5 production packaging and release (v0.0.110)
+## Current development phase — Phase 5 production packaging and release (v0.0.113)
 
 The active sequence is Phase 5 production packaging/release, Phase 6 Linux/Windows ports, then Phase 7 GitHub Release publication. Phase 4 security/privacy review is cancelled and removed, not deferred. Existing Tauri permission, token, process-ownership, Keychain and user-data boundaries remain technical implementation invariants.
 
