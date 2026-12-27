@@ -1,3 +1,11 @@
+## v0.0.118 — local Ad-Hoc macOS app and DMG verified
+
+- Record operator-reported successful Apple Silicon `.app` and `.dmg` production using the temporary Tauri Ad-Hoc signing identity (`-`), with Apple notarization credentials unset.
+- Record app bundle integrity PASS: arm64 app/Node, staged/embedded REH identity `bb6ed63043820c08c9860949e8ee234c83681cec` / `1.152.0`, required launcher/server resources, 20 browser entrypoints and two required TypeScript browser assets.
+- Record app `codesign --verify --deep --strict` PASS and DMG `hdiutil verify` checksum PASS.
+- Record DMG SHA-256 `eb0ce4c3c5c1189563b682d08bad987a31dcb2c7944c404a3023086961d3bf21` and artifact sizes/paths in validation evidence.
+- Explicitly retain notarization, Developer ID distribution, Gatekeeper distribution and runtime/clean-machine acceptance as uncompleted; Tauri reported notarization skipped as expected.
+
 ## v0.0.117 — enable local Ad-Hoc app/DMG build path
 
 - Record the operator's explicit choice to produce local macOS `.app` and `.dmg` artifacts without an Apple Developer account, Developer ID certificate, App Store Connect API key or notarization.
