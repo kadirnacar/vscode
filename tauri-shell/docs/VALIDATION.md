@@ -229,7 +229,7 @@ Observed paths:
 - Installed app bundles: none found in the script's standard application-bundle discovery roots.
 - Dedicated extension secret index under `com.kadirnacar.code-tauri.vscode-secrets`: not found.
 
-This means the previous runtime PASS was performed from the generated build bundle rather than a standard installed `.app` location (the exact launch path was not included in the earlier report). A genuine upgrade-from-installed-app test cannot begin because no prior installed bundle was discovered. The current artifact must first be installed into `~/Applications` as a baseline after a private backup of the existing Application Support tree and current bundle. This first install is not an upgrade.
+The dry run did not find an installed `.app` in its standard discovery locations; the exact path used for the earlier runtime PASS was not supplied, so that launch path is left unspecified. A genuine upgrade-from-installed-app test cannot begin because no prior installed bundle was discovered. The current artifact must first be installed into `~/Applications` as a baseline after a private backup of the existing Application Support tree and current bundle. This first install is not an upgrade.
 
 No app-specific Keychain index means there are no indexed entries in that dedicated SecretStorage service to use as a preservation baseline. It does not prove GitHub authentication is absent or that all auth state is absent; test in-app sign-in separately. If a real secret is created through the app and the index appears, verify it remains accessible after a subsequent app replacement without ever displaying the secret value.
 
