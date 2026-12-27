@@ -8,7 +8,9 @@ use tauri::Manager;
 use super::ownership::terminate_owned_process_group;
 use super::ownership::RuntimeLock;
 use super::process::ServerProcess;
-use crate::server::{acquire_if_last_live_instance, current_instance_id, InstanceLease, RUNTIME_LOCK_FILE};
+use crate::server::{
+    acquire_if_last_live_instance, current_instance_id, InstanceLease, RUNTIME_LOCK_FILE,
+};
 
 /// Stops or detaches the shared backend after a startup failure. The app
 /// remains open to display the error, so its native-window lease is retained.
