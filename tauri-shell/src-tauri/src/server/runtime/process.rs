@@ -83,7 +83,6 @@ impl ServerProcess {
             .map_err(|_| io::Error::other("workbench URL state is poisoned"))
     }
 
-
     pub(crate) fn stop(&self) -> bool {
         let has_child = match self.child.lock() {
             Ok(guard) => guard.is_some(),
@@ -136,4 +135,3 @@ impl ServerProcess {
 // window before stopping the shared REH process. Do not kill it from Drop:
 // the same ServerProcess type is also used by secondary windows and may be
 // destroyed while another native application is still attached.
-
