@@ -190,14 +190,14 @@ private setupOpenHandlers(): void {
     # bare returns; applying the patcher again must repair that source in place.
     stale_window = window.read_text(encoding="utf-8")
     stale_window, stale_assign = re.subn(
-        r"(mainWindow\\.location\\.assign\\(externalUrl\\.href\\);\\r?\\n[ \\t]*)return true;",
-        r"\\1return;",
+        r"(mainWindow\.location\.assign\(externalUrl\.href\);\r?\n[ \t]*)return true;",
+        r"\1return;",
         stale_window,
         count=1,
     )
     stale_window, stale_invoke = re.subn(
-        r"(console\\.error\\('\\[Code - OSS Tauri\\] Could not open external URL:', error\\);\\r?\\n[ \\t]*}\\r?\\n[ \\t]*)return true;",
-        r"\\1return;",
+        r"(console\.error\('\[Code - OSS Tauri\] Could not open external URL:', error\);\r?\n[ \t]*}\r?\n[ \t]*)return true;",
+        r"\1return;",
         stale_window,
         count=1,
     )
