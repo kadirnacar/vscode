@@ -28,7 +28,11 @@ pub(crate) struct InstanceRegistryLock {
 impl InstanceRegistryLock {
     fn acquire(app_data_dir: &Path) -> io::Result<Self> {
         let path = app_data_dir.join(INSTANCE_REGISTRY_LOCK);
-        let file = OpenOptions::new().create(true).read(true).write(true).open(&path)?;
+        let file = OpenOptions::new()
+            .create(true)
+            .read(true)
+            .write(true)
+            .open(&path)?;
         set_file_permissions_private(&path)?;
         #[cfg(unix)]
         if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX) } == -1 {
@@ -42,7 +46,10 @@ impl Drop for InstanceRegistryLock {
     fn drop(&mut self) {
         #[cfg(unix)]
         if unsafe { libc::flock(self.file.as_raw_fd(), libc::LOCK_UN) } == -1 {
-            eprintln!("Could not release the Tauri instance registry lock: {}", io::Error::last_os_error());
+            eprintln!(
+                "Could not release the Tauri instance registry lock: {}",
+                io::Error::last_os_error()
+            );
         }
     }
 }
@@ -54,7 +61,11 @@ impl InstanceLease {
         let instance_dir = instance_data_directory(app_data_dir, instance_id);
         prepare_private_directory(&instance_dir)?;
         let path = instance_dir.join(INSTANCE_LEASE_FILE);
-        let file = OpenOptions::new().create(true).read(true).write(true).open(&path)?;
+        let file = OpenOptions::new()
+            .create(true)
+            .read(true)
+            .write(true)
+            .open(&path)?;
         set_file_permissions_private(&path)?;
         #[cfg(unix)]
         if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == -1 {
@@ -94,10 +105,16 @@ pub(crate) fn current_instance_id() -> io::Result<String> {
         return Ok(PRIMARY_INSTANCE_ID.to_string());
     };
     let value = value.into_string().map_err(|_| {
-        io::Error::new(io::ErrorKind::InvalidInput, "Tauri instance ID is not valid UTF-8")
+        io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "Tauri instance ID is not valid UTF-8",
+        )
     })?;
     let id = uuid::Uuid::parse_str(&value).map_err(|error| {
-        io::Error::new(io::ErrorKind::InvalidInput, format!("invalid Tauri instance ID: {error}"))
+        io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!("invalid Tauri instance ID: {error}"),
+        )
     })?;
     Ok(id.simple().to_string())
 }
@@ -199,7 +216,9 @@ pub(crate) fn validate_initial_payload(payload: &[(String, String)]) -> io::Resu
             ));
         }
         if value.len() > MAX_INITIAL_PAYLOAD_VALUE_LENGTH
-            || value.chars().any(|character| matches!(character, '\n' | '\r' | '\0'))
+            || value
+                .chars()
+                .any(|character| matches!(character, '\n' | '\r' | '\0'))
         {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -311,10 +330,8 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn instance_leases_keep_the_shared_server_alive_until_the_last_window_exits() {
-        let root = std::env::temp_dir().join(format!(
-            "tauri-window-leases-{}",
-            uuid::Uuid::new_v4()
-        ));
+        let root =
+            std::env::temp_dir().join(format!("tauri-window-leases-{}", uuid::Uuid::new_v4()));
         let primary = InstanceLease::acquire(&root, "primary").unwrap();
         assert!(!has_live_other_instances(&root, "primary").unwrap());
 
