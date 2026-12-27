@@ -15,7 +15,7 @@ VS Code source integrations:
   src/vs/workbench/services/host/test/browser/tauriWorkspaceNavigation.test.ts
   src/vs/workbench/services/host/test/browser/browserHostService.test.ts
 
-Tauri shell files (146):
+Tauri shell files (149):
   tauri-shell/.gitignore
   tauri-shell/OVERLAY-VERSION
   tauri-shell/PACKAGE-CONTENTS.txt
@@ -43,6 +43,7 @@ Tauri shell files (146):
   tauri-shell/docs/TECHNICAL-REVIEW.md
   tauri-shell/docs/UPSTREAM-BASELINE.md
   tauri-shell/docs/VALIDATION.md
+  tauri-shell/docs/STRICT-MACOS-VALIDATION.md
   tauri-shell/docs/WORKBENCH-WORKSPACE-NAVIGATION.md
   tauri-shell/docs/WORKBENCH-ORIGIN-PERSISTENCE-V0.0.14.md
   tauri-shell/scripts/build-server-macos-arm64.sh
@@ -65,11 +66,13 @@ Tauri shell files (146):
   tauri-shell/scripts/prepare-icons.sh
   tauri-shell/scripts/register-macos-associations.sh
   tauri-shell/scripts/run-macos-dev.sh
+  tauri-shell/scripts/reset-macos-first-run.sh
   tauri-shell/scripts/tauri-macos-cargo-runner.sh
   tauri-shell/scripts/sign-macos-dev-binary.sh
   tauri-shell/scripts/stage-existing-server-bundle.sh
   tauri-shell/scripts/validate-icons.sh
   tauri-shell/scripts/validate-overlay.sh
+  tauri-shell/scripts/validate-all-macos-no-skip.sh
   tauri-shell/scripts/validate-workbench-integration.py
   tauri-shell/scripts/verify-packaged-web-extensions.sh
   tauri-shell/scripts/verify-native-menubar-contract.py
@@ -170,4 +173,4 @@ Tauri shell files (146):
 
 Archive hygiene:
 - __MACOSX/ and AppleDouble ._* metadata entries are not included.
-- All 16 shell scripts are tracked with executable mode (100755).
+- All 18 shell scripts are tracked with executable mode (100755).

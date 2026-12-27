@@ -151,7 +151,7 @@ ps -axo pid=,comm=,args= | awk -v self="$$" -v app_data="$APP_DATA" '
   $1 != self &&
   $2 !~ /(^|\/)(awk|ps)$/ &&
   (
-    $2 ~ /vscode-tauri-shell$/ ||
+    $0 ~ /vscode-tauri-shell/ ||
     (index($0, app_data) > 0 && ($0 ~ /code-server-oss/ || $0 ~ /server-main\.js/))
   ) { print }
 ' > "$ACTIVE_PROCESSES"

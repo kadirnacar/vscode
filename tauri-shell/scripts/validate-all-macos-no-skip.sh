@@ -264,7 +264,7 @@ run_test_step "Agent Host end-to-end suites (skip flags cleared)" "$REPO_ROOT/sc
 run_test_step "Documentation release tests" "$REPO_ROOT/scripts/test-documentation.sh"
 
 run_step "Build the production macOS Tauri app bundle" bash -c 'cd "$1" && cargo tauri build --bundles app' _ "$TAURI_ROOT"
-run_step "Locate the production app bundle" find_release_app
+find_release_app
 run_step "Verify production app and embedded REH package integrity" "$SCRIPT_DIR/verify-release-bundle.sh" "$RELEASE_APP" "$TAURI_ROOT/resources/vscode-server-web"
 
 info "All configured validation and test stages completed."

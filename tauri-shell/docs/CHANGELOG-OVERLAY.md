@@ -1,3 +1,11 @@
+## v0.0.84 — strict full validation and clean first-run reset scripts
+
+- Add a fail-fast macOS Apple Silicon validation pipeline covering overlay checks, Web/REH build and staging, package identity, Rust/TypeScript checks, all configured VS Code test suites, and production app-bundle integrity.
+- Run Cargo ignored tests explicitly and fail test stages on non-zero pending/skipped/ignored/todo summaries.
+- Clear inherited VSCODE_SKIP_* flags before upstream tests.
+- Add a dry-run-first reset utility for only the Code - OSS (Tauri) bundle identifier, app profile/cache/WebKit data, installed app bundles and app-owned indexed Keychain secrets.
+- Keep source checkouts, adjacent REH build outputs, other VS Code applications and unrelated Keychain items intact.
+
 ## v0.0.83 — consolidate workspace navigation and diagnose Workbench bootstrap
 
 - Replace the four versioned route/tracing patchers with one idempotent workspace-navigation patcher.
