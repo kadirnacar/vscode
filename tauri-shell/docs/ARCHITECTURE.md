@@ -63,7 +63,7 @@ Each native Tauri process has its own UUID and an independent window lease. The 
 
 ## Workspace navigation
 
-File → Close Folder uses the Tauri-only WorkspaceProvider adapter to navigate the active WKWebView to the authenticated empty-workspace route while retaining the current REH origin, connection token and unrelated query state. `WorkspaceProvider.workspace` captures only the initial URL workspace; it is not a live mirror after later in-WebView folder transitions. The Tauri adapter therefore bypasses the stale `isSame()` early return when the target is empty, while ordinary browser behavior and non-empty workspace reuse remain unchanged.
+File → Close Folder remains the upstream `workbench.action.closeFolder` action. In Tauri, its `hostService.openWindow({ forceReuseWindow: true })` request is intercepted by the narrow BrowserHostService adapter: it completes the normal expected `ShutdownReason.LOAD` transition, then uses `buildTauriWorkspaceNavigationUrl` to navigate the current WKWebView directly to the authenticated `ew=true` route. The route retains the REH origin, connection token and unrelated query state. This direct host-level route does not depend on `WorkspaceProvider.workspace`, which captures only the initial URL workspace and is not a live mirror after later in-WebView folder transitions. The lower WorkspaceProvider Tauri guard remains for other empty-workspace reuse requests. Generic browser behavior and non-Tauri server-distro sessions remain unchanged.
 
 ## New Window and process ownership
 
