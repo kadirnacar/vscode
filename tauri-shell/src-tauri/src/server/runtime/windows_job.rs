@@ -21,7 +21,7 @@ use windows_sys::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, OpenJobObjectW, QueryInformationJobObject,
     SetInformationJobObject, TerminateJobObject, JOBOBJECT_BASIC_ACCOUNTING_INFORMATION,
     JOBOBJECT_BASIC_PROCESS_ID_LIST, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
-    JOB_OBJECT_ALL_ACCESS, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+    JOB_OBJECT_QUERY, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
     JobObjectBasicAccountingInformation, JobObjectBasicProcessIdList,
     JobObjectExtendedLimitInformation,
 };
@@ -59,7 +59,7 @@ impl WindowsRuntimeJob {
 
     pub(crate) fn open(runtime_lock_path: &Path) -> io::Result<Self> {
         let name = job_name(runtime_lock_path)?;
-        let raw = unsafe { OpenJobObjectW(JOB_OBJECT_ALL_ACCESS, 0, name.as_ptr()) };
+        let raw = unsafe { OpenJobObjectW(JOB_OBJECT_QUERY, 0, name.as_ptr()) };
         if raw.is_null() {
             return Err(io::Error::last_os_error());
         }
