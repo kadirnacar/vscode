@@ -14,6 +14,7 @@ AUTH_PATCHER = SCRIPTS / "apply-server-distro-auth-activation.py"
 MARKETPLACE_AUTH_PATCHER = SCRIPTS / "apply-server-distro-marketplace-auth-refresh.py"
 CLOSE_FOLDER_PATCHER = SCRIPTS / "apply-tauri-single-webview-close-folder.py"
 MULTI_INSTANCE_NEW_WINDOW_PATCHER = SCRIPTS / "apply-tauri-multi-instance-new-window.py"
+CLOSE_FOLDER_HOST_PATCHER = SCRIPTS / "apply-tauri-close-folder-host-route.py"
 KEYCHAIN_SECRET_STORAGE_PATCHER = SCRIPTS / "apply-tauri-keychain-secret-storage.py"
 DEFAULT_ACCOUNT_SOURCE = ROOT / "src/vs/workbench/services/accounts/browser/defaultAccount.ts"
 MENU_SOURCE = SHELL / "workbench" / "tauriNativeMenu.ts"
@@ -40,7 +41,7 @@ def run_patcher(script: Path, checkout: Path) -> None:
         print(result.stdout, end="" if result.stdout.endswith("\n") else "\n")
 
 
-for path in (DIALOG_PATCHER, MENU_PATCHER, CSP_PATCHER, AUTH_PATCHER, MARKETPLACE_AUTH_PATCHER, CLOSE_FOLDER_PATCHER, MULTI_INSTANCE_NEW_WINDOW_PATCHER, KEYCHAIN_SECRET_STORAGE_PATCHER):
+for path in (DIALOG_PATCHER, MENU_PATCHER, CSP_PATCHER, AUTH_PATCHER, MARKETPLACE_AUTH_PATCHER, CLOSE_FOLDER_PATCHER, MULTI_INSTANCE_NEW_WINDOW_PATCHER, CLOSE_FOLDER_HOST_PATCHER, KEYCHAIN_SECRET_STORAGE_PATCHER):
     ast.parse(path.read_text(encoding="utf-8"))
 check("Workbench patcher Python syntax", True)
 
@@ -340,8 +341,11 @@ with tempfile.TemporaryDirectory(prefix="tauri-close-folder-and-multi-instance-f
     )
     host_service = root / "src/vs/workbench/services/host/browser/browserHostService.ts"
     host_service.parent.mkdir(parents=True)
+    navigation = root / "src/vs/workbench/services/host/browser/tauriWorkspaceNavigation.ts"
+    navigation.write_text("export function buildTauriWorkspaceNavigationUrl(current: URL, route: undefined, payload?: object): URL { return current; }\n", encoding="utf-8")
     host_service.write_text(
-        """class BrowserHostService {
+        """import { showBrowserToast } from './toasts.js';
+class BrowserHostService {
 \tprivate async doOpenEmptyWindow(options?: IOpenEmptyWindowOptions): Promise<void> {
 \t\treturn this.doOpen(undefined, {
 \t\t\treuse: options?.forceReuseWindow,
@@ -369,6 +373,7 @@ with tempfile.TemporaryDirectory(prefix="tauri-close-folder-and-multi-instance-f
           and "mainWindow.location.href = targetHref;" in patched
           and "mainWindow.open(targetHref)" in patched)
     run_patcher(MULTI_INSTANCE_NEW_WINDOW_PATCHER, root)
+    run_patcher(CLOSE_FOLDER_HOST_PATCHER, root)
     host_patched = host_service.read_text(encoding="utf-8")
     check("Tauri New Window fixture invokes an independent Tauri application process",
           "TAURI_MULTI_INSTANCE_NEW_WINDOW_V0_0_74" in host_patched
@@ -376,10 +381,19 @@ with tempfile.TemporaryDirectory(prefix="tauri-close-folder-and-multi-instance-f
           and "this.preservePayload(true /* empty window */, options)" in host_patched
           and "tauri?.core?.invoke && !options?.forceReuseWindow" in host_patched
           and "reuse: !!(mainWindow" not in host_patched)
-    first_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in (source, host_service)]
+    check("Tauri Close Folder force-reuse request directly navigates the active WKWebView",
+          "TAURI_CLOSE_FOLDER_DIRECT_HOST_ROUTE_V0_0_77" in host_patched
+          and "import { buildTauriWorkspaceNavigationUrl } from './tauriWorkspaceNavigation.js';" in host_patched
+          and "if (tauri?.core?.invoke && options?.forceReuseWindow)" in host_patched
+          and "await this.handleExpectedShutdown(ShutdownReason.LOAD)" in host_patched
+          and "buildTauriWorkspaceNavigationUrl(" in host_patched
+          and "new URL(mainWindow.location.href)" in host_patched
+          and "mainWindow.location.href = targetUrl.toString();" in host_patched)
+    first_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in (source, host_service, navigation)]
     run_patcher(CLOSE_FOLDER_PATCHER, root)
     run_patcher(MULTI_INSTANCE_NEW_WINDOW_PATCHER, root)
-    second_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in (source, host_service)]
+    run_patcher(CLOSE_FOLDER_HOST_PATCHER, root)
+    second_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in (source, host_service, navigation)]
     check("Close Folder and multi-instance New Window adapters are idempotent",
           first_hashes == second_hashes)
 
@@ -517,6 +531,7 @@ check("Keychain secret-storage permission is limited to four commands and the ma
 check("Tauri build applies Close Folder, multi-instance New Window and Keychain patchers",
       "apply-tauri-single-webview-close-folder.py" in (SCRIPTS / "build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8")
       and "apply-tauri-multi-instance-new-window.py" in (SCRIPTS / "build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8")
+      and "apply-tauri-close-folder-host-route.py" in (SCRIPTS / "build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8")
       and "apply-tauri-keychain-secret-storage.py" in (SCRIPTS / "build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8"))
 
 print("[PASS] Tauri Workbench integration validation complete")
