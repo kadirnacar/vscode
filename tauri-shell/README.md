@@ -60,17 +60,17 @@ Every shell script under `tauri-shell/scripts/` is committed with executable mod
 
 ## Production release bundle integrity and distribution
 
-Production builds resolve the Web/REH server only from \`Contents/Resources/resources/vscode-server-web/\`. The staged package identity is embedded at build time and rechecked at runtime; the release verifier also compares staged and embedded \`product.json\` commit/version, app and Node arm64 architecture, required runtime files and browser extension assets.
+Production builds resolve the Web/REH server only from `Contents/Resources/resources/vscode-server-web/`. The staged package identity is embedded at build time and rechecked at runtime; the release verifier also compares staged and embedded `product.json` commit/version, app and Node arm64 architecture, required runtime files and browser extension assets.
 
-Phase 5 creates both \`.app\` and \`.dmg\` from one source checkout. The app is Developer ID signed with hardened runtime and notarized by the Tauri build. The final DMG is signed and submitted separately to notarization, then stapled and validated independently. Strict codesign, Gatekeeper, stapler and \`hdiutil verify\` checks produce a release manifest and SHA-256 checksum files.
+Phase 5 creates both `.app` and `.dmg` from one source checkout. The app is Developer ID signed with hardened runtime and notarized by the Tauri build. The final DMG is signed and submitted separately to notarization, then stapled and validated independently. Strict codesign, Gatekeeper, stapler and `hdiutil verify` checks produce a release manifest and SHA-256 checksum files.
 
 Run the operator acceptance pipeline:
 
-\`\`\`bash
+```bash
 ./tauri-shell/scripts/validate-all-macos-no-skip.sh
-\`\`\`
+```
 
-For final artifact verification, see \`docs/RELEASE-BUNDLE-INTEGRITY.md\`. Clean-machine installation and upgrade/rollback/uninstall data-preservation tests remain explicit Phase 5 operator acceptance gates; no result is inferred from building the app.
+For final artifact verification, see `docs/RELEASE-BUNDLE-INTEGRITY.md`. Clean-machine installation and upgrade/rollback/uninstall data-preservation tests remain explicit Phase 5 operator acceptance gates; no result is inferred from building the app.
 
 ## Icon asset tracking correction (v0.0.29)
 
@@ -381,18 +381,18 @@ The code's process-group supervision still requires a real macOS acceptance test
 
 ## Shared REH runtime ownership and multi-window lifecycle
 
-Each Tauri application process owns a native window and an independent window lease. The windows attach to one shared REH process and one stable Workbench origin. The shared runtime owns the single \`runtime.lock\`, server port, connection token, server-data, user-data, installed extensions and per-session output logs.
+Each Tauri application process owns a native window and an independent window lease. The windows attach to one shared REH process and one stable Workbench origin. The shared runtime owns the single `runtime.lock`, server port, connection token, server-data, user-data, installed extensions and per-session output logs.
 
 A newly opened window joins the running server only after validating the recorded owner process, PID/PGID, session and canonical server executable. Closing a window releases only that process's lease. The REH process remains alive while any lease is active; the final window release triggers shared runtime shutdown. The owner-first and secondary-first shutdown orderings have both passed operator acceptance, including last-window cleanup.
 
 The REH stdout/stderr streams are file-backed so the original Tauri process can exit without closing streams used by a surviving window. Runtime inspection is read-only and does not expose the token value:
 
-\`\`\`bash
+```bash
 ./tauri-shell/scripts/inspect-multi-instance-runtime.sh
 ./tauri-shell/scripts/diagnose-server-startup.sh
-\`\`\`
+```
 
-Do not use broad \`pkill node\` commands. See \`docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md\` and \`docs/PHASE-2-ACCEPTANCE.md\` for the accepted lifecycle model.
+Do not use broad `pkill node` commands. See `docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md` and `docs/PHASE-2-ACCEPTANCE.md` for the accepted lifecycle model.
 
 ## Runtime ownership hardening (v0.0.12)
 
@@ -454,4 +454,4 @@ The TypeScript Workbench bridge sends `actionToken` in camelCase. The Rust nativ
 
 The active sequence is Phase 5 production packaging/release, Phase 6 Linux/Windows ports, then Phase 7 GitHub Release publication. Phase 4 security/privacy review is cancelled and removed, not deferred. Existing Tauri permission, token, process-ownership, Keychain and user-data boundaries remain technical implementation invariants.
 
-Phase 5 begins by diagnosing the remote pnpm NodeWorker \`ERR_PNPM_PNPMFILE_FAIL / Broken pipe (os error 32)\` using \`scripts/diagnose-remote-pnpm-hook.sh\`. After frozen-lockfile installation and exact-source Web/REH generation, the release pipeline builds, signs, notarizes and verifies both the Apple Silicon \`.app\` and \`.dmg\`, then runs clean-machine and data-preservation acceptance. See \`ROADMAP.md\`, \`docs/IMPLEMENTATION-PLAN.md\` and \`docs/VALIDATION.md\`.
+Phase 5 begins by diagnosing the remote pnpm NodeWorker `ERR_PNPM_PNPMFILE_FAIL / Broken pipe (os error 32)` using `scripts/diagnose-remote-pnpm-hook.sh`. After frozen-lockfile installation and exact-source Web/REH generation, the release pipeline builds, signs, notarizes and verifies both the Apple Silicon `.app` and `.dmg`, then runs clean-machine and data-preservation acceptance. See `ROADMAP.md`, `docs/IMPLEMENTATION-PLAN.md` and `docs/VALIDATION.md`.
