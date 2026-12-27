@@ -1,4 +1,4 @@
-# Native macOS menubar — item-by-item acceptance (v0.0.73)
+# Native macOS menubar — item-by-item acceptance (v0.0.83)
 
 ## Purpose and evidence rules
 
@@ -6,20 +6,19 @@ This checklist verifies the native macOS menu bar that mirrors the VS Code Web/R
 
 The static verifier proves source wiring and menu-contract coverage. It does **not** prove that a real macOS menu click reaches and completes the target command. Mark an interactive item as passed only after clicking it in the running Tauri app and observing the expected behavior. Record items that are unavailable because their context or extension contribution is absent as **N/A**, not PASS.
 
-## Operator smoke report — 2026-12-27
+## Current operator status — 2026-12-27
 
-| Area | Reported result | Detail |
+The upstream Workbench action and native menu dispatch remain the execution path. File → Close Folder reaches the empty-workspace route in the existing WKWebView, but the new Workbench remains white after navigation. This is a Workbench bootstrap failure after URL assignment; it is not evidence that the menu action is missing.
+
+| Area | Current status | Evidence |
 |---|---|---|
-| Code - OSS application menu | PASS (smoke) | No issue reported. |
-| File | FAIL | Two Close Folder entries; upper item closes the file rather than the folder. Folder view remains and subsequent folder opening fails until app relaunch. |
-| File → New Window | FAIL | Main WKWebView becomes white/blank; app relaunch restores it. |
-| Edit | PASS (smoke) | All tested actions worked. |
-| Selection | PASS (smoke) | Stable. |
-| View, Go, Run, Terminal, Window, Help | PASS (smoke) | Reported as working normally; detailed item-by-item evidence remains pending. |
+| Native menu dispatch | Source contract updated | Action tokens resolve to Workbench callbacks; normal leaf actions call `MenuItemAction.run().catch(...)`. |
+| File → Close Folder | Runtime acceptance pending | The same WKWebView reaches `/?ew=true`, but the empty Workbench does not render. See [WORKBENCH-WORKSPACE-NAVIGATION.md](WORKBENCH-WORKSPACE-NAVIGATION.md). |
+| File → New Window | Runtime acceptance pending | Must launch a separate Tauri application process attached to the shared REH runtime. |
+| Edit / Selection | Earlier operator smoke PASS | Fresh item-by-item acceptance remains pending. |
+| Other menu sections | Earlier operator smoke PASS | Fresh item-by-item acceptance remains pending. |
 
-v0.0.73 source correction: the native File serializer keeps the canonical `workbench.action.closeFolder` item and removes same-label duplicate contributions. The Tauri empty-window adapter now marks New Window as a current-window reuse so BrowserHostService performs its expected shutdown lifecycle before the WKWebView navigates to the empty workspace route.
-
-Retest after pulling v0.0.73, running the static validator and rebuilding/restaging the Web/REH package. Do not mark File or New Window as PASS until both workflows work without restarting the application.
+A native menu click or URL assignment alone is not a Close Folder PASS. The empty Workbench must render and another folder must open without restarting the app.
 
 ## 1. Pre-flight
 
@@ -51,7 +50,7 @@ Retest after pulling v0.0.73, running the static validator and rebuilding/restag
 - [ ] **Open Workspace…** — picker filters/selects a `.code-workspace` file and opens it in the current WKWebView.
 - [ ] **Open Recent** — create a recent folder/workspace first; verify each entry opens the matching target.
 - [ ] Save / Save As / Save All — modify the disposable file and verify contents are written to the selected path.
-- [ ] Close Folder / Close Workspace — returns to an empty Workbench without losing the connection token; verify the app remains in its single WKWebView.
+- [ ] **Close Folder / Close Workspace** — invoke the canonical Workbench action. The same WKWebView must render the empty Workbench at the authenticated REH origin, then allow another folder to open without restarting. Follow [WORKBENCH-WORKSPACE-NAVIGATION.md](WORKBENCH-WORKSPACE-NAVIGATION.md) for startup diagnostics and the full acceptance matrix.
 
 ### Edit
 
@@ -131,4 +130,4 @@ Retest after pulling v0.0.73, running the static validator and rebuilding/restag
 
 For each menu, record **PASS / FAIL / N/A**, the menu-item label, the action observed, and any console/server-log error. Do not mark a menu fully accepted while one of its visible enabled descendants remains untested.
 
-**Acceptance status at v0.0.73:** Edit and Selection plus remaining menu groups have operator smoke PASS; File Close Folder and New Window have reported FAIL results and require retest after the corrective Workbench rebuild. Detailed item-by-item acceptance remains pending.
+**Acceptance status at v0.0.83:** the native menu source contract is updated. File → Close Folder remains runtime FAIL because the empty route produces a white Workbench page. New Window and the full per-item menu matrix remain pending. Static validation is not runtime acceptance.
