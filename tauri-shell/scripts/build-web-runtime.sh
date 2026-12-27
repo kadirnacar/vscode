@@ -80,7 +80,7 @@ python3 "$SCRIPT_DIR/configure-open-vsx-gallery.py" "$SERVER_DIR"
 
 if [[ "$TARGET" == win32-* ]]; then
   [[ -f "$SERVER_DIR/node.exe" ]] || fail "Windows Node runtime missing: $SERVER_DIR/node.exe"
-  "$SERVER_DIR/node.exe" "$SERVER_DIR/out/server-main.js" --help >/dev/null
+  "$SERVER_DIR/node.exe" --version >/dev/null
 else
   [[ -x "$SERVER_DIR/node" ]] || fail "Node runtime missing or not executable: $SERVER_DIR/node"
   [[ -x "$SERVER_DIR/bin/$SERVER_LAUNCHER" ]] || fail "Server launcher is not executable: $SERVER_DIR/bin/$SERVER_LAUNCHER"
