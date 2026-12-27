@@ -1,6 +1,6 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.110**
+**Overlay version: v0.0.111**
 
 ## Normal VS Code New Window behavior (v0.0.76)
 
@@ -454,4 +454,4 @@ The TypeScript Workbench bridge sends `actionToken` in camelCase. The Rust nativ
 
 The active sequence is Phase 5 production packaging/release, Phase 6 Linux/Windows ports, then Phase 7 GitHub Release publication. Phase 4 security/privacy review is cancelled and removed, not deferred. Existing Tauri permission, token, process-ownership, Keychain and user-data boundaries remain technical implementation invariants.
 
-Phase 5 begins by diagnosing the remote pnpm NodeWorker `ERR_PNPM_PNPMFILE_FAIL / Broken pipe (os error 32)` using `scripts/diagnose-remote-pnpm-hook.sh`. After frozen-lockfile installation and exact-source Web/REH generation, the release pipeline builds, signs, notarizes and verifies both the Apple Silicon `.app` and `.dmg`, then runs clean-machine and data-preservation acceptance. See `ROADMAP.md`, `docs/IMPLEMENTATION-PLAN.md` and `docs/VALIDATION.md`.
+The remote pnpm NodeWorker diagnostic matrix and remote frozen-lockfile install now report PASS; the previous Broken pipe did not reproduce. The next gate is the root `corepack pnpm install --frozen-lockfile`, then exact-source Web/REH generation. The release pipeline builds, signs, notarizes and verifies both the Apple Silicon `.app` and `.dmg`, then runs clean-machine and data-preservation acceptance. See `ROADMAP.md`, `docs/IMPLEMENTATION-PLAN.md` and `docs/VALIDATION.md`.
