@@ -1,3 +1,9 @@
+## v0.0.119 — local macOS Ad-Hoc runtime acceptance passed
+
+- Record operator-confirmed successful launch of the generated macOS Ad-Hoc app.
+- Record PASS for Workbench load and REH startup, use of the embedded REH resource package, and folder/editor/terminal workflow.
+- Mark local development-Mac runtime acceptance complete while retaining clean-machine installation, upgrade/rollback, uninstall/data retention, Developer ID distribution and notarization as separate pending gates.
+
 ## v0.0.118 — local Ad-Hoc macOS app and DMG verified
 
 - Record operator-reported successful Apple Silicon `.app` and `.dmg` production using the temporary Tauri Ad-Hoc signing identity (`-`), with Apple notarization credentials unset.
