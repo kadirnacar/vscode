@@ -1,6 +1,6 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.106**
+**Overlay version: v0.0.107**
 
 ## Normal VS Code New Window behavior (v0.0.76)
 
@@ -455,3 +455,8 @@ The TypeScript Workbench bridge sends `actionToken` in camelCase. The Rust nativ
 ## Current roadmap focus — Phase 1 Rust error boundaries (v0.0.106)
 
 The next implementation item is a typed error model and consistent structured diagnostics at server-process and package-validation boundaries. This follows the accepted startup/module separation and state-owning APIs. No source change is included in v0.0.106; this overlay increment records §2.19/§2.21 operator acceptance and the updated roadmap focus.
+
+
+## Typed process and package boundary errors (v0.0.107)
+
+The Rust shell now classifies server package resolution/validation and REH process spawn/readiness failures with a typed boundary error. Diagnostics preserve the operation, resource and source error under the stable `[Code - OSS Tauri][boundary]` prefix; the Workbench status message remains sanitized. The implementation adds focused tests for source/context preservation and UI-message redaction. Operator validation is still required: run `validate-overlay.sh`, `cargo fmt --check` and `cargo test` on the branch before treating this change as validated.

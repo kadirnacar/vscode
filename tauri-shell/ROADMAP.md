@@ -629,6 +629,7 @@ tauri-shell/src-tauri/src/
 ├── server/
 │   ├── mod.rs
 │   ├── bundle.rs
+│   ├── error.rs
 │   ├── instance.rs
 │   ├── profile.rs
 │   └── runtime.rs

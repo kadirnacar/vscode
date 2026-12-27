@@ -17,6 +17,7 @@ src/
 ├── server/
 │   ├── mod.rs
 │   ├── bundle.rs
+│   ├── error.rs
 │   ├── instance.rs
 │   ├── profile.rs
 │   ├── runtime.rs
@@ -35,8 +36,9 @@ The canonical source boundaries checked by `validate-overlay.sh` are:
 
 - `app/startup.rs`: shared REH endpoint discovery/adoption, app-wide profile preparation, per-window lease acquisition, owner-versus-attached startup, persistent token/port setup and readiness-driven Workbench navigation.
 - `commands.rs` and `commands/`: Tauri command registration and native platform operations; `commands/window.rs` starts an independent Tauri process for New Window.
+- `server/error.rs`: typed package/process boundary errors; preserves source errors and records stable operation/resource context while exposing sanitized UI messages.
 - `server/instance.rs`: UUID window identity, per-window leases, registry locking, active-window detection, legacy-runtime migration and startup-payload validation.
-- `server/runtime.rs` and `server/runtime/`: one shared REH process lifecycle, TCP readiness, process identity verification, ownership and crash recovery.
+- `server/runtime.rs` and `server/runtime/`: one shared REH process lifecycle, TCP readiness, process identity verification, ownership and crash recovery. Process spawn/readiness errors use the typed boundary error contract in `server/error.rs`.
 - `workspace.rs`: Finder and drag/drop path conversion into authenticated Workbench navigation.
 
 These source paths are listed explicitly as an operator-facing map as well as in the tree above, so a documentation drift failure identifies the module boundary that needs review.

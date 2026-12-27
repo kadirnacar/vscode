@@ -4,7 +4,8 @@ use std::process::{Command, Stdio};
 use crate::server::{validate_initial_payload, INITIAL_PAYLOAD_ENV, INSTANCE_ID_ENV};
 
 /// Launches a separate Tauri application process for the Workbench New Window
-/// command. Each process owns a separate REH runtime and process group.
+/// command. Each process owns an independent window lease and attaches to the
+/// app-wide shared REH runtime instead of starting a per-window server.
 #[tauri::command]
 pub(crate) fn open_new_window(payload: Option<Vec<(String, String)>>) -> Result<(), String> {
     #[cfg(not(target_os = "macos"))]
