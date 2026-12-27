@@ -14,7 +14,11 @@ The operator confirmed during the v0.0.83 investigation:
 
 The evidence localizes the unresolved blank screen to the asynchronous `BrowserMain.open()/initServices()` boundary before Workbench construction. The exact pending operation is not yet known. No successful workspace-navigation runtime acceptance is claimed.
 
-A subsequent strict macOS validation attempt stopped at the locked workspace dependency installation. The root postinstall started its two native pnpm install roots in parallel; the `remote/.pnpmfile.mjs` worker then reported `ERR_PNPM_PNPMFILE_FAIL` with `Broken pipe (os error 32)`. Overlay v0.0.96 scopes the existing `VSCODE_SEQUENTIAL_NATIVE_INSTALLS=1` option to the strict runner and documents a separate direct-hook diagnostic. This reduces concurrency but is not yet an operator-verified fix; the dependency-install stage must be rerun.
+The operator reran dependency installation with VSCODE_SEQUENTIAL_NATIVE_INSTALLS=1; the failure persisted when the remote install began. The standalone diagnostic also failed on the actual remote install, while direct Node invocation of remote/.pnpmfile.mjs and hooks.updateConfig({}) passed. The error remains ERR_PNPM_PNPMFILE_FAIL with Broken pipe (os error 32).
+
+Source inspection of pnpm 12.26.0 shows that this HookError::Execution message can be created when writing a request to the NodeWorker's stdin fails. This points to an early worker exit, but does not yet identify why it exits. Overlay v0.0.97 adds minimal CommonJS, ESM, and real-TypeScript-import worker probes to the diagnostic script, and restores normal strict-runner postinstall scheduling because serialization did not help. The operator must share the expanded probe matrix before any worker bypass or source-level workaround is chosen.
+
+The preceding STEP 18 corrections from v0.0.95 remain in the branch; its TypeScript typecheck has not yet been rerun successfully.
 
 The preceding STEP 18 corrections from v0.0.95 remain in the branch; its TypeScript typecheck has not yet been rerun successfully.
 
