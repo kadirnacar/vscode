@@ -56,9 +56,9 @@ fi
 printf 'Backup: %s\n' "$BACKUP_ROOT"
 ```
 
-The operator's 2026-12-28 dry run found **no installed app bundle** in `/Applications` or `~/Applications`. It also found **no app-specific Keychain secret index** under the dedicated service. Therefore no prior installed binary is available for a real upgrade/rollback comparison, and the dedicated extension-secret store currently has no indexed entries to test for continuity. This does not by itself prove that GitHub sign-in is absent; test the in-app account state separately.
+The initial pre-install dry run on 2026-12-28 found **no installed app bundle** in the standard user/system Applications locations and **no app-specific Keychain secret index** under the dedicated service. The operator then installed the current Ad-Hoc artifact as a same-Mac baseline, preserving both Application Support and an app-bundle backup. A subsequent dry run now discovers `~/Applications/Code - OSS (Tauri).app` and `~/Code-Tauri-lifecycle-backup-20261228-020321/AdHoc-Baseline.app`. The first is the intended installation; the second is the private archived backup, not a second active installation. The subsequent dry run still finds **no app-specific Keychain secret index**. This does not by itself prove that GitHub sign-in is absent; test the in-app account state separately.
 
-Do not copy the current app to `Previous-Code-Tauri.app` and call it an old version. The current Ad-Hoc artifact must first be installed as a **baseline installation** on this same development Mac. Keep the original build output as the source and create a private backup copy before any later build replaces that output. Only a later, distinguishable app build can be used for a genuine upgrade/rollback test.
+The baseline app-bundle copy is now present at the intended path, but a genuine upgrade/rollback comparison still requires a distinguishable later app build. Do not copy the current app to `Previous-Code-Tauri.app` and call it an old version. Keep the original build output and private backup untouched until lifecycle acceptance is complete.
 
 Optionally record non-secret profile counts before upgrade:
 
@@ -76,9 +76,9 @@ done
 
 Do not print the contents of `connection-token`, settings databases, or Keychain items into chat.
 
-## Step 1b — install the current artifact as a same-Mac baseline
+## Step 1b — same-Mac baseline installation — bundle presence PASS
 
-The current dry run found no installed bundle. The next operation is therefore a first installation on the existing development Mac, **not an upgrade**. Use the per-user Applications folder so no administrator password is required. The dry run also found no dedicated Keychain index; do not claim Keychain-preservation PASS until the app has a real sign-in/secret entry to verify.
+The operator completed the first installation on the existing development Mac, **not an upgrade**. A subsequent read-only dry run confirms the bundle at `~/Applications/Code - OSS (Tauri).app` and also lists the archived `~/Code-Tauri-lifecycle-backup-20261228-020321/AdHoc-Baseline.app` copy. Treat only the first as the active per-user installation; the second is a backup discovered by the helper. The dry run still reports no dedicated Keychain index. The installation command and bundle discovery establish bundle presence, but do not replace the pending app launch/profile-continuity UI checks. Do not claim Keychain-preservation PASS until the app has a real sign-in/secret entry to verify continuity.
 
 From the repository root, with all app processes quit:
 
