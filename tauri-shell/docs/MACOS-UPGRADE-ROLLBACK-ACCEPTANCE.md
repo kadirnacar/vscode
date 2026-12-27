@@ -138,11 +138,15 @@ Launch the previous app and verify that it can open the existing profile, worksp
 
 Record separately whether rollback of the app binary succeeded and whether profile rollback was required. A data restore is not equivalent to a successful in-place downgrade.
 
-## Step 4 — app-only uninstall and reinstall
+## Step 4 — app-only uninstall and reinstall — bundle/inventory PASS; UI secret access pending
 
-Quit the app with Cmd+Q. Remove only the exact `.app` bundle whose `CFBundleIdentifier` is `com.kadirnacar.code-tauri`. Leave the Application Support directory and dedicated Keychain service untouched. This models normal macOS app-only removal while preserving user state for a later reinstall.
+**Operator evidence (2026-12-28):** The operator created a fresh profile snapshot at `~/Code-Tauri-app-only-20261228-020910` using `ditto` from Application Support. The pre-removal read-only dry run discovered the installed baseline and backup bundles and reported **2 indexed app-specific Keychain entries plus the index item**. The operator removed only `~/Applications/Code - OSS (Tauri).app`; the command verified that the exact bundle path no longer existed. No Application Support path or Keychain item was targeted by the removal command.
 
-Verify that the app bundle is absent while the Application Support profile and **2 indexed Keychain entries plus the index item** remain. Use the read-only `reset-macos-first-run.sh` dry run to check counts; never reveal secret values. Reinstall the same Ad-Hoc app bundle with `ditto`, launch it, and confirm settings, workspace, extensions and GitHub authentication/secret-backed functionality are available. Repeat the dry run after launch. Record (a) app-bundle reinstall, (b) Keychain inventory unchanged, and (c) actual secret-backed app behavior separately. A matching count alone is necessary evidence, not proof that the app can decrypt/use the same secrets.
+The operator restored the preserved `~/Code-Tauri-lifecycle-backup-20261228-020321/AdHoc-Baseline.app` with `ditto`. Strict signature verification passed: the app is valid on disk and satisfies its Designated Requirement. The subsequent read-only dry run again discovered `~/Applications/Code - OSS (Tauri).app` and reported **2 indexed entries plus the index item**. No destructive reset was run and no secret values were inspected or shared.
+
+**Accepted separately:** (a) app-bundle removal, (b) reinstall of the archived baseline, (c) strict signature verification, and (d) unchanged Keychain inventory count across uninstall/reinstall. The equal count is inventory evidence, not proof of exact item identity or successful decryption/use.
+
+**Still pending:** the operator launched the reinstalled app, but has not yet reported whether existing settings/theme, workspaces/recent projects, extensions and REH work, whether GitHub remains signed in, or whether a secret-backed feature successfully reads its existing secret. Verify those items in the UI and report outcomes without exposing secret values.
 
 A full data purge is a separate destructive operation and is **not** part of this app-only uninstall test. The reset helper's `--execute` mode deletes app data, app-specific Keychain secrets, caches and app bundles; use it only after a separate explicit decision and a verified backup.
 
@@ -155,4 +159,4 @@ A full data purge is a separate destructive operation and is **not** part of thi
 - App-only uninstall/reinstall result and confirmation that Application Support and Keychain state survived.
 - Any relevant app/REH log path. Redact tokens and personal workspace paths.
 
-**Acceptance rule:** mark each operation independently. Clean-Mac installation remains skipped by operator decision for this local build; upgrade, rollback and app-only uninstall/reinstall are not PASS until the operator reports the results above.
+**Acceptance rule:** mark each operation independently. Clean-Mac installation remains skipped by operator decision for this local build. App-only bundle removal/reinstall and unchanged Keychain inventory count have operator PASS; app-level data continuity and successful secret retrieval remain pending. True upgrade and binary rollback require a distinguishable later app build.
