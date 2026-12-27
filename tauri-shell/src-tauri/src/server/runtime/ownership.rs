@@ -15,12 +15,12 @@ pub(crate) struct RuntimeLock {
 }
 
 #[derive(Debug, Clone)]
-pub(crate) struct RuntimeRecord {
-    pub(crate) state: String,
-    pub(crate) pid: i32,
-    pub(crate) pgid: i32,
-    pub(crate) session_id: String,
-    pub(crate) server_executable: PathBuf,
+pub(super) struct RuntimeRecord {
+    pub(super) state: String,
+    pub(super) pid: i32,
+    pub(super) pgid: i32,
+    pub(super) session_id: String,
+    pub(super) server_executable: PathBuf,
 }
 
 impl RuntimeLock {
@@ -256,7 +256,7 @@ pub(crate) fn verify_active_runtime_lock(_path: &Path) -> io::Result<bool> {
     Ok(false)
 }
 
-pub(crate) fn parse_runtime_record(contents: &str) -> Option<RuntimeRecord> {
+pub(super) fn parse_runtime_record(contents: &str) -> Option<RuntimeRecord> {
     let values: std::collections::HashMap<&str, &str> = contents
         .lines()
         .filter_map(|line| line.split_once('='))
@@ -315,7 +315,7 @@ fn process_group_exists(process_group: i32) -> bool {
 }
 
 #[cfg(unix)]
-pub(crate) fn process_entry_matches_record(
+pub(super) fn process_entry_matches_record(
     record: &RuntimeRecord,
     process_pid: i32,
     process_group: i32,
@@ -484,7 +484,7 @@ fn terminate_process_group(process_group: i32) -> io::Result<()> {
 }
 
 #[cfg(unix)]
-pub(crate) fn terminate_owned_process_group(
+pub(super) fn terminate_owned_process_group(
     process_group: i32,
     child: &mut Child,
 ) -> io::Result<()> {

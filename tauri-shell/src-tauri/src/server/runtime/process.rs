@@ -76,6 +76,7 @@ impl ServerProcess {
             .push(paths.to_vec());
         Ok(None)
     }
+    #[cfg(test)]
     pub(crate) fn current_workbench_url(&self) -> io::Result<Option<Url>> {
         self.workbench_url
             .lock()

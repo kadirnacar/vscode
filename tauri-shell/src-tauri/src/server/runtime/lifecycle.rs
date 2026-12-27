@@ -115,7 +115,7 @@ fn stop_shared_server(app_handle: &tauri::AppHandle, release_window_lease: bool)
     }
 }
 
-pub(crate) fn stop_child_preserving_handle<F>(
+pub(super) fn stop_child_preserving_handle<F>
     child_guard: &mut Option<Child>,
     terminate_group: F,
 ) -> bool
@@ -164,7 +164,7 @@ pub(crate) fn stop_server(child_guard: &mut Option<Child>) -> bool {
 }
 
 #[cfg(unix)]
-pub(crate) fn wait_for_process_group_exit(
+pub(super) fn wait_for_process_group_exit(
     process_group: i32,
     timeout: Duration,
     mut launcher_to_reap: Option<&mut Child>,

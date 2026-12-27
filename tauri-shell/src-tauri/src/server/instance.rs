@@ -231,7 +231,7 @@ pub(crate) fn validate_initial_payload(payload: &[(String, String)]) -> io::Resu
     Ok(())
 }
 
-pub(crate) fn parse_initial_payload(contents: &str) -> io::Result<Vec<(String, String)>> {
+pub(super) fn parse_initial_payload(contents: &str) -> io::Result<Vec<(String, String)>> {
     let payload: Vec<(String, String)> = serde_json::from_str(contents).map_err(|error| {
         io::Error::new(
             io::ErrorKind::InvalidData,

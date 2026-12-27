@@ -4,9 +4,28 @@ mod instance;
 mod profile;
 mod runtime;
 
-#[cfg(test)]
-pub(crate) use bundle::validate_server_bundle_directory;
 pub(crate) use bundle::{resolve_server_directory, SERVER_EXECUTABLE};
+
+#[cfg(test)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ServerBundleIdentity {
+    pub(crate) commit: String,
+    pub(crate) version: String,
+}
+
+#[cfg(test)]
+pub(crate) fn validate_server_bundle_directory(
+    directory: &std::path::Path,
+    expected_commit: &str,
+    expected_version: &str,
+) -> std::io::Result<ServerBundleIdentity> {
+    let identity =
+        bundle::validate_server_bundle_directory(directory, expected_commit, expected_version)?;
+    Ok(ServerBundleIdentity {
+        commit: identity.commit,
+        version: identity.version,
+    })
+}
 pub(crate) use error::{ServerBoundaryError, ServerBoundaryErrorKind};
 pub(crate) use instance::{
     acquire_if_last_live_instance, current_instance_id, has_live_other_instances,
@@ -15,7 +34,11 @@ pub(crate) use instance::{
 };
 
 #[cfg(test)]
-pub(crate) use instance::parse_initial_payload;
+pub(crate) fn parse_initial_payload(
+    contents: &str,
+) -> std::io::Result<Vec<(String, String)>> {
+    instance::parse_initial_payload(contents)
+}
 
 pub(crate) use profile::{
     load_or_create_connection_token, load_or_create_server_port, prepare_private_directory,

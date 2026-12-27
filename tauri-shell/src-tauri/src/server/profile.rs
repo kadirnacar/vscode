@@ -135,7 +135,7 @@ pub(crate) fn load_or_create_connection_token(app_data_dir: &Path) -> io::Result
     Ok(token)
 }
 
-pub(crate) fn set_file_permissions_private(path: &Path) -> io::Result<()> {
+pub(super) fn set_file_permissions_private(path: &Path) -> io::Result<()> {
     #[cfg(unix)]
     fs::set_permissions(path, fs::Permissions::from_mode(0o600))?;
     Ok(())

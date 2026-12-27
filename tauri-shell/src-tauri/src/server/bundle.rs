@@ -35,9 +35,9 @@ fn resolve_development_server_directory() -> Option<PathBuf> {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ServerBundleIdentity {
-    pub(crate) commit: String,
-    pub(crate) version: String,
+pub(super) struct ServerBundleIdentity {
+    pub(super) commit: String,
+    pub(super) version: String,
 }
 
 const EXPECTED_SERVER_COMMIT: &str = env!("VSCODE_TAURI_EXPECTED_SERVER_COMMIT");
@@ -71,7 +71,7 @@ fn require_server_executable(path: &Path) -> io::Result<()> {
     Ok(())
 }
 
-pub(crate) fn validate_server_bundle_directory(
+pub(super) fn validate_server_bundle_directory(
     directory: &Path,
     expected_commit: &str,
     expected_version: &str,

@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use url::Url;
 
 #[cfg(test)]
-pub(crate) fn parse_listening_port(line: &str) -> Option<u16> {
+pub(super) fn parse_listening_port(line: &str) -> Option<u16> {
     const AGENT_MARKER: &str = "Extension host agent listening on ";
     const BOUND_MARKER: &str = "Server bound to ";
     const WEB_UI_MARKER: &str = "Web UI available at ";
@@ -32,7 +32,7 @@ pub(crate) fn parse_listening_port(line: &str) -> Option<u16> {
 }
 
 #[cfg(test)]
-pub(crate) fn parse_port_token(suffix: &str) -> Option<u16> {
+pub(super) fn parse_port_token(suffix: &str) -> Option<u16> {
     let token = suffix.split_whitespace().next()?;
     let port_text = token
         .rsplit(':')
