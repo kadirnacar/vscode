@@ -79,7 +79,7 @@ The current local Ad-Hoc app signature verification and DMG integrity check pass
 
 - [x] Install/launch the local Ad-Hoc app on the development Mac and complete the reported runtime smoke test — operator PASS (2026-12-28).
 - [SKIPPED — operator decision] Repeat installation and launch on a separate clean Apple Silicon Mac. This is intentionally omitted for the current local Ad-Hoc build; it is not a PASS and is not a blocker for the requested local upgrade/rollback work.
-- [x] Verify on the development Mac that the app uses the embedded `Contents/Resources/resources/vscode-server-web/` package — operator PASS. [ ] Verify that no source checkout or adjacent REH fallback is needed on the clean Mac.
+- [x] Verify on the development Mac that the app uses the embedded `Contents/Resources/resources/vscode-server-web/` package — operator PASS. [SKIPPED — operator decision] Repeat the no-checkout/no-sibling-fallback proof on a separate clean Mac for this local Ad-Hoc build.
 - [x] Verify folder opening and normal editor/terminal use on the development Mac — operator PASS. [ ] Separately verify Finder/Launch Services opening, native menus/dialogs, Dock/window behavior, notifications and Cmd+Q process cleanup as part of the broader lifecycle matrix.
 - [ ] **Next active step:** upgrade the installed app bundle while preserving settings, workspaces, extensions, GitHub session/Keychain items and app-owned user data. Follow `docs/MACOS-UPGRADE-ROLLBACK-ACCEPTANCE.md`.
 - [ ] After upgrade PASS, test app-binary rollback and app-only uninstall/reinstall using the same runbook. Keep full data purge separate and explicit.
