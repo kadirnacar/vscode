@@ -1,6 +1,6 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.119**
+**Overlay version: v0.0.120**
 
 ## Local macOS Ad-Hoc app and DMG build (2026-12-28)
 
@@ -37,6 +37,10 @@ The embedded REH identity matches the staged package (`bb6ed63043820c08c9860949e
 After a successful build, run `../scripts/verify-release-bundle.sh "$APP" resources/vscode-server-web` from `tauri-shell/src-tauri`, verify the app signature with `codesign --verify --deep --strict`, and verify the disk image with `hdiutil verify`. Ad-Hoc artifacts are local/test outputs: they are not Developer ID signed or notarized and do not provide broad Gatekeeper acceptance.
 
 The stricter `validate-all-macos-no-skip.sh` workflow is reserved for an optional future notarized production release; it still requires Developer ID and notarization credentials.
+
+## macOS lifecycle next step: upgrade and rollback (2026-12-28)
+
+The operator explicitly skips the separate clean-Mac installation test for the current local Ad-Hoc artifact; this is a waiver, not a PASS. Continue with same-Mac upgrade, rollback and app-only uninstall/reinstall while preserving `~/Library/Application Support/com.kadirnacar.code-tauri/` and the `com.kadirnacar.code-tauri.vscode-secrets` Keychain service. Follow [MACOS-UPGRADE-ROLLBACK-ACCEPTANCE.md](docs/MACOS-UPGRADE-ROLLBACK-ACCEPTANCE.md). Do not use `reset-macos-first-run.sh --execute` during these tests.
 
 ## Local macOS Ad-Hoc runtime acceptance (2026-12-28)
 
