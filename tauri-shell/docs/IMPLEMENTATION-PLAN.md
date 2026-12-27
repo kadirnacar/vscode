@@ -74,11 +74,19 @@ shasum -a 256 "$DMG"
 printf 'APP: %s\nDMG: %s\n' "$APP" "$DMG"
 ```
 
-- [ ] Re-run the Ad-Hoc `cargo tauri build` command above from the updated checkout.
-- [ ] Verify app bundle layout, bundle ID, version, embedded REH identity, and app/Node arm64 architecture.
-- [ ] Verify the Ad-Hoc app signature with `codesign --verify --deep --strict` and the DMG with `hdiutil verify`.
-- [ ] Record exact source commit, REH commit/version, artifact paths and SHA-256 values.
-- [ ] Run the app locally and confirm it starts from the embedded `Contents/Resources/resources/vscode-server-web/` package without a checkout/sibling REH fallback.
+- [x] Re-run the Ad-Hoc `cargo tauri build` command; operator reports successful `.app` and `.dmg` creation.
+- [x] Verify app bundle resources, embedded REH identity (`bb6ed63043820c08c9860949e8ee234c83681cec`, `1.152.0`) and app/Node arm64 architecture. The supplied verifier output does not independently report bundle ID/version values.
+- [x] Verify the Ad-Hoc app signature with `codesign --verify --deep --strict` (valid on disk; Designated Requirement satisfied) and the DMG with `hdiutil verify` (checksum VALID).
+- [x] Record REH commit/version, artifact paths and DMG SHA-256. Operator output did not include exact source checkout SHA or app-bundle SHA-256.
+- [ ] Run the app locally and confirm it starts from the embedded `Contents/Resources/resources/vscode-server-web/` package without a checkout/sibling REH fallback (not yet reported).
+
+ **Operator result (2026-12-28): PASS.**
+
+- App: `target/aarch64-apple-darwin/release/bundle/macos/Code - OSS (Tauri).app` — 631.97 MiB.
+- DMG: `target/aarch64-apple-darwin/release/bundle/dmg/Code - OSS (Tauri)_0.1.0_aarch64.dmg` — 213.47 MiB.
+- REH identity: `bb6ed63043820c08c9860949e8ee234c83681cec`, version `1.152.0`.
+- DMG SHA-256: `eb0ce4c3c5c1189563b682d08bad987a31dcb2c7944c404a3023086961d3bf21`.
+- App notarization was intentionally skipped by Tauri because Apple notarization credentials were unset. This is not a Developer ID/notarized public-release PASS.
 
 **Local Ad-Hoc acceptance:** both artifacts exist; the app bundle verifier passes; the embedded REH identity and architectures match; the app's Ad-Hoc signature verifies; the DMG verifies; and artifact hashes/paths are recorded. This is not a notarized production-release PASS.
 
