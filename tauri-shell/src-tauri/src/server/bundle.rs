@@ -27,7 +27,7 @@ fn resolve_development_server_directory() -> Option<PathBuf> {
     let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let repository_root = manifest_dir.parent()?.parent()?;
 
-    development_server_candidates(&repository_root)
+    development_server_candidates(repository_root)
         .into_iter()
         .find(|candidate| candidate.join("bin").join(SERVER_EXECUTABLE).is_file())
 }
