@@ -382,7 +382,7 @@ The Rust secret-storage provider uses the macOS login Keychain. Keychain generic
 
 ## 2.18 Canonical File menu Close Folder correction and live-workspace guard (v0.0.76)
 
-**Status: IMPLEMENTED IN SOURCE; macOS runtime retest pending.**
+**Status: SOURCE, STATIC VALIDATION AND RUST UNIT TESTS PASS; macOS runtime retest pending.**
 
 The native File menu keeps only the canonical `workbench.action.closeFolder` action. A further source-level issue explains the reported no-op: `WorkspaceProvider.workspace` describes the initial URL workspace, not the active workspace after later in-WebView folder navigation. If the application initially opens empty, then opens a folder, Close Folder requests an empty workspace with `reuse: true`; the stale initial `undefined` value makes upstream's `isSame()` fast path return before the Tauri URL navigation occurs.
 
@@ -396,7 +396,7 @@ The native File menu keeps only the canonical `workbench.action.closeFolder` act
 
 ## 2.19 New Window follows upstream VS Code behavior with a shared Workbench origin (v0.0.76)
 
-**Status: IMPLEMENTED IN SOURCE; static, Cargo and macOS runtime acceptance pending.**
+**Status: SOURCE, STATIC VALIDATION AND RUST UNIT TESTS PASS; clean format rerun and macOS runtime acceptance pending.**
 
 The original upstream `workbench.action.newWindow` Action2 and its MenuRegistry entry remain authoritative. It calls `hostService.openWindow({ remoteAuthority: null })`. The Tauri-only BrowserHostService adapter translates that original host request into the scoped Rust `open_new_window` command; it does not replace the menu action or route New Window through the current WKWebView.
 
@@ -411,7 +411,10 @@ The original upstream `workbench.action.newWindow` Action2 and its MenuRegistry 
 - [x] Detach a closing server-owner process while sibling windows remain; only the last live window may stop/recover the shared process group after executable/session verification.
 - [x] Keep REH stdout/stderr file-backed so the shared backend does not depend on the original Tauri process's pipe readers.
 - [x] Reap child Tauri processes launched by New Window.
-- [ ] Operator runs `validate-overlay.sh`, `cargo fmt --check` and `cargo test` on macOS.
+- [x] Operator ran `./tauri-shell/scripts/validate-overlay.sh`; the complete static validator passed on 2026-12-27.
+- [x] Operator ran `cargo test`; **53 passed, 0 failed, 0 ignored** on 2026-12-27. The build reported staged REH package commit `9371a188d569b2781e36af5e4198c34323946884`, version `1.152.0`.
+- [x] The two formatting-only differences reported by `cargo fmt --check` were corrected in [620db55](https://github.com/kadirnacar/vscode/commit/620db55c7acbb5cf73cdcb8e726c8df9af101500) and [01332ed](https://github.com/kadirnacar/vscode/commit/01332ed6404807e106d5316b84ac0683f18ceec0).
+- [ ] Operator reruns `cargo fmt --check` and confirms it emits no diff.
 - [ ] Rebuild/restage Web/REH and launch `cargo tauri dev`.
 - [ ] Verify that New Window creates a separate native Tauri process/window, but no second REH server or port.
 - [ ] Verify the new window opens empty, original project window remains unchanged, and settings/theme/extensions/authentication/UI state are shared.
@@ -789,6 +792,8 @@ The user runs local Git/build/test commands in the Mac checkout unless they expl
 
 Continue Phase 1. The immediate native-shell priority is operator acceptance of §2.19 multi-instance New Window and §2.18 Close Folder. The cancelled Chat/Agents suppression initiative must not be reintroduced.
 
+**v0.0.76 evidence update (2026-12-27):** the operator's complete `validate-overlay.sh` run passed, and `cargo test` passed **53/53**. The two `cargo fmt --check` differences were fixed in commits [620db55](https://github.com/kadirnacar/vscode/commit/620db55c7acbb5cf73cdcb8e726c8df9af101500) and [01332ed](https://github.com/kadirnacar/vscode/commit/01332ed6404807e106d5316b84ac0683f18ceec0); a clean format rerun is still pending. These results do not substitute for a fresh Web/REH build or interactive macOS acceptance.
+
 1. **Rust foundation — PASS:** v0.0.43 formatting and 41/41 Rust tests passed; the REH session reached readiness with Extension Host and Agent Host under one managed process group.
 2. **Cmd+Q shutdown ownership — USER-VERIFIED PASS:** the operator reports runtime state `stopped`, PID/PGID zero, no listed owned PIDs and no remaining REH/Agent Host listeners after Cmd+Q. This accepts complete cleanup for the reported run.
 3. **Built-in Chat/Agents rollback — USER-VERIFIED PARTIAL PASS:** Chat and Agents UI are visible; a Chat greeting returned an AI response after the missing-Copilot-extension popup was dismissed. Run a tool-using Agent task before accepting Agent functionality end-to-end.
@@ -810,7 +815,7 @@ Continue Phase 1. The immediate native-shell priority is operator acceptance of 
 
 **Earlier operator evidence (2026-12-26):** Chat/Agents surfaces visible; Chat answered a greeting after popup dismissal; native file/folder opening and file drag/drop work; File → Close Folder works in the active WKWebView; GitHub authentication survives a full Tauri application quit/relaunch through the Keychain-backed secret-storage path; Cmd+Q leaves runtime ownership stopped and no owned processes/listeners in the supplied diagnostics. REH readiness was previously accepted with management connection, Extension Host and Agent Host active.
 
-**Not yet accepted:** v0.0.74 New Window multi-instance Cargo/static and macOS runtime acceptance; v0.0.71 resolver-order and v0.0.73 Close Folder static/menu tests still need operator validation; installed Open VSX extension target compatibility/activation; File Close Folder and New Window runtime retest after rebuilding the Workbench; remaining item-by-item native menubar acceptance; another post-relink Keychain restart; repeated process lifecycle checks; Dock reopen/close-to-hide; Finder associations; and packaged release integrity. GitHub Authentication persistence and the first no-prompt full restart are user-verified PASS. Copilot Chat, Agent, Skills/MCP and unrelated Workbench behavior are outside active scope. Keep Phase 1 IN PROGRESS until applicable Rust/Tauri exit-gate evidence is collected.
+**Not yet accepted:** clean `cargo fmt --check` rerun after the committed formatting corrections; fresh Web/REH rebuild and restaging; v0.0.76 Close Folder and New Window macOS runtime acceptance (independent Tauri processes, shared origin/REH, separate folders, close-one/quit-last lifecycle and orphan recovery); installed Open VSX extension target compatibility/activation; remaining item-by-item native menubar acceptance; another post-relink Keychain restart; repeated process lifecycle checks; Dock reopen/close-to-hide; Finder associations; and packaged release integrity. GitHub Authentication persistence and the first no-prompt full restart are user-verified PASS. Copilot Chat, Agent, Skills/MCP and unrelated Workbench behavior are outside active scope. Keep Phase 1 IN PROGRESS until applicable Rust/Tauri exit-gate evidence is collected.
 
 ## 8. Key project documentation
 
