@@ -8,7 +8,15 @@ This document contains the current operator validation procedure and current evi
 - The operator also reports that File → New Window opens a second native Tauri window. The distinct-process, shared REH/origin, one-owner, owner-exit and last-window shutdown checks remain pending.
 - The earlier pre-rebuild trace stopped at `storage.applicationShared.cache.load`, but the successful rebuild/retest means this is not a current failure. No root cause beyond the rebuild has been established, and no IndexedDB cursor change or data reset was made.
 - Use `./tauri-shell/scripts/inspect-multi-instance-runtime.sh` to capture read-only lease, shared runtime, listener, origin and token-fingerprint evidence while both windows are open and after each quit transition. The script never prints the token.
-- The operator reports that Workbench Reload Window does nothing from the Command Palette or an extension. v0.0.100 adds a Tauri-only five-second bound around the storage shutdown flush, then reloads on timeout/rejection; the rebuilt runtime has not yet been tested.
+- The operator reports that Workbench Reload Window now works in the Tauri app (PASS, 2026-12-27). v0.0.100 adds a Tauri-only five-second bound around the storage shutdown flush, then reloads on timeout/rejection. The supplied result does not distinguish whether Command Palette and extension invocation were each tested separately.
+
+## v0.0.101 operator validation results — 2026-12-27
+
+- `./tauri-shell/scripts/validate-overlay.sh` completed successfully with `[PASS] Overlay static validation complete`.
+- The static run covered shell syntax and permissions, Bash 3.2 diagnostics, startup diagnostic smoke tests, the two-window inspector fixture (active leases, common origin, token redaction and no state mutation), icons, browser extension assets, Rust-source structural contracts, native menu integration, workspace navigation, the Tauri reload timeout/failure fallback, and patcher idempotence.
+- The operator reports Reload Window works in the running Tauri app (runtime PASS). The exact invocation source was not specified, so separate Command Palette and extension-call acceptance remains to be recorded.
+- The validator itself explicitly does not compile Rust or the VS Code TypeScript bundle. No `cargo fmt --check`, `cargo test`, or exact staged Web/REH package identity was included in the supplied output.
+- Shared-origin multi-window macOS process ownership, owner-detach and last-window shutdown acceptance remain pending.
 
 ## Historical pre-rebuild observations — 2026-12-27
 

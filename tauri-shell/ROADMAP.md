@@ -2,7 +2,7 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.100  
+**Roadmap revision:** 0.0.101  
 **Baseline branch:** feat/tauri-shell-clean-start  
 **Latest operator-verified source baseline before v0.0.65:** 767205387302580d0c20d8ec740b91298736f197  
 **Audit date:** 2026-12-27  
@@ -10,9 +10,9 @@
 
 ---
 
-## Current focus — shared-origin lifecycle and Tauri Reload Window (v0.0.100)
+## Current focus — shared-origin multi-process runtime acceptance (v0.0.101)
 
-The operator reports that File → Close Folder now renders the empty Workbench after rebuilding and relaunching; the earlier white-screen trace is no longer reproducible. File → New Window has also opened a second native Tauri window. The next acceptance priority remains proving distinct Tauri processes sharing one REH owner, origin, port, token file and data directories, then verifying owner exit and last-window shutdown. v0.0.100 corrects the inspector's escaped Bash expansions and adds fixture assertions for the app-data path and runtime owner metadata. It also makes the existing Workbench Reload Window action recover from a Tauri storage flush that rejects or remains pending for more than five seconds. Both runtime flows still require operator acceptance. See [MULTI-INSTANCE-RUNTIME-V0.0.76.md](docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md) and §2.21.
+The operator reports that File → Close Folder renders the empty Workbench after rebuilding and relaunching, and File → New Window opens a second native Tauri window. Reload Window now also has an operator-reported runtime PASS. The complete `validate-overlay.sh` static gate passed, including the corrected multi-instance inspector fixture and the bounded Tauri reload patcher/idempotence checks. The next acceptance priority is still proving distinct Tauri processes sharing one REH owner, origin, port, token file and data directories, then verifying owner exit and last-window shutdown; repeat Close Folder/open-folder navigation in both windows as well. See [MULTI-INSTANCE-RUNTIME-V0.0.76.md](docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md), §2.20 and §2.21.
 
 The strict macOS dependency-install failure persists after serializing the build and remote native pnpm roots. The direct Node smoke test of remote/.pnpmfile.mjs and hooks.updateConfig({}) passes, but the actual pnpm install still fails with ERR_PNPM_PNPMFILE_FAIL / Broken pipe (os error 32). pnpm 12.26.0 source shows that a broken pipe may arise while the CLI writes a request to its NodeWorker stdin; this indicates that the worker closed before accepting the request, rather than proving the hook body threw. v0.0.97 restores normal postinstall scheduling and adds minimal CommonJS, ESM, and real-TypeScript-import NodeWorker probes to diagnose-remote-pnpm-hook.sh. The operator must run the expanded diagnostic and share its probe matrix before a hook bypass or environment change is considered. The v0.0.95 STEP 18 source corrections remain in place and await operator validation.
 
@@ -434,7 +434,7 @@ See [WORKBENCH-WORKSPACE-NAVIGATION.md](docs/WORKBENCH-WORKSPACE-NAVIGATION.md) 
 
 ## 2.21 Reload Window completes when Tauri storage flush stalls (v0.0.100)
 
-**Status: IMPLEMENTED IN THE Tauri Workbench patcher; macOS runtime acceptance pending.**
+**Status: OPERATOR-REPORTED RUNTIME PASS; FULL STATIC OVERLAY VALIDATION PASS (2026-12-27).**
 
 The upstream `workbench.action.reloadWindow` action remains unchanged and continues to call `BrowserHostService.reload()`. That host method normally awaits `BrowserLifecycleService.withExpectedShutdown(RELOAD)`, which awaits the storage service's shutdown flush before calling `mainWindow.location.reload()`. If an IndexedDB-backed storage flush never settles, Command Palette and extension invocations can remain pending without reloading.
 
@@ -446,10 +446,10 @@ The Tauri-only patch bounds that wait to five seconds. A successful flush still 
 - [x] Log flush rejection and timeout without exposing user data.
 - [x] Preserve the ordinary browser path: await the full upstream shutdown flush, then reload.
 - [x] Extend the clean-checkout integration fixture to verify Tauri and non-Tauri branches, logging, timeout behavior and patcher idempotence.
-- [ ] Run `./tauri-shell/scripts/validate-overlay.sh` and `python3 ./tauri-shell/scripts/validate-workbench-integration.py "$PWD"` on the operator checkout.
-- [ ] Rebuild and stage the Web/REH package, then launch the rebuilt Tauri app.
-- [ ] Verify Command Palette → Developer: Reload Window reloads the current project window and restores its workspace.
-- [ ] Verify an extension calling `vscode.commands.executeCommand('workbench.action.reloadWindow')` triggers the same reload path.
+- [x] Operator ran `./tauri-shell/scripts/validate-overlay.sh`; it ended with `[PASS] Overlay static validation complete`, including inspector fixture, Tauri Workbench integration, reload fallback assertions and patcher idempotence.
+- [x] Operator reports that Reload Window now works in the running Tauri application (2026-12-27). The exact trigger path (Command Palette versus extension invocation) was not distinguished in the supplied result.
+- [ ] Separately verify Command Palette → Developer: Reload Window reloads the current project window and restores its workspace.
+- [ ] Separately verify an extension calling `vscode.commands.executeCommand('workbench.action.reloadWindow')` triggers the same reload path.
 - [ ] Confirm the app reconnects to the same REH process/origin and that normal storage writes complete without a timeout warning.
 
 **Data durability limitation:** when the five-second timeout is reached, pending storage writes may not have completed before navigation. This fallback prevents the UI action from hanging indefinitely; it is not proof that a stalled write succeeded. The ordinary success path still waits for the full flush. No IndexedDB deletion, profile reset, in-memory fallback or non-Tauri behavior change is introduced.
@@ -821,12 +821,12 @@ The user runs local Git/build/test commands in the Mac checkout unless they expl
 
 ## 7. Current execution queue
 
-Continue Phase 1. The immediate native-shell acceptance priorities are shared-origin multi-process New Window lifecycle acceptance in §2.19, repeated empty-workspace navigation in §2.20, and operator verification of the Tauri-only Reload Window fallback in §2.21.
+Continue Phase 1. The immediate native-shell acceptance priorities are shared-origin multi-process New Window lifecycle acceptance in §2.19 and repeated empty-workspace navigation in §2.20. Reload Window has an operator-reported runtime PASS and the static overlay gate is green; retain the focused entrypoint/reconnect checks in §2.21.
 
 1. **Rust foundation — historical operator PASS:** earlier formatting/test results exist, but v0.0.83 does not change Rust sources. Use fresh output for any current release claim.
 2. **Shared-origin New Window — IMPLEMENTED; RUNTIME ACCEPTANCE NEXT:** the operator confirms a second native window opens, but process identity, shared origin/server, owner detachment and last-window shutdown remain unverified. Use `inspect-multi-instance-runtime.sh` for read-only snapshots before and after each lifecycle transition.
 3. **Empty-workspace navigation — INITIAL PRIMARY-WINDOW PASS after rebuild:** File → Close Folder renders the empty Workbench. Repeat the open/close matrix in primary and secondary windows; the prior storage-stage stall is treated as pre-rebuild evidence, not a confirmed current defect. See §2.20 and [WORKBENCH-WORKSPACE-NAVIGATION.md](docs/WORKBENCH-WORKSPACE-NAVIGATION.md).
-4. **Tauri Reload Window — IMPLEMENTED in v0.0.100; runtime acceptance pending:** verify Command Palette and extension-triggered reload against the rebuilt Workbench.
+4. **Tauri Reload Window — OPERATOR-REPORTED RUNTIME PASS; STATIC VALIDATION PASS:** the five-second Tauri flush fallback is active; verify each invocation path and REH reconnection separately.
 5. **Workbench startup diagnostics — IMPLEMENTED in v0.0.83:** stage instrumentation and helper tests have been added; local static validation and runtime logs are pending.
 6. **GitHub Authentication persistence — USER-VERIFIED PASS:** the operator reported persistence through a full application restart with the Keychain-backed provider.
 7. **Native menubar — PARTIAL USER-VERIFIED SMOKE:** preserve upstream actions, canonical File menu entries, action-token transport and standard action callback execution. Continue per-item macOS acceptance.

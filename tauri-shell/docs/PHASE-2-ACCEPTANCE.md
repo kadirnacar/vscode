@@ -2,13 +2,15 @@
 
 The current empty-workspace navigation and blank Workbench startup acceptance is maintained in [WORKBENCH-WORKSPACE-NAVIGATION.md](WORKBENCH-WORKSPACE-NAVIGATION.md). Superseded route patcher experiments and old contradictory workspace-navigation PASS/FAIL history have been removed from this acceptance file.
 
-## Current status — v0.0.99
+## Current status — v0.0.101
 
 - Operator reports that after rebuilding and relaunching, File → Close Folder now renders the empty Workbench. Initial primary-window route acceptance is PASS.
 - Operator also reports that File → New Window opens a second native Tauri window.
 - Still pending: prove the windows are distinct Tauri processes sharing one REH server, port, token file, origin and user-data directories; repeat folder open/close in both windows; verify owner detachment and last-window process-group shutdown.
-- v0.0.99 adds a read-only multi-instance runtime inspector and a fixture for two active leases, shared origin, token redaction and no state mutation.
-- No full multi-window lifecycle runtime PASS is claimed.
+- v0.0.99 added a read-only multi-instance runtime inspector; the operator's v0.0.101 `validate-overlay.sh` run confirms its two-lease/shared-origin/token-redaction fixture passes.
+- Operator reports Reload Window runtime PASS after the Tauri five-second storage-flush fallback was applied.
+- The v0.0.101 overlay static validator completed with `[PASS] Overlay static validation complete`.
+- No full multi-window process-lifecycle runtime PASS, current Cargo test result or exact Web/REH package identity is claimed.
 
 ---
 

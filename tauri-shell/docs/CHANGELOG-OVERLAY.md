@@ -1,3 +1,11 @@
+## v0.0.101 — record Reload Window runtime and full static-validation passes
+
+- Record operator-reported Reload Window runtime PASS after the Tauri-only five-second storage-flush bound.
+- Record the operator's complete `./tauri-shell/scripts/validate-overlay.sh` result: `[PASS] Overlay static validation complete`.
+- Record that the static validator covered multi-instance inspector fixtures, Workbench navigation/reload integration, native-menubar contracts, extension packaging checks and patcher idempotence.
+- Keep separate acceptance pending for Command Palette versus extension invocation, REH reconnection/storage durability, Cargo formatting/tests, exact Web/REH package identity, and shared-origin multi-window process lifecycle.
+- Do not infer Cargo or TypeScript compilation from the static validator output.
+
 ## v0.0.100 — unblock Tauri Reload Window and repair runtime inspector expansion
 
 - Correct escaped shell variable expansions in the read-only multi-instance inspector so the configured app-data path, runtime owner metadata and process-group checks are evaluated by Bash.
