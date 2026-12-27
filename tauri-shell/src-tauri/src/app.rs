@@ -9,6 +9,7 @@ pub(crate) fn run() {
         .manage(SecretStorageState::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             crate::commands::external_url::open_external_url,
             crate::commands::native_menu::sync_native_menubar,
