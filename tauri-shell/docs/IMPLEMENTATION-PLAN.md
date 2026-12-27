@@ -10,19 +10,19 @@ This document is the detailed execution checklist for the active production-rele
 - [x] Run `./tauri-shell/scripts/diagnose-remote-pnpm-hook.sh`; operator reports successful completion.
 - [x] Exercise the isolated CommonJS worker, minimal ESM worker and ESM worker importing the real `build/npm/pnpm/nativeBuildEnv.ts` module; the diagnostic script returned success.
 - [x] The diagnostic's real remote frozen-lockfile install completed successfully. The earlier Broken pipe failure did not reproduce in that isolated run; no pnpm hook, pinned version or lockfile workaround was applied.
-- [x] Attempt the root `corepack pnpm install --frozen-lockfile`; operator result: **FAIL** in `postinstall.ts` while the `build` and `remote` native installs were running in parallel. The `build` install completed; the nested `remote/.pnpmfile.mjs` hook failed with `ERR_PNPM_PNPMFILE_FAIL`. This records the attempt only; it does not satisfy the gate.
-- [ ] Retry with `VSCODE_SEQUENTIAL_NATIVE_INSTALLS=1 PNPM_CONFIG_FROZEN_LOCKFILE=true corepack pnpm install --frozen-lockfile`; verify root and nested installs exit zero and committed lockfiles remain unchanged.
+- [x] Record the first root `corepack pnpm install --frozen-lockfile` attempt as **FAIL** in the parallel `postinstall.ts` native-install path (`build` completed; nested `remote/.pnpmfile.mjs` hook failed). The full inner exception was not available.
+- [x] Re-run `corepack pnpm install --frozen-lockfile`; operator reports **PASS** with pnpm `12.26.0`, all three project scripts completed, supply-chain lockfile checks passed and lockfile resolution skipped as up to date. The operator did not specify whether sequential mode was enabled; do not infer why the earlier failure did not recur.
 
-**Current state:** isolated remote diagnostic matrix and standalone remote frozen-lockfile install PASS (operator-reported, 2026-12-28). The root frozen-lockfile attempt then **failed** inside `postinstall.ts` during parallel native installs: `build` succeeded and nested `remote` failed in its pnpmfile hook. The full inner exception was not included, so the cause is still unknown. Next: retry root installation sequentially with nested frozen-lockfile propagation. **Acceptance:** root and nested locked installs exit zero without changing lockfiles; the actual root-postinstall worker path is exercised.
+**Current state:** isolated remote diagnostic matrix, standalone remote frozen-lockfile install and subsequent root `corepack pnpm install --frozen-lockfile` all report PASS (operator-reported, 2026-12-28). The earlier root `postinstall.ts`/remote hook failure did not recur. The latest root output reports all three project scripts completed and the lockfile was already up to date; the operator did not specify sequential mode and no root cause is inferred. **Next:** build the exact Web/REH runtime and stage it. **Acceptance:** root and remote installs exit zero, lockfiles remain unchanged, and the built/staged REH identity matches the exact source checkout.
 
 ### P5.2 — Build and stage the exact Web/REH runtime
 
 - [ ] Run overlay/static validation and the Rust format/unit-test checks.
-- [ ] Apply the Tauri Workbench patchers and inspect the tracked diff.
-- [ ] Run `pnpm run compile-web` before `pnpm run gulp vscode-reh-web-darwin-arm64-min`.
-- [ ] Confirm browser extension entrypoints, including TypeScript `dist/browser/extension.js` and `dist/browser/typescript/tsserver.web.js`, exist in the generated package.
-- [ ] Run the REH launcher `--help` smoke test and package verifier.
-- [ ] Stage with `scripts/copy-server-bundle.sh`; verify source/staged `product.json` commit and version, launcher, Node runtime, `server-main.js`, `node_modules`, `extensions` and executable bits.
+- [ ] Run `./tauri-shell/scripts/build-web-runtime-macos-arm64.sh`; inspect the Workbench patcher changes in `git diff`.
+- [ ] Confirm `compile-web` and the `vscode-reh-web-darwin-arm64-min` package task complete in the required order.
+- [ ] Confirm packaged TypeScript browser `extension.js` and `typescript/tsserver.web.js` are present.
+- [ ] Confirm the REH launcher `--help` smoke test and package verifier pass.
+- [ ] Run `./tauri-shell/scripts/copy-server-bundle.sh`; verify source/staged `product.json` commit/version, launcher, Node runtime, `server-main.js`, `node_modules`, `extensions` and executable bits.
 - [ ] Record exact repository commit, REH commit/version, Node/pnpm versions and complete build logs.
 
 **Acceptance:** the staged REH server is built from the exact checkout commit, complete and identity-matched; no stale sibling package is selected.
