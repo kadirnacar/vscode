@@ -785,11 +785,26 @@ fn shared_workbench_attachment_rejects_stopped_and_malformed_runtime_records() {
 
 #[test]
 fn attached_tauri_window_reuses_the_shared_workbench_origin() {
+    let root = std::env::temp_dir().join(format!(
+        "code-tauri-attached-window-test-{}",
+        uuid::Uuid::new_v4()
+    ));
+    std::fs::create_dir_all(&root).unwrap();
+
+    let runtime_lock_path = root.join("runtime.lock");
+    let runtime_owner = RuntimeLock::acquire_without_recovery(&runtime_lock_path).unwrap();
+    let runtime_attachment =
+        crate::server::RuntimeAttachment::open(&runtime_lock_path).unwrap();
+    drop(runtime_owner);
+
     let url = url::Url::parse("http://127.0.0.1:61939/?tkn=shared-token").unwrap();
-    let state = ServerProcess::attached(url.clone(), None);
+    let state = ServerProcess::attached(url.clone(), None, runtime_attachment);
 
     assert_eq!(state.current_workbench_url().unwrap(), Some(url));
     assert!(!state.owns_shared_runtime());
+
+    drop(state);
+    let _ = std::fs::remove_dir_all(root);
 }
 #[test]
 fn new_window_payload_accepts_only_known_vs_code_window_metadata() {
