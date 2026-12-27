@@ -1,5 +1,6 @@
 mod bundle;
 mod error;
+mod file_lock;
 mod instance;
 mod profile;
 mod runtime;
