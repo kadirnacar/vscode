@@ -119,7 +119,7 @@ The initial Windows target is x86_64 MSVC with Tauri/Wry and WebView2. The proce
 
 ### Porting order
 
-Implementation began with the shared lock, credential and native command boundaries. The next engineering focus is the Windows process-tree supervisor and runtime recovery model, followed by Windows ACLs. Linux retains the Unix process-group model and needs its own Linux REH/Node staging and desktop package configuration. Native menu/lifecycle adaptation and per-platform resource configuration follow. Linux and Windows share the platform-neutral runtime contract but keep distinct native service implementations; unsupported OS behavior must fail explicitly rather than falling through to a weaker generic process-kill or plaintext-secret path.
+Shared locks, target-native credentials, the system opener, New Window and platform-specific native menu layouts are now implemented. A Windows Job Object backend owns the REH process tree: the launcher is created suspended, assigned before resume, attached Tauri windows retain their own handles, and recovery verifies the recorded launcher/Node image inside the job. Linux retains the Unix process-group model as its starting point. Windows profile ACLs, Linux/Windows REH staging, application lifecycle events and target bundle configuration remain as the next technical areas. Linux and Windows share the platform-neutral runtime contract but keep distinct native service implementations; unsupported OS behavior must fail explicitly rather than falling through to a weaker generic process-kill or plaintext-secret path.
 
 ## Phase 7 — GitHub Release publication
 
