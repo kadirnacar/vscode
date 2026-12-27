@@ -432,11 +432,17 @@ class BrowserHostService {
     host_service.write_text(legacy_route, encoding="utf-8")
     run_patcher(CLOSE_FOLDER_HOST_PATCHER, root)
     migrated_host = host_service.read_text(encoding="utf-8")
+    try:
+        migrated_force_reuse_route = migrated_host.split(
+            "if (tauri?.core?.invoke && options?.forceReuseWindow)", 1
+        )[1].split("if (tauri?.core?.invoke && !options?.forceReuseWindow)", 1)[0]
+    except IndexError:
+        raise SystemExit("[FAIL] Migrated force-reuse route boundaries were not found.")
     check("marker-tagged legacy Close Folder route is migrated instead of skipped",
-          "await this.handleExpectedShutdown(ShutdownReason.LOAD)" not in migrated_host
-          and "parsing current workspace URL" in migrated_host
-          and "preserving empty-window payload" in migrated_host
-          and "direct navigation failed before URL assignment" in migrated_host)
+          "await this.handleExpectedShutdown(ShutdownReason.LOAD)" not in migrated_force_reuse_route
+          and "parsing current workspace URL" in migrated_force_reuse_route
+          and "preserving empty-window payload" in migrated_force_reuse_route
+          and "direct navigation failed before URL assignment" in migrated_force_reuse_route)
     run_patcher(CLOSE_FOLDER_TRACE_PATCHER, root)
     host_patched = host_service.read_text(encoding="utf-8")
     action_patched = workspace_actions.read_text(encoding="utf-8")
@@ -446,11 +452,14 @@ class BrowserHostService {
           and "this.preservePayload(true /* empty window */, options)" in host_patched
           and "tauri?.core?.invoke && !options?.forceReuseWindow" in host_patched
           and "reuse: !!(mainWindow" not in host_patched)
+    host_force_reuse_route = host_patched.split(
+        "if (tauri?.core?.invoke && options?.forceReuseWindow)", 1
+    )[1].split("if (tauri?.core?.invoke && !options?.forceReuseWindow)", 1)[0]
     check("Tauri Close Folder force-reuse request directly navigates the active WKWebView",
           "TAURI_CLOSE_FOLDER_DIRECT_HOST_ROUTE_V0_0_77" in host_patched
           and "import { buildTauriWorkspaceNavigationUrl } from './tauriWorkspaceNavigation.js';" in host_patched
           and "if (tauri?.core?.invoke && options?.forceReuseWindow)" in host_patched
-          and "await this.handleExpectedShutdown(ShutdownReason.LOAD)" not in host_patched
+          and "await this.handleExpectedShutdown(ShutdownReason.LOAD)" not in host_force_reuse_route
           and "buildTauriWorkspaceNavigationUrl(" in host_patched
           and "this.preservePayload(true /* empty window */, options)" in host_patched
           and "new URL(mainWindow.location.href)" in host_patched
