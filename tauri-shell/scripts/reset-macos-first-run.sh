@@ -50,6 +50,7 @@ done
 [[ "$(uname -s)" == "Darwin" ]] || fail "This reset script is for macOS."
 command -v security >/dev/null 2>&1 || fail "macOS security command is unavailable."
 command -v python3 >/dev/null 2>&1 || fail "python3 is required."
+command -v lsof >/dev/null 2>&1 || fail "lsof is required to verify that no runtime lock is open."
 PLIST_BUDDY="/usr/libexec/PlistBuddy"
 LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 [[ -x "$PLIST_BUDDY" ]] || fail "PlistBuddy is unavailable."
@@ -160,6 +161,15 @@ if [[ -s "$ACTIVE_PROCESSES" ]]; then
   cat "$ACTIVE_PROCESSES" >&2
   fail "Quit all Code - OSS (Tauri) windows and re-run this script."
 fi
+
+for lock_path in "$APP_DATA/runtime.lock" "$APP_DATA/window.lock" "$APP_DATA"/instances/*/window.lock; do
+  [[ -f "$lock_path" ]] || continue
+  lock_handles="$(lsof -nP "$lock_path" 2>/dev/null || true)"
+  if [[ -n "$lock_handles" ]]; then
+    printf '[FAIL] Runtime lock is still open:\n%s\n' "$lock_handles" >&2
+    fail "Close the owning Code - OSS (Tauri) process before cleanup."
+  fi
+done
 
 if [[ "$MODE" == "dry-run" ]]; then
   printf 'DRY RUN — no files, bundles or Keychain items have been changed.\n'
