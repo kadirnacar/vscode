@@ -1,3 +1,14 @@
+## v0.0.77 primary/secondary Close Folder differential — 2026-12-27
+
+Latest operator result:
+
+- [x] File → New Window — PASS; second Tauri app window opens.
+- [ ] File → Close Folder in the first-launched/primary window — FAIL.
+- [x] File → Close Folder in the New Window/secondary app — PASS; that folder returns to an empty workspace.
+
+The primary normally owns the shared REH server while the second process attaches to it. The JS host route is the same in both WebViews; this report alone does not prove a server-owner lifecycle fault. Before changing runtime ownership, close every existing Tauri process with Cmd+Q and repeat both cases against one fresh v0.0.77 Web/REH package, confirming both processes use the same REH origin/port. If the primary-only failure persists, gather the primary Workbench console and shared REH session logs and trace whether the native menu event reaches the upstream CloseWorkspaceAction and BrowserHostService route.
+
+---
 ## v0.0.77 interactive runtime report and Close Folder correction — 2026-12-27
 
 Operator-reported result:
