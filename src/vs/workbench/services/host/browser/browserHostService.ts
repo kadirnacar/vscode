@@ -491,9 +491,8 @@ export class BrowserHostService extends Disposable implements IHostService {
 		const tauri = (mainWindow as Window & { __TAURI__?: { core?: { invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> } } }).__TAURI__;
 		// TAURI_CLOSE_FOLDER_DIRECT_HOST_ROUTE_V0_0_77
 		// File -> Close Folder is the force-reuse empty-window request.
-		// Complete the normal expected-load shutdown, then navigate this
-		// WKWebView directly; do not depend on WorkspaceProvider's cached
-		// initial URL workspace to decide whether the transition is needed.
+		// Replace the active WKWebView directly; do not await the shutdown storage flush.
+		// The token-preserving URL helper retains the current REH origin and connection token.
 		// TAURI_CLOSE_FOLDER_HOST_ROUTE_TRACE_V0_0_78
 		if (options?.forceReuseWindow && (mainWindow as Window & { __TAURI__?: unknown }).__TAURI__ && !tauri?.core?.invoke) {
 			console.error('[Code - OSS Tauri][Close Folder][host] Tauri core.invoke is unavailable');
@@ -501,17 +500,16 @@ export class BrowserHostService extends Disposable implements IHostService {
 		if (tauri?.core?.invoke && options?.forceReuseWindow) {
 			console.info('[Code - OSS Tauri][Close Folder][host] forceReuseWindow route entered', { href: mainWindow.location.href });
 			try {
-				await this.handleExpectedShutdown(ShutdownReason.LOAD);
-				console.info('[Code - OSS Tauri][Close Folder][host] expected LOAD shutdown/state flush completed');
-				const targetUrl = buildTauriWorkspaceNavigationUrl(
-					new URL(mainWindow.location.href),
-					undefined,
-					this.preservePayload(true /* empty window */, options)
-				);
+				console.info('[Code - OSS Tauri][Close Folder][host] parsing current workspace URL');
+				const currentUrl = new URL(mainWindow.location.href);
+				console.info('[Code - OSS Tauri][Close Folder][host] preserving empty-window payload');
+				const payload = this.preservePayload(true /* empty window */, options);
+				console.info('[Code - OSS Tauri][Close Folder][host] building empty-workspace URL', { hasPayload: !!payload });
+				const targetUrl = buildTauriWorkspaceNavigationUrl(currentUrl, undefined, payload);
 				console.info('[Code - OSS Tauri][Close Folder][host] assigning empty-workspace URL', { href: targetUrl.toString() });
 				mainWindow.location.href = targetUrl.toString();
 			} catch (error) {
-				console.error('[Code - OSS Tauri][Close Folder][host] route failed before navigation', error);
+				console.error('[Code - OSS Tauri][Close Folder][host] direct navigation failed before URL assignment', error);
 				throw error;
 			}
 			return;
