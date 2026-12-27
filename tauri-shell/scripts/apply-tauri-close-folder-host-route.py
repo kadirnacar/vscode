@@ -72,6 +72,14 @@ def main() -> int:
     if missing:
         raise SystemExit("[FAIL] BrowserHostService prerequisites changed: " + "; ".join(missing))
 
+    # The helper file is checked above; ensure its import exists for both
+    # pristine and marker-tagged source trees before inspecting route bodies.
+    if IMPORT_STATEMENT not in source:
+        import_occurrences = source.count(IMPORT_ANCHOR)
+        if import_occurrences != 1:
+            raise SystemExit(f"[FAIL] Expected one BrowserHostService import anchor; found {import_occurrences}: {target}")
+        source = source.replace(IMPORT_ANCHOR, IMPORT_ANCHOR + "\n" + IMPORT_STATEMENT, 1)
+
     if MARKER in source:
         start_count = source.count(ROUTE_START)
         end_count = source.count(ROUTE_END)
@@ -115,12 +123,6 @@ def main() -> int:
         else:
             print(f"[SKIP] {MARKER} instrumented direct-navigation implementation is already applied.")
         return 0
-
-    if IMPORT_STATEMENT not in source:
-        import_occurrences = source.count(IMPORT_ANCHOR)
-        if import_occurrences != 1:
-            raise SystemExit(f"[FAIL] Expected one BrowserHostService import anchor; found {import_occurrences}: {target}")
-        source = source.replace(IMPORT_ANCHOR, IMPORT_ANCHOR + "\n" + IMPORT_STATEMENT, 1)
 
     occurrences = source.count(ROUTE_ANCHOR)
     if occurrences != 1:
