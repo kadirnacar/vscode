@@ -1,3 +1,14 @@
+## v0.0.81 — migrate the marker-tagged legacy Close Folder route
+
+- Root cause: the host-route patcher trusted the historical v0.0.77 marker and returned `[SKIP]` even when the marked force-reuse route still awaited `handleExpectedShutdown(LOAD)`. That left the IndexedDB/storage flush in the path and prevented same-WebView URL assignment.
+- Change the patcher to inspect the route body and migrate the legacy awaited-flush implementation in place. The direct route now parses the current URL, preserves the empty-window payload, builds the token-preserving `ew=true` URL and assigns it to the current WKWebView without awaiting shutdown storage flush.
+- Add stage-specific diagnostics for URL parsing, payload preservation, URL construction and assignment, with synchronous route errors logged before rethrowing.
+- Extend the Workbench integration fixture to recreate an old marker-tagged route containing the awaited LOAD flush and verify that the patcher replaces it; retain idempotence checks.
+- Update build output, roadmap and architecture documentation to describe the direct-navigation route accurately.
+- Local validator, Web/REH rebuild/restage and primary/secondary-window runtime acceptance remain pending. No build or runtime PASS is claimed.
+
+---
+
 ## v0.0.79 — trace the blocked Close Folder shutdown flush and restore native-menu contracts
 - Preserve the original `void action.run().catch(...)` callback shape for every native menu leaf action other than the specifically traced Close Folder action. Keep Close Folder success/error logging without changing other command execution semantics.
 - Add Tauri-only diagnostics at BrowserLifecycleService expected shutdown and AbstractStorageService state-flush entry/event completion.
