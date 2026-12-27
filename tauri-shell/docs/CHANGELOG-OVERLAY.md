@@ -1,3 +1,10 @@
+## v0.0.135 — use Linux/Windows-compatible native menu roles
+
+- Remove Tauri predefined Undo/Redo roles unsupported on Windows/Linux and Minimize/Maximize/Close Window roles unsupported on Linux.
+- Use ordinary Close Window and Quit menu items routed through Tauri window/application lifecycle handling.
+- Keep Cut/Copy/Paste/Select All as supported menu items and retain Workbench dynamic menu synchronization.
+- Update the platform port notes; no acceptance-criteria steps or gates are added.
+
 ## v0.0.134 — refine Windows remote workspace paths and port documentation
 
 - Normalize Windows drive-letter workspace/folder arguments to `/C:/...`, the simplified remote path form recognized by the Workbench `WorkspaceProvider`.
