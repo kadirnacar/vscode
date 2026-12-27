@@ -34,9 +34,7 @@ pub(crate) use instance::{
 };
 
 #[cfg(test)]
-pub(crate) fn parse_initial_payload(
-    contents: &str,
-) -> std::io::Result<Vec<(String, String)>> {
+pub(crate) fn parse_initial_payload(contents: &str) -> std::io::Result<Vec<(String, String)>> {
     instance::parse_initial_payload(contents)
 }
 
