@@ -1,3 +1,11 @@
+## v0.0.125 — app-only uninstall/reinstall full PASS
+
+- Record the operator's explicit FULL PASS for the entire app-only uninstall/reinstall acceptance step.
+- Confirm fresh Application Support backup, removal of only the app bundle, restore from the preserved Ad-Hoc baseline, strict signature verification and post-install dry-run rediscovery.
+- Record the unchanged app-specific Keychain inventory: 2 indexed entries plus the index item before and after reinstall.
+- Close post-reinstall app/profile continuity and actual secret-backed functionality based on the operator's explicit acceptance report.
+- Keep true app-version upgrade/binary rollback pending until a distinguishable later app build exists; keep the clean-Mac test marked skipped, not passed.
+
 ## v0.0.124 — app-only uninstall/reinstall accepted at bundle layer
 
 - Record the fresh Application Support snapshot at `~/Code-Tauri-app-only-20261228-020910`.
