@@ -29,25 +29,66 @@ This document is the detailed execution checklist for the active production-rele
 
 ### P5.3 — Build the Apple Silicon app and DMG
 
-The production entrypoint is `./tauri-shell/scripts/validate-all-macos-no-skip.sh`. It runs the no-skip source and test gates, rebuilds/restages and checks exact checkout/REH identity, builds both `app,dmg` bundles, relies on Tauri for app signing/notarization, then separately signs/notarizes/staples the DMG and runs final artifact verification. Required preflight: valid `Developer ID Application:` certificate in `APPLE_SIGNING_IDENTITY` plus either the complete Apple API-key tuple or complete Apple ID tuple. See `STRICT-MACOS-VALIDATION.md`.
+**Immediate local artifact mode (operator-selected, 2026-12-28): Ad-Hoc signing.** The operator explicitly does not want Apple Developer account registration, a Developer ID certificate, App Store Connect API credentials or notarization for this build. Use a temporary Tauri CLI config override with `signingIdentity: "-"`; no tracked configuration file is changed. This creates local/test artifacts only. Ad-Hoc signing does not establish Developer ID distribution trust, notarization or broad Gatekeeper acceptance, and it does not satisfy the Phase 5 public-release exit gate.
 
-**Current blocker (operator check, 2026-12-28):** `security find-identity -v -p codesigning` returned one valid `Apple Development` identity and no `Developer ID Application` identity. The production preflight is therefore blocked. The operator must install a Developer ID Application certificate and select it through `APPLE_SIGNING_IDENTITY` before running the full pipeline. The notarization credential tuple has not yet been verified.
+From the repository root, run:
 
-- [ ] Confirm the active checkout is macOS Apple Silicon and the staged REH identity matches `git rev-parse HEAD`.
-- [x] Check installed signing identities; current result is **BLOCKED** because only an Apple Development identity is present.
-- [ ] Create/install a valid Developer ID Application certificate and select it through `APPLE_SIGNING_IDENTITY`.
-- [ ] Verify/configure one complete Apple notarization credential set: API key (`APPLE_API_KEY`, `APPLE_API_ISSUER`, readable `APPLE_API_KEY_PATH`) or Apple ID (`APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID`). Prefer API-key authentication where available.
-- [ ] Run `./tauri-shell/scripts/validate-all-macos-no-skip.sh`.
-- [ ] Build for `aarch64-apple-darwin` with both `app` and `dmg` bundles from the same checkout and staged REH package.
-- [ ] Verify the `.app` resource layout, bundle ID/version, embedded REH identity and app/Node arm64 architecture.
-- [ ] Verify Developer ID authority, team identifier and hardened runtime; strictly verify the app signature.
-- [ ] Confirm the Tauri build's app notarization and stapled ticket.
-- [ ] Sign the final DMG separately, submit it with `notarytool`, staple and validate the DMG ticket.
-- [ ] Run Gatekeeper assessment for app and DMG, `hdiutil verify`, and final artifact verification.
-- [ ] Generate SHA-256 checksum files and a JSON release manifest containing source/REH identity, target, signature/notarization state and artifact hashes.
+```bash
+cd tauri-shell/src-tauri
 
-**Acceptance:** both app and DMG pass strict signature verification, app and DMG have independently validated notarization tickets, Gatekeeper accepts both, the DMG verifies, and the manifest/checksums are generated without embedding secrets.
+env \
+  -u APPLE_SIGNING_IDENTITY \
+  -u APPLE_CERTIFICATE \
+  -u APPLE_CERTIFICATE_PASSWORD \
+  -u APPLE_ID \
+  -u APPLE_PASSWORD \
+  -u APPLE_TEAM_ID \
+  -u APPLE_API_KEY \
+  -u APPLE_API_ISSUER \
+  -u APPLE_API_KEY_PATH \
+  -u APPLE_PROVIDER_SHORT_NAME \
+  cargo tauri build \
+    --target aarch64-apple-darwin \
+    --bundles app,dmg \
+    --config '{"bundle":{"macOS":{"signingIdentity":"-"}}}'
+```
 
+The first operator attempt reached Rust compilation but failed with E0599 because `open_external_url` called `ServerProcess::current_workbench_url()`, while that accessor was hidden behind `#[cfg(test)]`. The accessor is now available in production builds in commit `11e4efd32a58d12aab49e48fc74346a954936cdb`. This is a source-level correction only; a successful local Tauri build is still pending.
+
+After the build succeeds, verify the generated app and DMG from `tauri-shell/src-tauri`:
+
+```bash
+APP_DIR="target/aarch64-apple-darwin/release/bundle/macos"
+DMG_DIR="target/aarch64-apple-darwin/release/bundle/dmg"
+
+APP="$(find "$APP_DIR" -maxdepth 1 -type d -name '*.app' -print -quit)"
+DMG="$(find "$DMG_DIR" -maxdepth 1 -type f -name '*.dmg' -print -quit)"
+
+test -n "$APP" || { echo "[FAIL] APP missing"; exit 1; }
+test -n "$DMG" || { echo "[FAIL] DMG missing"; exit 1; }
+
+../scripts/verify-release-bundle.sh "$APP" resources/vscode-server-web
+codesign --verify --deep --strict --verbose=2 "$APP"
+hdiutil verify "$DMG"
+shasum -a 256 "$DMG"
+printf 'APP: %s\nDMG: %s\n' "$APP" "$DMG"
+```
+
+- [ ] Re-run the Ad-Hoc `cargo tauri build` command above from the updated checkout.
+- [ ] Verify app bundle layout, bundle ID, version, embedded REH identity, and app/Node arm64 architecture.
+- [ ] Verify the Ad-Hoc app signature with `codesign --verify --deep --strict` and the DMG with `hdiutil verify`.
+- [ ] Record exact source commit, REH commit/version, artifact paths and SHA-256 values.
+- [ ] Run the app locally and confirm it starts from the embedded `Contents/Resources/resources/vscode-server-web/` package without a checkout/sibling REH fallback.
+
+**Local Ad-Hoc acceptance:** both artifacts exist; the app bundle verifier passes; the embedded REH identity and architectures match; the app's Ad-Hoc signature verifies; the DMG verifies; and artifact hashes/paths are recorded. This is not a notarized production-release PASS.
+
+**Optional future public-distribution route:** the strict entrypoint remains `./tauri-shell/scripts/validate-all-macos-no-skip.sh`. It performs no-skip source/test gates and requires a valid `Developer ID Application:` identity in `APPLE_SIGNING_IDENTITY` plus a complete API-key or Apple-ID notarization credential tuple. It signs/notarizes the app, separately signs/notarizes/staples the DMG, checks Gatekeeper and writes the final manifest/checksums. It is not required for the current local Ad-Hoc request.
+
+- [x] Check installed signing identities; the operator has only an `Apple Development` identity, so the optional Developer ID production-distribution path is blocked.
+- [ ] For future notarized distribution only, obtain/install a Developer ID Application identity and configure notarization credentials.
+- [ ] For future notarized distribution only, run `./tauri-shell/scripts/validate-all-macos-no-skip.sh` and complete its signature, notarization, Gatekeeper and release-manifest checks.
+
+**Acceptance:** local Ad-Hoc artifacts pass the checks above for the immediate request. A separate notarized public release remains unaccepted until its optional production-distribution gates are completed.
 ### P5.4 — Clean-machine and data-preservation acceptance
 
 - [ ] Install and launch the app on the development machine and a clean Apple Silicon Mac without the source checkout or sibling REH build output.
