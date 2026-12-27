@@ -1,3 +1,25 @@
+## v0.0.77 — direct same-WebView Close Folder correction — 2026-12-27
+
+Operator runtime report after the v0.0.76 rebuild:
+
+- [x] File → New Window — **PASS**: the menu action successfully opens a second Tauri window.
+- [ ] File → Close Folder — **FAIL**: the expected empty-workspace transition did not complete.
+- [ ] The New Window observation does not yet prove that both windows share one REH process/origin, or that close-one/quit-last lease behavior is correct.
+
+The earlier v0.0.76 implementation routed Close Folder through BrowserHostService `doOpenEmptyWindow` → `doOpen` → `WorkspaceProvider.open`. v0.0.77 adds a direct Tauri `forceReuseWindow` branch at the BrowserHostService boundary: after the expected `ShutdownReason.LOAD` transition it builds the existing token-preserving `ew=true` URL and navigates the active WKWebView. The normal New Window process-spawn branch and non-Tauri browser path are retained.
+
+- [x] Add `apply-tauri-close-folder-host-route.py` as an idempotent Workbench patcher.
+- [x] Add the patcher to the macOS Web/REH build sequence.
+- [x] Extend the Workbench fixture validator to assert the direct Close Folder route, expected shutdown, helper usage, preserved New Window bridge and patcher idempotence.
+- [ ] Operator runs `./tauri-shell/scripts/validate-overlay.sh` and confirms the new host-route fixture passes.
+- [ ] Operator rebuilds/restages Web/REH and runs `cargo tauri dev`.
+- [ ] Retest Close Folder from a folder opened after an initially empty launch; confirm Welcome appears and another folder can be opened without restarting.
+- [ ] Verify Close Folder does not start a second Tauri process or REH server.
+
+Evidence boundary: the corrective source and fixture are committed, but neither the new overlay fixture nor the rebuilt Workbench has been operator-validated yet. The prior v0.0.76 static and 53/53 Cargo results are not presented as validation of this v0.0.77 patch.
+
+---
+
 ## v0.0.76 — Close Folder and upstream VS Code New Window parity — 2026-12-27
 
 Source changes are prepared on `feat/tauri-shell-clean-start`. Operator evidence received on 2026-12-27:
