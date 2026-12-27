@@ -15,7 +15,7 @@ The dry run reports these app bundle paths:
 - `~/Applications/Code - OSS (Tauri).app` — intended per-user baseline installation.
 - `~/Code-Tauri-lifecycle-backup-20261228-020321/AdHoc-Baseline.app` — preserved backup copy. The helper also discovers this `.app` inside the backup directory; it is not a second active installation.
 
-The output still reports **no app-specific Keychain secret index**. This is evidence that the installed bundle is discoverable at its expected location and that the backup copy exists; it does not establish UI/runtime profile continuity or Keychain secret continuity. Verify settings/theme, workspaces/recent projects, extensions, REH startup and in-app GitHub state separately. Until an indexed secret exists, mark Keychain continuity as **not exercised / no indexed baseline**. The dry run made no changes.
+The first baseline dry run found no index. A later read-only dry run now reports **2 app-specific indexed Keychain entries plus the index item**. The installed bundle and backup paths remain discoverable. This establishes a non-empty SecretStorage baseline but does not establish post-removal continuity or the app's ability to use the entries after reinstall. Verify settings/theme, workspaces/recent projects, extensions, REH startup and in-app GitHub/secret-backed behavior separately. The dry run made no changes and no secret values were exposed.
 
 ## v0.0.109 source validation — 2026-12-28
 
@@ -249,3 +249,7 @@ The dry run did not find an installed `.app` in its standard discovery locations
 No app-specific Keychain index means there are no indexed entries in that dedicated SecretStorage service to use as a preservation baseline. It does not prove GitHub authentication is absent or that all auth state is absent; test in-app sign-in separately. If a real secret is created through the app and the index appears, verify it remains accessible after a subsequent app replacement without ever displaying the secret value.
 
 The safe installation procedure is in `docs/MACOS-UPGRADE-ROLLBACK-ACCEPTANCE.md`. True upgrade/rollback requires a distinguishable later app build; app-only uninstall/reinstall and profile-preservation checks remain pending.
+
+## Non-empty app-specific Keychain baseline — operator PASS (2026-12-28)
+
+The operator reran `bash ./tauri-shell/scripts/reset-macos-first-run.sh` in read-only dry-run mode. Output: **2 indexed entries plus the index item** under the app-specific Keychain service `com.kadirnacar.code-tauri.vscode-secrets`. It continues to discover the intended `~/Applications/Code - OSS (Tauri).app` and the archived `AdHoc-Baseline.app` backup. No files, bundles or Keychain items were changed. No secret values were shared. This is a non-empty Keychain inventory baseline, not yet continuity PASS: app-only uninstall/reinstall and successful use by the reinstalled app remain to be tested.
