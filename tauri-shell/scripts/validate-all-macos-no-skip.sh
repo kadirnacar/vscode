@@ -31,20 +31,32 @@ done
 cargo tauri --version >/dev/null 2>&1 || fail "Tauri CLI is missing. Install the Tauri v2 CLI before running this pipeline."
 
 validate_release_signing_environment() {
-  local identity identities api_complete apple_id_complete
+  local identity identities api_any api_complete apple_any apple_id_complete
   identity="${APPLE_SIGNING_IDENTITY:-}"
   [[ "$identity" == "Developer ID Application:"* ]] || fail "APPLE_SIGNING_IDENTITY must be a Developer ID Application identity."
   identities="$(security find-identity -v -p codesigning 2>/dev/null)" || fail "Could not enumerate valid macOS code-signing identities."
   printf '%s\n' "$identities" | grep -F "\"$identity\"" >/dev/null || fail "APPLE_SIGNING_IDENTITY is not present among valid installed codesigning identities."
 
+  api_any=no
   api_complete=no
+  if [[ -n "${APPLE_API_KEY:-}" || -n "${APPLE_API_ISSUER:-}" || -n "${APPLE_API_KEY_PATH:-}" ]]; then
+    api_any=yes
+  fi
   if [[ -n "${APPLE_API_KEY:-}" && -n "${APPLE_API_ISSUER:-}" && -n "${APPLE_API_KEY_PATH:-}" && -r "${APPLE_API_KEY_PATH:-}" ]]; then
     api_complete=yes
   fi
+
+  apple_any=no
   apple_id_complete=no
+  if [[ -n "${APPLE_ID:-}" || -n "${APPLE_PASSWORD:-}" || -n "${APPLE_TEAM_ID:-}" ]]; then
+    apple_any=yes
+  fi
   if [[ -n "${APPLE_ID:-}" && -n "${APPLE_PASSWORD:-}" && -n "${APPLE_TEAM_ID:-}" ]]; then
     apple_id_complete=yes
   fi
+
+  [[ "$api_any" == no || "$api_complete" == yes ]] || fail "The Apple API-key notarization credential tuple is incomplete."
+  [[ "$apple_any" == no || "$apple_id_complete" == yes ]] || fail "The Apple ID notarization credential tuple is incomplete."
   [[ "$api_complete" == yes || "$apple_id_complete" == yes ]] || fail "Set a complete Apple notarization credential tuple: APPLE_API_KEY/APPLE_API_ISSUER/APPLE_API_KEY_PATH or APPLE_ID/APPLE_PASSWORD/APPLE_TEAM_ID."
   pass "Developer ID Application identity and a complete notarization credential set are available (values not displayed)."
 }
