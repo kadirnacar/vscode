@@ -1,3 +1,10 @@
+## v0.0.137 — keep Windows REH packaging checks non-launching
+
+- Make Windows Web/REH build and existing-package staging inspect `node.exe --version` rather than executing `server-main.js --help`.
+- Keep server startup owned exclusively by the Tauri runtime path, which assigns the suspended process to its Job Object before resume.
+- Update the platform notes and README to reflect the non-launching packaging behavior.
+- No formal acceptance-criteria checklist or gate is added.
+
 ## v0.0.136 — restrict Windows Job Object attachment handles
 
 - Open the shared Windows REH Job Object with query-only rights for attached Tauri windows and runtime verification.
