@@ -1,6 +1,6 @@
 # Workbench workspace navigation and empty-window startup
 
-**Status: INITIAL PRIMARY-WINDOW RUNTIME PASS after rebuild — repeat Close Folder/open-folder acceptance in the secondary Tauri process remains pending.**
+**Status: REPEATED PRIMARY- AND SECONDARY-WINDOW RUNTIME PASS (operator-confirmed 2026-12-27).**
 
 ## Behavior contract
 
@@ -25,7 +25,7 @@ The operator's runtime reached `http://127.0.0.1:61939/?ew=true` after File → 
 
 A later operator follow-up (2026-12-27) supersedes the pre-rebuild failure above: after rebuilding and relaunching the app, File → Close Folder renders the empty Workbench and no longer leaves a white screen. The operator has not reported a separate storage-code change that caused the pass. The earlier trace in which `storage.applicationShared.cache.load` lacked completion was collected before this successful rebuild; it is not treated as a current IndexedDB failure. No cursor tracing, fallback or storage reset is added.
 
-The initial primary-window behavior is therefore operator-verified PASS. The acceptance matrix still requires another folder open/close cycle and the same behavior in a secondary Tauri process. No successful multi-window repeat is claimed.
+The operator now confirms repeated Folder A → File → Close Folder → rendered empty Workbench → Folder B → File → Close Folder cycles pass in both primary and secondary Tauri windows without restarting the app. This closes the §2.20 runtime navigation matrix. The report is user-supplied; no additional startup-stage log transcript was included in the report, and no separate Cargo gate is inferred.
 
 ## v0.0.83 implementation
 
@@ -51,11 +51,11 @@ A stage reporting `failed` must be diagnosed from its attached error. The v0.0.9
 
 ## macOS acceptance matrix
 
-1. **PASS on primary window (operator-confirmed after rebuild):** with Folder A open, File → Close Folder navigates the same WKWebView to the empty route and the empty Workbench renders.
-2. **PENDING:** open Folder B without restarting and close it again; then repeat both operations in the secondary Tauri process.
-3. **Basic launch PASS; process contract pending:** the operator reports that File → New Window opens a second native Tauri window. Verify it is a distinct Tauri process/WKWebView while the originating process remains on its original folder.
-4. Confirm application windows share the same REH server, localhost origin, connection-token path, user data and extension directory, while each process holds its own window lease.
-5. Close one app process and verify the other continues to operate. Quit the last app process and verify the shared REH process group is stopped and reaped.
-6. Repeat workspace emptying in both primary and secondary windows; confirm the selected REH package identity matches the Workbench source commit.
+1. **PASS — primary window:** File → Close Folder renders the empty Workbench in the same WKWebView.
+2. **PASS — repeated primary cycle:** open another folder without restarting and close it again; the empty Workbench renders.
+3. **PASS — secondary window:** repeat folder open/close navigation in the secondary Tauri process.
+4. **PASS — repeated secondary cycle:** open a second folder and close it again without restarting; the empty Workbench renders.
+5. **PASS — shared runtime context:** §2.19 separately proves the windows use distinct Tauri processes/leases attached to one shared REH server/origin/token.
+6. **PASS — final runtime identity:** operator reports the test session used REH package commit `8dd63f6ccfeace3ad4f52d8003ead52878ac5c23` / version `1.152.0`; repository HEAD was `b5a9eada7fe4240399ca17558a43b10b18f997f5` and overlay was `0.0.102`.
 
-**Acceptance state:** initial primary-window File → Close Folder runtime PASS is user-confirmed after rebuild. Repeated folder navigation and secondary-window acceptance remain pending. v0.0.99 adds a read-only shared-origin runtime snapshot; no storage behavior workaround is included.
+**Acceptance state:** §2.20 repeated empty-workspace/open-folder runtime navigation is USER-VERIFIED PASS in both windows (2026-12-27). §2.19 multi-process lifecycle is separately USER-VERIFIED PASS. Current-source Cargo and fresh static/Web build results remain separate validation gates. No storage behavior workaround or profile reset was introduced.

@@ -1,3 +1,12 @@
+## v0.0.103 — record repeated primary/secondary workspace navigation PASS
+
+- Record the operator-confirmed repeated File → Close Folder → empty Workbench → open-folder cycles in both primary and secondary Tauri windows.
+- Record the runtime source identity supplied by the operator: repository HEAD `b5a9eada7fe4240399ca17558a43b10b18f997f5`, overlay `0.0.102`, staged REH commit `8dd63f6ccfeace3ad4f52d8003ead52878ac5c23`, version `1.152.0`.
+- Close §2.20 runtime navigation acceptance and move the immediate roadmap priority to §2.16 native macOS menubar item-by-item interaction.
+- Update the navigation contract, current validation record, Phase 2 acceptance, menubar acceptance matrix and Tauri shell overview.
+- Keep current-source Cargo checks, full fresh static validation, cross-window profile/settings visibility and the complete interactive menubar matrix as distinct gates.
+- Documentation-only update; no Rust, Workbench or runtime source changes and no new compile/test result are claimed.
+
 ## v0.0.102 — record full shared-origin multi-instance lifecycle runtime PASS
 
 - Record operator-supplied read-only runtime snapshots proving two distinct Tauri processes hold independent window leases while sharing one REH owner, localhost origin/listener and stable connection-token fingerprint.

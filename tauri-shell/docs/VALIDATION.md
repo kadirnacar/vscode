@@ -4,14 +4,22 @@ This document contains the current operator validation procedure and current evi
 
 ## Latest operator runtime update — 2026-12-27
 
-- File → Close Folder renders the empty Workbench after rebuilding and relaunching; this is an initial primary-window runtime PASS. Repeated navigation in both windows remains pending.
+- **§2.20 repeated File → Close Folder/open-folder navigation: USER-VERIFIED PASS (2026-12-27).** The operator reports repeated empty-workspace and folder-open cycles work in both primary and secondary Tauri windows.
 - Reload Window works in the running Tauri app (operator-reported runtime PASS). The supplied result does not distinguish Command Palette and extension invocation paths.
 - **Shared-origin multi-instance process lifecycle is now USER-VERIFIED PASS.** Read-only inspector snapshots confirmed two distinct Tauri processes and active primary/secondary leases sharing one REH process group, one listener on `127.0.0.1:59211`, one Workbench origin and a stable token-file fingerprint.
 - Both shutdown directions passed: secondary-first exit preserved the primary and shared REH; owner/primary-first exit released the primary lease and `runtime.lock` while the same REH PID/PGID/session and listener remained usable by the active secondary window. Closing the final secondary released all leases, stopped REH and removed the listener.
 - The earlier pre-rebuild trace stopped at `storage.applicationShared.cache.load`; the successful rebuild/retest means this is not a current failure. No root cause beyond the rebuild has been established, and no IndexedDB cursor change or data reset was made.
 - The inspector is read-only: the supplied runs report no process signals and no file or lock modifications. It fingerprints the token file without printing the token value.
-- Cross-window settings/theme/extension/authentication visibility and independent folder workflows were not established by process snapshots and remain pending.
+- Cross-window settings/theme/extension/authentication visibility and independent folder workflows were not established by these navigation/process acceptance results and remain pending.
 
+
+## v0.0.103 §2.20 repeated workspace navigation runtime acceptance — 2026-12-27
+
+- Repository branch: `feat/tauri-shell-clean-start`; HEAD `b5a9eada7fe4240399ca17558a43b10b18f997f5`; overlay `0.0.102`.
+- Staged REH package: `/Volumes/Veri/github/vscode-reh-web-darwin-arm64`; commit `8dd63f6ccfeace3ad4f52d8003ead52878ac5c23`; version `1.152.0`.
+- Operator reports all §2.20 runtime acceptance tests PASS: Close Folder renders the empty Workbench, and repeated folder open/close cycles work in both primary and secondary Tauri windows without restarting.
+- §2.19 shared-origin multi-instance lifecycle was separately accepted PASS in v0.0.102.
+- This is user-reported runtime acceptance. The supplied identity output does not include fresh `cargo fmt --check`, `cargo test`, or a new static/Web build result; those gates are not inferred. Startup-stage log lines were not separately supplied.
 
 ## v0.0.101 operator validation results — 2026-12-27
 

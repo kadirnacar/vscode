@@ -1,12 +1,12 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.102**
+**Overlay version: v0.0.103**
 
 ## Normal VS Code New Window behavior (v0.0.76)
 
 File → New Window keeps the upstream `workbench.action.newWindow` action and opens a separate Tauri application process with its own native window and WKWebView. All windows attach to one shared REH server, persistent localhost origin, connection token, `server-data`, `user-data` and installed extensions, preserving origin-scoped Workbench state instead of appearing as a reset profile. Each native process has an independent window lease; only the last application process to exit stops the shared REH server.
 
-File → Close Folder now has an operator-confirmed initial runtime pass after a fresh rebuild: the empty Workbench renders instead of remaining white. Repeat navigation in both windows remains part of acceptance; see [WORKBENCH-WORKSPACE-NAVIGATION.md](docs/WORKBENCH-WORKSPACE-NAVIGATION.md).
+File → Close Folder now has an operator-confirmed runtime PASS for repeated open/close navigation in both primary and secondary Tauri windows (2026-12-27). The same WKWebView renders the empty Workbench and can open another folder without restarting; see [WORKBENCH-WORKSPACE-NAVIGATION.md](docs/WORKBENCH-WORKSPACE-NAVIGATION.md).
 
 The original Workbench **Reload Window** command is preserved. The operator now reports that Reload Window works in the Tauri app (2026-12-27). Its Tauri path waits up to five seconds for the normal storage flush, then reloads even if that flush rejects or remains pending; the condition is logged. Ordinary browser sessions retain the upstream awaited-flush behavior. A timeout is a liveness fallback, not a storage durability guarantee; see §2.21 in the roadmap.
 

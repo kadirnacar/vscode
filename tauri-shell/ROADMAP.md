@@ -2,7 +2,7 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.102  
+**Roadmap revision:** 0.0.103  
 **Baseline branch:** feat/tauri-shell-clean-start  
 **Latest operator-verified source baseline before v0.0.65:** 767205387302580d0c20d8ec740b91298736f197  
 **Audit date:** 2026-12-27  
@@ -10,11 +10,11 @@
 
 ---
 
-## Current focus — Phase 1 native-shell acceptance (v0.0.102)
+## Current focus — native macOS menubar interactive acceptance (v0.0.103)
 
 The shared-origin multi-instance process lifecycle in §2.19 is now **USER-VERIFIED PASS (2026-12-27)**. Operator snapshots proved two distinct Tauri processes holding separate window leases against one REH process, one localhost origin/listener and one stable connection-token fingerprint. Both shutdown orders were exercised: closing the secondary while the primary remained, and closing the REH-owner/primary first while the secondary remained. In both cases the shared REH stayed available to the surviving window; quitting the final window released all leases, stopped the REH process group and removed the listener. See [MULTI-INSTANCE-RUNTIME-V0.0.76.md](docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md) and [VALIDATION.md](docs/VALIDATION.md).
 
-The next runtime priority is repeated File → Close Folder / open-folder navigation in both primary and secondary windows (§2.20), followed by the remaining interactive native-menubar acceptance (§2.16). Cross-window settings/theme/extension/authentication visibility and independent folder workflows have not been demonstrated by the supplied process snapshots and remain separate acceptance items.
+The operator now reports **§2.20 repeated empty-workspace navigation FULL PASS (2026-12-27)**: Close Folder → empty Workbench → open another folder works repeatedly in both primary and secondary Tauri windows. The runtime used repository HEAD `b5a9eada7fe4240399ca17558a43b10b18f997f5`, overlay `0.0.102`, and staged REH package commit `8dd63f6ccfeace3ad4f52d8003ead52878ac5c23` / version `1.152.0`. §2.19 shared-origin multi-instance process lifecycle is also USER-VERIFIED PASS. The immediate priority is now §2.16 interactive native macOS menubar acceptance, proceeding menu-by-menu using [MENUBAR-ACCEPTANCE.md](docs/MENUBAR-ACCEPTANCE.md). Cross-window settings/theme/extensions/authentication visibility and independent folder workflows remain separate pending scope.
 
 
 The strict macOS dependency-install failure persists after serializing the build and remote native pnpm roots. The direct Node smoke test of remote/.pnpmfile.mjs and hooks.updateConfig({}) passes, but the actual pnpm install still fails with ERR_PNPM_PNPMFILE_FAIL / Broken pipe (os error 32). pnpm 12.26.0 source shows that a broken pipe may arise while the CLI writes a request to its NodeWorker stdin; this indicates that the worker closed before accepting the request, rather than proving the hook body threw. v0.0.97 restores normal postinstall scheduling and adds minimal CommonJS, ESM, and real-TypeScript-import NodeWorker probes to diagnose-remote-pnpm-hook.sh. The operator must run the expanded diagnostic and share its probe matrix before a hook bypass or environment change is considered. The v0.0.95 STEP 18 source corrections remain in place and await operator validation.
@@ -23,12 +23,12 @@ The strict macOS dependency-install failure persists after serializing the build
 - [x] Preserve same-WebView empty-workspace navigation and separate-process New Window semantics in one patcher.
 - [x] Add focused URL-state and startup-stage helper tests.
 - [x] Instrument BrowserMain, IndexedDB, profile, workspace/storage and user-data startup stages only in Tauri.
-- [ ] Operator runs overlay and native-menubar validators.
-- [ ] Operator rebuilds/restages Web/REH and supplies startup-stage logs after File → Close Folder.
-- [ ] Identify the first pending/failed startup operation and implement a narrow correction without clearing user data.
-- [ ] Runtime-accept repeated empty-workspace/open-folder transitions in both primary and secondary Tauri windows.
+- [x] Operator static overlay/native-menubar contract validation was included in the v0.0.101 full static validator (`[PASS] Overlay static validation complete`); a fresh current-source run remains a separate preflight for §2.16.
+- [x] Operator rebuilt/restaged Web/REH and confirmed the package commit/version used for §2.20 (1.152.0; exact commit recorded in `docs/VALIDATION.md`).
+- [x] Repeated runtime navigation now passes; no storage workaround, IndexedDB edit or user-data reset was needed. Startup-stage log lines were not separately supplied.
+- [x] Runtime-accept repeated empty-workspace/open-folder transitions in both primary and secondary Tauri windows (operator-reported PASS, 2026-12-27).
 
-**Acceptance state:** source committed in v0.0.83; local static validation, Web/REH build, Cargo checks and macOS runtime acceptance remain pending.
+**Acceptance state:** §2.20 runtime navigation is USER-VERIFIED PASS. Current-source Cargo checks and a fresh static/Web build remain separate gates; §2.16 interactive native-menubar acceptance is the next runtime task.
 
 ## 1. Product vision and non-negotiable constraints
 
@@ -330,7 +330,7 @@ The Extensions view was empty because the generated REH product metadata had no 
 
 ## 2.16 Native macOS menubar item-by-item acceptance (v0.0.69)
 
-**Status: SOURCE CONTRACT GATE IMPLEMENTED; interactive acceptance remains pending.**
+**Status: SOURCE CONTRACT GATE PASS; interactive item-by-item acceptance IN PROGRESS (2026-12-27).**
 
 The current bridge mirrors eight actual VS Code menubar MenuIds (File, Edit, Selection, View, Go, Debug/Run, Terminal and Help), the Preferences submenu, and native Window roles. Every leaf Workbench item is sent through its original `MenuItemAction.run()`; nested `SubmenuItemAction` entries are recursively resolved. Tauri renders the menu, retains enablement/check state and supported single-stroke accelerators, and routes clicks back through unique action tokens.
 
@@ -348,8 +348,8 @@ The executable validator checks the native menu source contract and DTO deserial
 - [x] Operator reports all Edit menu actions work and Selection menu operations are stable (2026-12-27).
 - [x] Operator reports the remaining menus behave normally in the smoke test, with the File/New Window failures below excluded.
 - [ ] Confirm the File menu contains only one canonical workspace-close action and that it runs the upstream `workbench.action.closeFolder` command.
-- [ ] Confirm workspace emptying returns to the rendered empty Workbench and another folder can be opened without restarting; see §2.20.
-- [ ] Confirm New Window launches a second independent Tauri application process and REH runtime; see §2.19.
+- [x] Confirm workspace emptying returns to the rendered empty Workbench and another folder can be opened without restarting; repeated in primary and secondary windows, see §2.20.
+- [x] Confirm New Window launches a second independent Tauri application process attached to the one shared REH runtime; see §2.19.
 - [ ] Operator completes every remaining currently visible enabled menu item and nested child in `docs/MENUBAR-ACCEPTANCE.md`, marking context-dependent items N/A only with a recorded reason.
 - [ ] Verify context refresh, extension-contributed menu additions/removal, single-stroke accelerators, multi-stroke Workbench chords, native external links, notification, Window roles, Dock reopen and Quit cleanup.
 
@@ -431,18 +431,20 @@ Remaining operator acceptance (not established by these process snapshots):
 
 ## 2.20 Empty-workspace navigation and Workbench bootstrap diagnosis (v0.0.83)
 
-**Status: INITIAL PRIMARY-WINDOW RUNTIME PASS after rebuild; repeated multi-window acceptance pending.**
+**Status: REPEATED PRIMARY- AND SECONDARY-WINDOW RUNTIME ACCEPTANCE USER-VERIFIED PASS (2026-12-27).**
 
-The operator reports that after rebuilding and relaunching, File → Close Folder now renders the empty Workbench rather than leaving a white page. A previous pre-rebuild trace had shown `storage.applicationShared.cache.load` pending, but the successful rebuild/retest means that trace is not a current failure and does not prove an IndexedDB defect. No cursor-tracing or storage-behavior workaround is being added. Still verify repeated close/open cycles and the same behavior in the secondary Tauri window.
+The operator confirms repeated File → Close Folder → rendered empty Workbench → open another folder cycles work in both primary and secondary Tauri windows without restarting. The app remains on the shared authenticated REH origin. The runtime used repository HEAD `b5a9eada7fe4240399ca17558a43b10b18f997f5`, overlay `0.0.102`, and staged REH package commit `8dd63f6ccfeace3ad4f52d8003ead52878ac5c23` / version `1.152.0`. (The full REH commit is recorded in the validation evidence below.)
+
+The earlier pre-rebuild `storage.applicationShared.cache.load` trace remains historical only; the successful repeated runtime acceptance does not establish an IndexedDB defect or a storage-code root cause. No cursor tracing, fallback or storage reset was introduced.
 
 - [x] Consolidate Tauri empty-workspace and New Window routing into one idempotent patcher.
 - [x] Remove action-specific native-menu tracing; preserve standard `MenuItemAction.run().catch(...)`.
 - [x] Add focused route URL and startup-stage helper tests.
 - [x] Add Tauri-only timings for BrowserMain, IndexedDB, profile, workspace/storage and user-data stages.
 - [x] Operator rebuilt/relaunched and reports File → Close Folder now renders the empty Workbench (2026-12-27); no root cause beyond the rebuild is established.
-- [ ] Repeat open/close navigation with another folder in the primary window and in the secondary Tauri window.
-- [ ] Confirm `cargo fmt --check`, static validation and runtime acceptance on the same current source/package identity.
-- [ ] Verify the empty Workbench renders, another folder opens, and repeated navigation works in primary and secondary windows.
+- [x] Repeat open/close navigation with another folder in the primary window and in the secondary Tauri window (operator-reported PASS, 2026-12-27).
+- [ ] Confirm `cargo fmt --check` and `cargo test` on the exact current source revision; these remain a separate Rust gate unless separately reported.
+- [x] Verify the empty Workbench renders, another folder opens, and repeated navigation works in primary and secondary windows (operator-reported PASS, 2026-12-27).
 
 See [WORKBENCH-WORKSPACE-NAVIGATION.md](docs/WORKBENCH-WORKSPACE-NAVIGATION.md) for the acceptance matrix.
 
@@ -839,14 +841,14 @@ Continue Phase 1. The shared-origin New Window process lifecycle is now USER-VER
 
 1. **Rust foundation — historical operator PASS:** earlier formatting/test results exist, but they are not a fresh validation of the current source revision. Obtain current `cargo fmt --check` and `cargo test` output before a current Rust-gate claim.
 2. **Shared-origin New Window — MULTI-PROCESS LIFECYCLE USER-VERIFIED PASS:** two distinct Tauri processes share one REH server/origin/token; secondary-first and owner-first exit both preserve the shared server for the surviving window; the last exit stops it. Cross-window settings/theme/extensions/authentication and independent folder workflows remain pending.
-3. **Empty-workspace navigation — INITIAL PRIMARY-WINDOW PASS after rebuild:** File → Close Folder renders the empty Workbench. Repeat open/close navigation with another folder in primary and secondary windows; the earlier storage-stage stall remains pre-rebuild evidence, not a confirmed current defect. See §2.20 and [WORKBENCH-WORKSPACE-NAVIGATION.md](docs/WORKBENCH-WORKSPACE-NAVIGATION.md).
+3. **Empty-workspace navigation — REPEATED PRIMARY- AND SECONDARY-WINDOW RUNTIME PASS:** Close Folder renders the empty Workbench, another folder can be opened without restarting, and the cycle was repeated in both windows. Runtime package identity is recorded in `docs/VALIDATION.md`; see §2.20 and [WORKBENCH-WORKSPACE-NAVIGATION.md](docs/WORKBENCH-WORKSPACE-NAVIGATION.md).
 4. **Tauri Reload Window — OPERATOR-REPORTED RUNTIME PASS; STATIC VALIDATION PASS:** the five-second Tauri flush fallback is active; Command Palette versus extension invocation and REH reconnection remain separate focused checks.
 5. **Workbench startup diagnostics — IMPLEMENTED in v0.0.83:** stage instrumentation and helper tests exist; fresh logs from repeated Close Folder/open-folder cycles are pending.
 6. **GitHub Authentication persistence — USER-VERIFIED PASS:** the operator reported persistence through a full application restart with the Keychain-backed provider; per-window visibility is still part of the §2.19 sharing matrix.
 7. **Native menubar — PARTIAL USER-VERIFIED SMOKE:** preserve upstream actions, canonical File menu entries, action-token transport and standard action callback execution. Continue per-item macOS acceptance.
 8. **Platform expansion — ANALYSIS DOCUMENTED, IMPLEMENTATION PENDING:** Linux x86_64 is the first additional candidate; Windows x86_64/MSVC requires its own process and credential-store implementation.
 
-Overlay v0.0.101's full static validator ended with `[PASS] Overlay static validation complete`. That validator explicitly does not compile Rust or the VS Code TypeScript bundle. The v0.0.102 update is documentation-only; it does not change runtime code and does not add fresh Cargo or Web/REH build evidence.
+Overlay v0.0.101's full static validator ended with `[PASS] Overlay static validation complete`; it does not compile Rust or the VS Code TypeScript bundle. v0.0.102 recorded §2.19 lifecycle acceptance, and v0.0.103 records the operator-reported §2.20 repeated navigation PASS. Both updates are documentation-only and add no new Cargo or Web/REH build result.
 
 
 ## 8. Key project documentation
