@@ -1,3 +1,23 @@
+## v0.0.77 — primary/secondary window Close Folder differential result — 2026-12-27
+
+Operator follow-up after the v0.0.77 host-route change:
+
+- [ ] File → Close Folder in the first-launched (primary) Tauri window — **FAIL**: the folder remains open.
+- [x] File → Close Folder in the folder opened from File → New Window — **PASS**: the secondary Tauri window returns to its empty-workspace state.
+- [x] File → New Window — **PASS**: the second Tauri window opens.
+
+This is a differential runtime result, not evidence that all windows share the same live Workbench bundle or that the owner/attached lifecycle is faulty. In the current Rust startup path, the primary normally runs `ServerMode::Owner` and a later New Window normally runs `ServerMode::Attached`; both WebViews execute the same BrowserHostService adapter. The direct Close Folder adapter itself does not branch on this Rust mode.
+
+**Next diagnostic gate before another behavioral patch:**
+1. Fully quit every Tauri application process with Cmd+Q; the red close button only hides the macOS app.
+2. Confirm the final app exit has stopped the old shared REH process, then launch only the current branch build.
+3. Confirm the startup log shows exactly one shared REH owner and the subsequent new window attaches to the same origin/port.
+4. Retest Close Folder in the primary while the secondary remains open, then in the secondary. Both windows must be served by the same package identity and same REH runtime.
+5. If primary still fails after this cold start, capture the primary app's Workbench console and shared REH session logs; continue by tracing the native menu action-token callback vs the BrowserHostService route.
+
+Do not change the shared runtime shutdown/ownership implementation solely from the current observation. The same-window navigation route is common to both modes, and changing owner shutdown behavior without evidence could stop the backend used by the secondary window.
+
+---
 ## v0.0.77 — direct same-WebView Close Folder correction — 2026-12-27
 
 Operator runtime report after the v0.0.76 rebuild:
