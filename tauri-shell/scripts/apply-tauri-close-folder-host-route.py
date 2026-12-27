@@ -86,9 +86,21 @@ def main() -> int:
             raise SystemExit(f"[FAIL] {MARKER} has an invalid force-reuse route boundary.")
 
         existing_route = source[route_start:route_end]
-        if "await this.handleExpectedShutdown(ShutdownReason.LOAD)" in existing_route:
-            # Migrate old marker-tagged source. The marker alone is not proof that
-            # the direct-navigation implementation is present.
+        expected = (
+            "console.info('[Code - OSS Tauri][Close Folder][host] parsing current workspace URL')",
+            "console.info('[Code - OSS Tauri][Close Folder][host] preserving empty-window payload')",
+            "buildTauriWorkspaceNavigationUrl(currentUrl, undefined, payload)",
+            "mainWindow.location.href = targetUrl.toString();",
+            "direct navigation failed before URL assignment",
+        )
+        absent = [value for value in expected if value not in existing_route]
+        needs_migration = (
+            "await this.handleExpectedShutdown(ShutdownReason.LOAD)" in existing_route
+            or bool(absent)
+        )
+        if needs_migration:
+            # Migrate any marker-tagged route that still awaits shutdown or
+            # predates the instrumented direct-navigation implementation.
             source = source[:route_start] + DIRECT_ROUTE_BODY + source[route_end:]
             source = source.replace(
                 "\t\t// Complete the normal expected-load shutdown, then navigate this\n"
@@ -99,22 +111,9 @@ def main() -> int:
                 1,
             )
             target.write_text(source, encoding="utf-8")
-            print(f"[PASS] Migrated legacy {MARKER} route; removed the awaited LOAD storage flush.")
+            print(f"[PASS] Migrated legacy/incomplete {MARKER} route to instrumented direct navigation.")
         else:
-            expected = (
-                "console.info('[Code - OSS Tauri][Close Folder][host] parsing current workspace URL')",
-                "console.info('[Code - OSS Tauri][Close Folder][host] preserving empty-window payload')",
-                "buildTauriWorkspaceNavigationUrl(currentUrl, undefined, payload)",
-                "mainWindow.location.href = targetUrl.toString();",
-                "direct navigation failed before URL assignment",
-            )
-            absent = [value for value in expected if value not in existing_route]
-            if absent:
-                raise SystemExit(
-                    f"[FAIL] {MARKER} exists but its direct-navigation implementation is incomplete: "
-                    + "; ".join(absent)
-                )
-            print(f"[SKIP] {MARKER} direct-navigation implementation is already applied.")
+            print(f"[SKIP] {MARKER} instrumented direct-navigation implementation is already applied.")
         return 0
 
     if IMPORT_STATEMENT not in source:
