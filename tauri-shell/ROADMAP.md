@@ -2,7 +2,7 @@
 
 **Authoritative plan:** this file defines the only active development phases and their acceptance gates. Historical implementation and operator evidence are retained in the linked architecture, changelog, validation and acceptance documents; they are not an active pre-release backlog.
 
-**Roadmap revision:** 0.0.110  
+**Roadmap revision:** 0.0.111  
 **Branch:** `feat/tauri-shell-clean-start`  
 **Repository:** https://github.com/kadirnacar/vscode  
 **Target sequence:** macOS Apple Silicon production release → Linux/Windows ports → GitHub Release publication  
@@ -28,17 +28,15 @@ Phases 0–3 describe completed implementation history and accepted product beha
 
 ## Phase 5 — Production packaging and release
 
-**Current phase.** The first unresolved build blocker is the pnpm 12 NodeWorker failure in the remote workspace install:
+**Current phase.** The previous pnpm 12 remote NodeWorker failure (`ERR_PNPM_PNPMFILE_FAIL` / `Broken pipe (os error 32)`) did not reproduce in the operator's latest diagnostic run. The operator reports `bash ./tauri-shell/scripts/diagnose-remote-pnpm-hook.sh` completed successfully; that script exercises the direct hook smoke test, CommonJS worker, minimal ESM worker, real `nativeBuildEnv.ts` worker and the actual remote frozen-lockfile install. No pnpm hook, pinned toolchain or lockfile change was made. Record this as a successful diagnostic/install run, not proof that the earlier failure's root cause has been identified.
 
-`ERR_PNPM_PNPMFILE_FAIL` / `Broken pipe (os error 32)`.
-
-The direct hook smoke test is not sufficient evidence because it does not exercise pnpm's NodeWorker. Diagnose the CommonJS, minimal ESM and real `nativeBuildEnv.ts` worker probes in `scripts/diagnose-remote-pnpm-hook.sh`. Do not bypass the pnpmfile hook, silently switch package managers, alter the pinned Node/pnpm versions, or rewrite the lockfile without evidence identifying the cause.
+The next dependency gate is the root workspace `corepack pnpm install --frozen-lockfile`, followed by the ordered Web/REH compile and staging steps. Do not bypass the pnpmfile hook, silently switch package managers, alter pinned Node/pnpm versions, or rewrite lockfiles.
 
 ### 5.1 — Reproducible Web/REH inputs
 
-- [ ] Identify which isolated pnpm NodeWorker probe first fails and preserve its log and exact Node/pnpm/runtime identity.
-- [ ] Root-cause and correct the remote `.pnpmfile.mjs` / NodeWorker failure; rerun the real frozen-lockfile remote install.
-- [ ] Run the frozen-lockfile workspace install without modifying the committed lockfiles.
+- [x] Run the isolated CommonJS, minimal ESM and real `nativeBuildEnv.ts` NodeWorker probes; operator reports the diagnostic command completed successfully and the real remote frozen-lockfile install passed.
+- [x] Re-run the real remote frozen-lockfile install successfully. The previous Broken pipe failure did not reproduce in this run; no hook/toolchain/lockfile workaround was introduced.
+- [ ] Run the root workspace `corepack pnpm install --frozen-lockfile` without modifying the committed lockfiles.
 - [ ] Apply the Tauri Workbench integrations using the repository-owned patchers and inspect the resulting source diff.
 - [ ] Run `pnpm run compile-web` before the macOS Web/REH package task; confirm the TypeScript browser entry and `typescript/tsserver.web.js` are included.
 - [ ] Build the Web/REH server from the exact checkout commit, stage it with `copy-server-bundle.sh`, and verify staged identity, launcher, Node runtime, server entrypoint, browser extensions and executable permissions.
