@@ -553,7 +553,7 @@ fn collect_initial_open_paths() -> Vec<PathBuf> {
     collect_existing_open_paths(std::env::args_os().skip(1))
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(any(not(target_os = "macos"), test))]
 fn collect_existing_open_paths<I>(arguments: I) -> Vec<PathBuf>
 where
     I: IntoIterator<Item = std::ffi::OsString>,
