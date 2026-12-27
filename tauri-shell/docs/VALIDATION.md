@@ -168,9 +168,7 @@ error[E0599]: no method named `current_workbench_url` found for struct `State<'_
 
 Root cause: `ServerProcess::current_workbench_url()` existed in `src/server/runtime/process.rs` but was guarded by `#[cfg(test)]`, while the production `open_external_url` command calls it. This made the accessor available to unit tests but absent from normal application builds.
 
-**Correction committed:** removed the `#[cfg(test)]` guard from the existing read-only accessor in commit `11e4efd32a58d12aab49e48fc74346a954936cdb`. Its mutex-protected clone/error behavior is unchanged. This source correction has not yet been compiled on the operator's Mac.
-
-**Next operator action:** pull the branch update, then rerun the same Ad-Hoc build command documented in `docs/IMPLEMENTATION-PLAN.md`. If it succeeds, run the app-bundle verifier, `codesign --verify --deep --strict`, `hdiutil verify`, and record both artifact paths and SHA-256 hashes. The `.app`/`.dmg` result remains **pending**; no build, signature or artifact PASS is inferred from the source edit.
+**Correction committed:** removed the `#[cfg(test)]` guard from the existing read-only accessor in commit `11e4efd32a58d12aab49e48fc74346a954936cdb`. Its mutex-protected clone/error behavior is unchanged. At the time of that correction, a local compile was still pending; the operator subsequently reran the build successfully and completed app/DMG integrity verification, as recorded in the following PASS section. The initial compile failure is retained here as historical evidence and is no longer the current build status.
 
 Ad-Hoc signing deliberately does not satisfy the separate Developer ID/notarized public-production release gate. The strict `validate-all-macos-no-skip.sh` runner remains for that optional future distribution path and must not be used for the current no-Apple-credentials request.
 ## Local Ad-Hoc macOS `.app` and `.dmg` — operator PASS (2026-12-28)
