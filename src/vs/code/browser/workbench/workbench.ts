@@ -531,7 +531,12 @@ class WorkspaceProvider implements IWorkspaceProvider {
 	}
 
 	async open(workspace: IWorkspace, options?: { reuse?: boolean; payload?: object }): Promise<boolean> {
-		if (options?.reuse && !options.payload && this.isSame(this.workspace, workspace)) {
+		// TAURI_CLOSE_FOLDER_STALE_INITIAL_WORKSPACE_GUARD_V0_0_76
+		// WorkspaceProvider.workspace is the initial URL workspace. It does not
+		// track later in-WebView folder changes, so it cannot short-circuit a
+		// Tauri transition back to the empty workspace.
+		const isTauriWorkspaceNavigation = !!(mainWindow as Window & { __TAURI__?: unknown }).__TAURI__;
+		if (options?.reuse && !options.payload && this.isSame(this.workspace, workspace) && (!isTauriWorkspaceNavigation || !!workspace)) {
 			return true; // return early if workspace and environment is not changing and we are reusing window
 		}
 

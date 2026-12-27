@@ -45,6 +45,7 @@ import { VSBuffer } from '../../../../base/common/buffer.js';
 import { MarkdownString } from '../../../../base/common/htmlContent.js';
 import { CancellationToken } from '../../../../base/common/cancellation.js';
 import { showBrowserToast } from './toasts.js';
+import { buildTauriWorkspaceNavigationUrl } from './tauriWorkspaceNavigation.js';
 
 enum HostShutdownReason {
 
@@ -483,6 +484,21 @@ export class BrowserHostService extends Disposable implements IHostService {
 		// Match desktop VS Code: an empty New Window is a distinct application
 		// instance, not a route change in the current WKWebView.
 		const tauri = (mainWindow as Window & { __TAURI__?: { core?: { invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> } } }).__TAURI__;
+		// TAURI_CLOSE_FOLDER_DIRECT_HOST_ROUTE_V0_0_77
+		// File -> Close Folder is the force-reuse empty-window request.
+		// Complete the normal expected-load shutdown, then navigate this
+		// WKWebView directly; do not depend on WorkspaceProvider's cached
+		// initial URL workspace to decide whether the transition is needed.
+		if (tauri?.core?.invoke && options?.forceReuseWindow) {
+			await this.handleExpectedShutdown(ShutdownReason.LOAD);
+			const targetUrl = buildTauriWorkspaceNavigationUrl(
+				new URL(mainWindow.location.href),
+				undefined,
+				this.preservePayload(true /* empty window */, options)
+			);
+			mainWindow.location.href = targetUrl.toString();
+			return;
+		}
 		if (tauri?.core?.invoke && !options?.forceReuseWindow) {
 			await tauri.core.invoke<void>('open_new_window', { payload: this.preservePayload(true /* empty window */, options) });
 			return;
