@@ -2,7 +2,7 @@
 
 **Authoritative plan:** this file defines the only active development phases and their acceptance gates. Historical implementation and operator evidence are retained in the linked architecture, changelog, validation and acceptance documents; they are not an active pre-release backlog.
 
-**Roadmap revision:** 0.0.115  
+**Roadmap revision:** 0.0.116  
 **Branch:** `feat/tauri-shell-clean-start`  
 **Repository:** https://github.com/kadirnacar/vscode  
 **Target sequence:** macOS Apple Silicon production release → Linux/Windows ports → GitHub Release publication  
@@ -30,7 +30,9 @@ Phases 0–3 describe completed implementation history and accepted product beha
 
 **Current phase.** The operator confirms that, after updating the checkout, `build-web-runtime-macos-arm64.sh` and `copy-server-bundle.sh` were run again and both completed successfully (2026-12-28). The user did not include the new checkout SHA, `product.json.commit`/version, file count or full build output in this confirmation, so the latest exact source/REH identity is not yet recorded as independently evidenced. The strict release pipeline below reruns both scripts and checks the staged and embedded REH identities against the exact checkout HEAD before packaging.
 
-The next gate is the full `./tauri-shell/scripts/validate-all-macos-no-skip.sh` pipeline on Apple Silicon. It performs locked dependency installation, script/source validation, complete Rust/TypeScript/upstream test suites, fresh Web/REH build and staging, checkout/package identity checks, then builds the `.app` and `.dmg`, separately notarizes/staples the DMG and verifies signatures, Gatekeeper, disk-image integrity and release manifest. A valid Developer ID Application identity and one complete Apple notarization credential tuple are required.
+The release pipeline is currently **blocked at signing preflight**. The operator's `security find-identity -v -p codesigning` output contains only an `Apple Development` identity; it contains no `Developer ID Application` identity. The `git status`/`git diff` check was clean and checkout HEAD was `0847c30e213ec3cb3fd624f3ab0e33ffbfdb7661`. Do not start the production runner until a valid Developer ID Application identity is installed and selected, and one complete notarization credential tuple is configured. The operator has not yet reported whether the notarization tuple exists.
+
+After that prerequisite is met, the full `./tauri-shell/scripts/validate-all-macos-no-skip.sh` pipeline on Apple Silicon performs locked dependency installation, script/source validation, complete Rust/TypeScript/upstream test suites, fresh Web/REH build and staging, checkout/package identity checks, then builds the `.app` and `.dmg`, separately notarizes/staples the DMG and verifies signatures, Gatekeeper, disk-image integrity and release manifest.
 
 ### 5.1 — Reproducible Web/REH inputs
 
@@ -53,7 +55,10 @@ The next gate is the full `./tauri-shell/scripts/validate-all-macos-no-skip.sh` 
 
 ### 5.3 — Developer ID signing, notarization and Gatekeeper
 
-- [ ] Sign the application with a valid **Developer ID Application** identity and hardened runtime.
+- [x] Run `security find-identity -v -p codesigning`; operator output contained only `Apple Development`, so production signing preflight is **BLOCKED** (no Developer ID Application identity is installed).
+- [ ] Obtain/install a valid **Developer ID Application** identity and set `APPLE_SIGNING_IDENTITY` to its exact identity name.
+- [ ] Confirm one complete notarization credential tuple is configured (API key or Apple ID); no credential values should be shared.
+- [ ] Sign the application with the valid identity and hardened runtime.
 - [ ] Submit the `.app` to Apple notarization and staple/validate its ticket.
 - [ ] Sign the final `.dmg` with Developer ID, submit the DMG as a separate notarization submission, and staple/validate that ticket independently.
 - [ ] Run strict signature verification, Gatekeeper assessment for the app and DMG, and `hdiutil verify` for the disk image.
