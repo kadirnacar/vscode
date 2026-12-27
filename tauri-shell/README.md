@@ -1,6 +1,6 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.107**
+**Overlay version: v0.0.110**
 
 ## Normal VS Code New Window behavior (v0.0.76)
 
@@ -48,7 +48,7 @@ Native Workbench patchers, MenuRegistry bridge source, Rust native-menu IPC, sco
 
 ## GitHub Authentication startup ordering (v0.0.57)
 
-The REH server identifies its Web Workbench as `server-distro`. During early startup, the default-account service previously requested GitHub provider activation with the Immediate mode used for desktop remote connections. That mode can defer an activation event while the REH Remote Extension Host is still starting. The overlay now requests normal activation only for Web `server-distro`, allowing the event to be delivered through the ready remote host. Desktop remote behavior is unchanged. This is an activation-order correction, not an authentication bypass or a feature opt-out. GitHub sign-in and Agent Host session behavior remain pending operator runtime acceptance after a v0.0.57 rebuild.
+The REH server identifies its Web Workbench as `server-distro`. During early startup, the default-account service previously requested GitHub provider activation with the Immediate mode used for desktop remote connections. That mode can defer an activation event while the REH Remote Extension Host is still starting. The overlay now requests normal activation only for Web `server-distro`, allowing the event to be delivered through the ready remote host. Desktop remote behavior is unchanged. This is an activation-order correction, not an authentication bypass or a feature opt-out. Later operator runtime evidence confirms GitHub sign-in, Agent Host session behavior and the post-authentication Skills/MCP inventory; see docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md.
 
 ## Tauri REH notification IPC policy (v0.0.56)
 
@@ -58,17 +58,19 @@ The active Workbench page is served from the REH server over `http://127.0.0.1:<
 
 Every shell script under `tauri-shell/scripts/` is committed with executable mode. The full overlay validator checks that permission and shell syntax before running feature regressions.
 
-## Production release bundle integrity (v0.0.27)
+## Production release bundle integrity and distribution
 
-Production builds require a staged, identity-verified VS Code Web/REH server package under src-tauri/resources/vscode-server-web. The Tauri build script validates product identity, launcher, Node runtime, server entrypoint, browser extension directory and target architecture. It does not require Copilot Chat to be absent or remove upstream Copilot product metadata. It embeds the staged server commit and version into the Rust binary.
+Production builds resolve the Web/REH server only from \`Contents/Resources/resources/vscode-server-web/\`. The staged package identity is embedded at build time and rechecked at runtime; the release verifier also compares staged and embedded \`product.json\` commit/version, app and Node arm64 architecture, required runtime files and browser extension assets.
 
-Release runtime resolution is strict: it ignores development checkout candidates, rejects VSCODE_TAURI_SERVER_DIR, and loads only Contents/Resources/resources/vscode-server-web inside the packaged application. The runtime checks the package identity, required files, executable permissions, and resource path containment before launching the server.
+Phase 5 creates both \`.app\` and \`.dmg\` from one source checkout. The app is Developer ID signed with hardened runtime and notarized by the Tauri build. The final DMG is signed and submitted separately to notarization, then stapled and validated independently. Strict codesign, Gatekeeper, stapler and \`hdiutil verify\` checks produce a release manifest and SHA-256 checksum files.
 
-After cargo tauri build --target aarch64-apple-darwin, verify the produced app bundle:
+Run the operator acceptance pipeline:
 
-    ./tauri-shell/scripts/verify-release-bundle.sh "tauri-shell/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Code - OSS (Tauri).app"
+\`\`\`bash
+./tauri-shell/scripts/validate-all-macos-no-skip.sh
+\`\`\`
 
-The verifier compares the app's embedded REH identity with the staged source, checks the app executable and packaged Node runtime for arm64, validates required server components, and rechecks browser extension entrypoints. It does not perform code signing, notarization, or a clean-machine runtime test; those remain later release gates.
+For final artifact verification, see \`docs/RELEASE-BUNDLE-INTEGRITY.md\`. Clean-machine installation and upgrade/rollback/uninstall data-preservation tests remain explicit Phase 5 operator acceptance gates; no result is inferred from building the app.
 
 ## Icon asset tracking correction (v0.0.29)
 
@@ -358,7 +360,6 @@ The TypeScript browser entry is built by the separate `pnpm run compile-web` tas
 
 ## Current limitations
 
-- Native `File → Open Folder…` is implemented in the overlay but requires runtime verification on the Mac after `cargo tauri dev`.
 - Full VS Code keyboard chord forwarding (including `Cmd+K` chords) is not yet implemented.
 - The included icon is prototype branding; replace it with final product artwork before public distribution.
 - xterm.js/WebGL fallback behavior on WKWebView is not validated yet.
@@ -378,23 +379,20 @@ Run the current-session diagnostics with:
 The code's process-group supervision still requires a real macOS acceptance test: run the app, quit normally with Cmd+Q, then check that the launcher, server-main, file watcher, Extension Host and PTY Host processes from that run are gone. Agent Host is a normal VS Code feature process when requested by the Workbench; it is not suppressed by the Tauri shell.
 
 
-## Per-instance runtime locks and crash recovery (v0.0.74)
+## Shared REH runtime ownership and multi-window lifecycle
 
-The original Tauri process remains the primary instance and keeps the existing `~/Library/Application Support/com.kadirnacar.code-tauri/runtime.lock` path. Every File → New Window process has a UUID and uses its own `instances/<uuid>/runtime.lock`, server-port, server-data, logs and connection-token files. The durable `user-data` and `extensions` directories remain shared. The stable Keychain identity keeps extension secrets outside those per-instance folders.
+Each Tauri application process owns a native window and an independent window lease. The windows attach to one shared REH process and one stable Workbench origin. The shared runtime owns the single \`runtime.lock\`, server port, connection token, server-data, user-data, installed extensions and per-session output logs.
 
-A second launch with the same instance UUID exits rather than sharing that REH runtime. A normal New Window gets a new UUID and therefore owns a separate lock and process group. The lock descriptor is close-on-exec and is not inherited by Node.js descendants.
+A newly opened window joins the running server only after validating the recorded owner process, PID/PGID, session and canonical server executable. Closing a window releases only that process's lease. The REH process remains alive while any lease is active; the final window release triggers shared runtime shutdown. The owner-first and secondary-first shutdown orderings have both passed operator acceptance, including last-window cleanup.
 
-Each lock records a starting session UUID/executable before spawn and the active launcher PID/PGID immediately after spawn. Startup scans known sibling instances: a lock returning `WouldBlock` belongs to a live sibling and is left untouched; an available lock is acquired and the existing recovery path verifies the process group using `ps`, the exact server executable/server-main path and session ID before terminating an orphan. If a process group exists but cannot be verified or stopped, startup fails closed and leaves the record for operator inspection. A normal shutdown marks only its own runtime stopped after its process group is confirmed gone.
+The REH stdout/stderr streams are file-backed so the original Tauri process can exit without closing streams used by a surviving window. Runtime inspection is read-only and does not expose the token value:
 
-Operator commands:
-
-```bash
-./tauri-shell/scripts/inspect-runtime-ownership.sh
+\`\`\`bash
+./tauri-shell/scripts/inspect-multi-instance-runtime.sh
 ./tauri-shell/scripts/diagnose-server-startup.sh
-```
+\`\`\`
 
-Legacy orphaned processes from overlays before v0.0.11 have no ownership record; inspect and clean those once before relying on automatic recovery. Do not use broad `pkill node` commands. See `docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md` for the shared-origin multi-window acceptance matrix.
-
+Do not use broad \`pkill node\` commands. See \`docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md\` and \`docs/PHASE-2-ACCEPTANCE.md\` for the accepted lifecycle model.
 
 ## Runtime ownership hardening (v0.0.12)
 
@@ -452,11 +450,8 @@ This corrective overlay imports `NativeMenuModel` into the Rust test module, cop
 The TypeScript Workbench bridge sends `actionToken` in camelCase. The Rust native-menu action variant explicitly maps this JSON property to `action_token` (and retains the snake_case alias). Its deserialization regression test verifies tokens in top-level, nested and Preferences menu actions. Run `cargo test` on macOS; the expected suite contains 28 tests.
 
 
-## Current roadmap focus — Phase 1 Rust error boundaries (v0.0.106)
+## Current development phase — Phase 5 production packaging and release (v0.0.110)
 
-The next implementation item is a typed error model and consistent structured diagnostics at server-process and package-validation boundaries. This follows the accepted startup/module separation and state-owning APIs. No source change is included in v0.0.106; this overlay increment records §2.19/§2.21 operator acceptance and the updated roadmap focus.
+The active sequence is Phase 5 production packaging/release, Phase 6 Linux/Windows ports, then Phase 7 GitHub Release publication. Phase 4 security/privacy review is cancelled and removed, not deferred. Existing Tauri permission, token, process-ownership, Keychain and user-data boundaries remain technical implementation invariants.
 
-
-## Typed process and package boundary errors (v0.0.107)
-
-The Rust shell now classifies server package resolution/validation and REH process spawn/readiness failures with a typed boundary error. Diagnostics preserve the operation, resource and source error under the stable `[Code - OSS Tauri][boundary]` prefix; the Workbench status message remains sanitized. The implementation adds focused tests for source/context preservation and UI-message redaction. Operator validation is still required: run `validate-overlay.sh`, `cargo fmt --check` and `cargo test` on the branch before treating this change as validated.
+Phase 5 begins by diagnosing the remote pnpm NodeWorker \`ERR_PNPM_PNPMFILE_FAIL / Broken pipe (os error 32)\` using \`scripts/diagnose-remote-pnpm-hook.sh\`. After frozen-lockfile installation and exact-source Web/REH generation, the release pipeline builds, signs, notarizes and verifies both the Apple Silicon \`.app\` and \`.dmg\`, then runs clean-machine and data-preservation acceptance. See \`ROADMAP.md\`, \`docs/IMPLEMENTATION-PLAN.md\` and \`docs/VALIDATION.md\`.
