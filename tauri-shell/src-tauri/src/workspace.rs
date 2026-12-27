@@ -45,7 +45,7 @@ pub(crate) fn build_open_target_url(base_url: &Url, paths: &[PathBuf]) -> io::Re
         // path (for example `/Users/name/project.code-workspace`), not a
         // `file://` URI. WorkspaceProvider turns leading-slash values into
         // `vscode-remote://<authority>/...` URIs.
-        let workspace_path = workspace.to_string_lossy();
+        let workspace_path = remote_workspace_path(workspace);
         let mut target_url = base_url.clone();
         target_url
             .query_pairs_mut()
@@ -60,7 +60,7 @@ pub(crate) fn build_open_target_url(base_url: &Url, paths: &[PathBuf]) -> io::Re
         // `folder` is a remote absolute path, not a file URI. The web
         // Workbench recognizes a leading-slash value as a resource on its
         // configured remote authority.
-        let folder_path = folder.to_string_lossy();
+        let folder_path = remote_workspace_path(folder);
         let mut target_url = base_url.clone();
         target_url
             .query_pairs_mut()
@@ -96,7 +96,7 @@ pub(crate) fn build_open_target_url(base_url: &Url, paths: &[PathBuf]) -> io::Re
 
     let mut target_url = base_url.clone();
     if let Some(parent) = common_parent {
-        let parent_path = parent.to_string_lossy();
+        let parent_path = remote_workspace_path(parent);
         target_url
             .query_pairs_mut()
             .append_pair("folder", &parent_path);
@@ -105,6 +105,20 @@ pub(crate) fn build_open_target_url(base_url: &Url, paths: &[PathBuf]) -> io::Re
         .query_pairs_mut()
         .append_pair("payload", &payload);
     Ok(target_url)
+}
+
+/// Converts a canonical local path into the simplified remote path format
+/// understood by Workbench's WorkspaceProvider. Windows drive-letter paths
+/// need a leading slash so they are interpreted as vscode-remote paths rather
+/// than URI schemes (for example, /C:/Users/name/project).
+fn remote_workspace_path(path: &Path) -> String {
+    let value = path.to_string_lossy().replace('\\', "/");
+    let bytes = value.as_bytes();
+    if bytes.len() >= 3 && bytes[1] == b':' && bytes[2] == b'/' {
+        format!("/{value}")
+    } else {
+        value
+    }
 }
 
 fn canonicalize_open_paths(paths: &[PathBuf]) -> io::Result<Vec<PathBuf>> {
@@ -178,3 +192,26 @@ fn is_workspace_path(path: &Path) -> bool {
         .map(|extension| extension.eq_ignore_ascii_case("code-workspace"))
         .unwrap_or(false)
 }
+
+#[cfg(test)]
+mod remote_path_tests {
+    use super::remote_workspace_path;
+    use std::path::Path;
+
+    #[test]
+    fn windows_drive_paths_become_remote_absolute_paths() {
+        assert_eq!(
+            remote_workspace_path(Path::new("C:\\Users\\Developer\\project")),
+            "/C:/Users/Developer/project"
+        );
+    }
+
+    #[test]
+    fn unix_absolute_paths_remain_absolute() {
+        assert_eq!(
+            remote_workspace_path(Path::new("/home/developer/project")),
+            "/home/developer/project"
+        );
+    }
+}
+
