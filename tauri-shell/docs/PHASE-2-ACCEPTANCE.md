@@ -1,3 +1,23 @@
+## v0.0.78 Close Folder trace acceptance — 2026-12-27
+
+Latest operator report: File → Close Folder does not work in either the primary or secondary Tauri window. This supersedes the earlier v0.0.77 report where the secondary window alone passed.
+
+The source path has been traced from the native menu callback through MenuItemAction.run(), upstream CloseWorkspaceAction.run(), BrowserHostService.doOpenEmptyWindow(), expected-load state flush and the ew=true navigation. The previous direct host-route patch could not explain a no-op if the native click event never reaches it. v0.0.78 adds ordered logs at each handoff.
+
+- [x] Trace source entrypoints and option propagation in both menu and host layers.
+- [x] Add Rust native item/action-token and event-emission diagnostics.
+- [x] Add Workbench native-menu callback and action-serialization diagnostics.
+- [x] Add upstream CloseWorkspaceAction.run() and BrowserHostService route/flush/URL diagnostics.
+- [x] Add fixture assertions for trace markers and patcher idempotence.
+- [ ] Operator runs the updated static validator.
+- [ ] Operator rebuilds/restages the Web/REH package and launches a fresh Tauri app.
+- [ ] Capture the trace for Close Folder in both windows and identify the first missing stage.
+- [ ] Implement the root-cause correction based on that evidence; rerun same-window acceptance.
+
+No root cause, build result or runtime PASS is claimed yet.
+
+---
+
 ## v0.0.77 primary/secondary Close Folder differential — 2026-12-27
 
 Latest operator result:

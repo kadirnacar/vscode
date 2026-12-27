@@ -456,9 +456,15 @@ pub(crate) fn install_native_menu<R: tauri::Runtime>(app: &tauri::App<R>) -> tau
                     .lock()
                     .ok()
                     .and_then(|commands| commands.get(native_id).cloned());
-                if let Some(action_token) = action_token {
-                    if let Err(error) = app_handle.emit("tauri-native-menu-command", action_token) {
-                        eprintln!("Could not dispatch native Workbench menu action: {error}");
+                match action_token {
+                    Some(action_token) => {
+                        eprintln!("[Code - OSS Tauri][native-menu] selected item '{native_id}' maps to Workbench token '{action_token}'");
+                        if let Err(error) = app_handle.emit("tauri-native-menu-command", action_token) {
+                            eprintln!("[Code - OSS Tauri][native-menu] event emission failed: {error}");
+                        }
+                    }
+                    None => {
+                        eprintln!("[Code - OSS Tauri][native-menu] selected item '{native_id}' has no registered Workbench token");
                     }
                 }
             }

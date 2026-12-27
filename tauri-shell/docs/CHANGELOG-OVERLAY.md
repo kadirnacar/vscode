@@ -1,3 +1,14 @@
+## v0.0.78 — trace File → Close Folder end to end
+- Record the latest operator result: File → Close Folder fails in both primary and New Window Tauri processes; this supersedes the earlier secondary-window-only PASS.
+- Trace native NSMenu item ID to its Rust Workbench action-token map and Tauri event emission.
+- Trace the WebView event listener, MenuItemAction callback and upstream CloseWorkspaceAction.run() entry.
+- Trace BrowserHostService.doOpenEmptyWindow() through expected ShutdownReason.LOAD state flush, generated ew=true URL and same-WKWebView navigation assignment.
+- Extend the Workbench integration fixture and static validator to assert trace coverage and patcher idempotence.
+- No root cause is claimed until runtime logs identify the first missing trace stage. New Window and shared REH ownership behavior are not changed.
+- Requires fresh overlay validation, Web/REH rebuild/restage and macOS runtime trace. No local build/test/runtime PASS is claimed.
+
+---
+
 ## v0.0.77 — make Tauri Close Folder a direct same-WebView host transition
 
 - Record the operator's macOS runtime result: File → New Window opens a second Tauri window successfully; File → Close Folder still fails and remains unaccepted.

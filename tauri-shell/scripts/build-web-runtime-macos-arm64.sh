@@ -36,8 +36,9 @@ python3 "$SCRIPT_DIR/apply-server-distro-marketplace-auth-refresh.py" "$REPO_ROO
 python3 "$SCRIPT_DIR/apply-tauri-single-webview-close-folder.py" "$REPO_ROOT"
 python3 "$SCRIPT_DIR/apply-tauri-multi-instance-new-window.py" "$REPO_ROOT"
 python3 "$SCRIPT_DIR/apply-tauri-close-folder-host-route.py" "$REPO_ROOT"
+python3 "$SCRIPT_DIR/apply-tauri-close-folder-tracing.py" "$REPO_ROOT"
 python3 "$SCRIPT_DIR/apply-tauri-keychain-secret-storage.py" "$REPO_ROOT"
-printf '[PASS] Native dialogs, external URL, MenuRegistry, Tauri REH IPC CSP, server-distro authentication, post-auth Marketplace refresh, direct same-WebView Close Folder host route, independent-process New Window, canonical File-menu Close Folder and macOS Keychain secret-storage bridges are applied. Review git diff before committing source changes.\n'
+printf '[PASS] Native dialogs, external URL, MenuRegistry, Tauri REH IPC CSP, server-distro authentication, post-auth Marketplace refresh, direct same-WebView Close Folder host route with end-to-end tracing, independent-process New Window, canonical File-menu Close Folder and macOS Keychain secret-storage bridges are applied. Review git diff before committing source changes.\n'
 
 printf 'Running the official compile-web Gulp task. This builds every extensions/**/esbuild.browser.mts target and browser typechecks.\n'
 corepack pnpm run compile-web

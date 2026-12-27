@@ -1,3 +1,40 @@
+## v0.0.78 — Close Folder end-to-end trace instrumentation — 2026-12-27
+
+Latest operator result (supersedes the earlier v0.0.77 primary/secondary differential):
+
+- [ ] File → Close Folder in the first-launched/primary Tauri window — **FAIL**.
+- [ ] File → Close Folder in the New Window/secondary Tauri window — **FAIL**.
+- [x] User confirms the action does not work in either window.
+- The earlier secondary-window PASS is historical evidence only and is superseded by this report.
+
+### Source path traced
+
+1. tauriNativeMenu.ts serializes the canonical workbench.action.closeFolder MenuItemAction as a unique action token.
+2. Rust commands/native_menu.rs maps the clicked native item ID to the action token and emits tauri-native-menu-command.
+3. The WebView event listener resolves the callback, which invokes MenuItemAction.run().
+4. Upstream CloseWorkspaceAction.run() calls IHostService.openWindow({ forceReuseWindow: true, remoteAuthority }).
+5. BrowserHostService.openWindow() forwards the options to doOpenEmptyWindow(); its Tauri force-reuse route flushes expected ShutdownReason.LOAD state, builds the ew=true URL and assigns it to the current WKWebView.
+
+The v0.0.77 correction changed only the last host-navigation stage and source-string fixture checks. It did not prove that the preceding native menu event, callback and upstream action execute in the actual app. Static inspection has not established one root cause.
+
+### v0.0.78 diagnostics
+
+- Rust terminal: native menu item ID, mapped Workbench action token and event-emission errors.
+- Workbench DevTools: listener readiness; Close Folder action serialization and enabled state; native token reception; callback lookup and MenuItemAction.run() completion.
+- Workbench DevTools: CloseWorkspaceAction.run() entry; BrowserHostService.doOpenEmptyWindow() entry and forceReuseWindow flag; route entry; expected LOAD flush completion; exact target URL; navigation assignment; pre-navigation exceptions.
+- The new idempotent patcher runs after the existing Close Folder host-route patcher and is covered by validate-workbench-integration.py.
+
+### Operator gate
+
+1. Pull feat/tauri-shell-clean-start, run ./tauri-shell/scripts/validate-overlay.sh, then rebuild and restage Web/REH with ./tauri-shell/scripts/build-web-runtime-macos-arm64.sh and ./tauri-shell/scripts/copy-server-bundle.sh.
+2. Run cargo fmt --check and cargo test under tauri-shell/src-tauri, then launch cargo tauri dev.
+3. Open a folder in the primary window, click File → Close Folder once, and capture the [Code - OSS Tauri] DevTools console lines plus the Rust terminal lines. Repeat in the secondary window.
+4. The first absent trace stage determines the next code correction. Do not modify shared REH ownership or shutdown semantics unless the logs show that the failure is there.
+
+No build, static validation, Cargo test or runtime PASS is claimed for v0.0.78 until operator output is supplied.
+
+---
+
 ## v0.0.77 — primary/secondary window Close Folder differential result — 2026-12-27
 
 Operator follow-up after the v0.0.77 host-route change:

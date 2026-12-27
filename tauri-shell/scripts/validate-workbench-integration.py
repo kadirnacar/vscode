@@ -15,6 +15,7 @@ MARKETPLACE_AUTH_PATCHER = SCRIPTS / "apply-server-distro-marketplace-auth-refre
 CLOSE_FOLDER_PATCHER = SCRIPTS / "apply-tauri-single-webview-close-folder.py"
 MULTI_INSTANCE_NEW_WINDOW_PATCHER = SCRIPTS / "apply-tauri-multi-instance-new-window.py"
 CLOSE_FOLDER_HOST_PATCHER = SCRIPTS / "apply-tauri-close-folder-host-route.py"
+CLOSE_FOLDER_TRACE_PATCHER = SCRIPTS / "apply-tauri-close-folder-tracing.py"
 KEYCHAIN_SECRET_STORAGE_PATCHER = SCRIPTS / "apply-tauri-keychain-secret-storage.py"
 DEFAULT_ACCOUNT_SOURCE = ROOT / "src/vs/workbench/services/accounts/browser/defaultAccount.ts"
 MENU_SOURCE = SHELL / "workbench" / "tauriNativeMenu.ts"
@@ -41,7 +42,7 @@ def run_patcher(script: Path, checkout: Path) -> None:
         print(result.stdout, end="" if result.stdout.endswith("\n") else "\n")
 
 
-for path in (DIALOG_PATCHER, MENU_PATCHER, CSP_PATCHER, AUTH_PATCHER, MARKETPLACE_AUTH_PATCHER, CLOSE_FOLDER_PATCHER, MULTI_INSTANCE_NEW_WINDOW_PATCHER, CLOSE_FOLDER_HOST_PATCHER, KEYCHAIN_SECRET_STORAGE_PATCHER):
+for path in (DIALOG_PATCHER, MENU_PATCHER, CSP_PATCHER, AUTH_PATCHER, MARKETPLACE_AUTH_PATCHER, CLOSE_FOLDER_PATCHER, MULTI_INSTANCE_NEW_WINDOW_PATCHER, CLOSE_FOLDER_HOST_PATCHER, CLOSE_FOLDER_TRACE_PATCHER, KEYCHAIN_SECRET_STORAGE_PATCHER):
     ast.parse(path.read_text(encoding="utf-8"))
 check("Workbench patcher Python syntax", True)
 
@@ -341,6 +342,17 @@ with tempfile.TemporaryDirectory(prefix="tauri-close-folder-and-multi-instance-f
     )
     host_service = root / "src/vs/workbench/services/host/browser/browserHostService.ts"
     host_service.parent.mkdir(parents=True)
+    workspace_actions = root / "src/vs/workbench/browser/actions/workspaceActions.ts"
+    workspace_actions.parent.mkdir(parents=True)
+    workspace_actions.write_text("""class CloseWorkspaceAction extends Action2 {
+\tasync run(accessor: ServicesAccessor): Promise<void> {
+\t\tconst hostService = accessor.get(IHostService);
+\t\tconst environmentService = accessor.get(IWorkbenchEnvironmentService);
+
+\t\treturn hostService.openWindow({ forceReuseWindow: true, remoteAuthority: environmentService.remoteAuthority });
+\t}
+}
+""", encoding="utf-8")
     navigation = root / "src/vs/workbench/services/host/browser/tauriWorkspaceNavigation.ts"
     navigation.write_text("export function buildTauriWorkspaceNavigationUrl(current: URL, route: undefined, payload?: object): URL { return current; }\n", encoding="utf-8")
     host_service.write_text(
@@ -374,7 +386,9 @@ class BrowserHostService {
           and "mainWindow.open(targetHref)" in patched)
     run_patcher(MULTI_INSTANCE_NEW_WINDOW_PATCHER, root)
     run_patcher(CLOSE_FOLDER_HOST_PATCHER, root)
+    run_patcher(CLOSE_FOLDER_TRACE_PATCHER, root)
     host_patched = host_service.read_text(encoding="utf-8")
+    action_patched = workspace_actions.read_text(encoding="utf-8")
     check("Tauri New Window fixture invokes an independent Tauri application process",
           "TAURI_MULTI_INSTANCE_NEW_WINDOW_V0_0_74" in host_patched
           and "tauri.core.invoke<void>('open_new_window'" in host_patched
@@ -391,11 +405,20 @@ class BrowserHostService {
           and "new URL(mainWindow.location.href)" in host_patched
           and "mainWindow.location.href = targetUrl.toString();" in host_patched
           and "return this.doOpen(undefined, {" in host_patched)
-    first_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in (source, host_service, navigation)]
+    check("Close Folder trace covers the upstream action and HostService routing",
+          "TAURI_CLOSE_FOLDER_ACTION_TRACE_V0_0_78" in action_patched
+          and "CloseWorkspaceAction.run entered" in action_patched
+          and "TAURI_CLOSE_FOLDER_HOST_ENTRY_TRACE_V0_0_78" in host_patched
+          and "doOpenEmptyWindow entered" in host_patched
+          and "TAURI_CLOSE_FOLDER_HOST_ROUTE_TRACE_V0_0_78" in host_patched
+          and "expected LOAD shutdown/state flush completed" in host_patched
+          and "assigning empty-workspace URL" in host_patched)
+    first_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in (source, host_service, workspace_actions, navigation)]
     run_patcher(CLOSE_FOLDER_PATCHER, root)
     run_patcher(MULTI_INSTANCE_NEW_WINDOW_PATCHER, root)
     run_patcher(CLOSE_FOLDER_HOST_PATCHER, root)
-    second_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in (source, host_service, navigation)]
+    run_patcher(CLOSE_FOLDER_TRACE_PATCHER, root)
+    second_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in (source, host_service, workspace_actions, navigation)]
     check("Close Folder and multi-instance New Window adapters are idempotent",
           first_hashes == second_hashes)
 
@@ -476,9 +499,15 @@ check("Rust tests cover top-level, nested and Preferences action tokens",
       all(token in tests for token in ('assert_eq!(action_token, "action-1")',
                                        'assert_eq!(action_token, "action-2")',
                                        'assert_eq!(action_token, "action-3")')))
-check("native menu dispatch resolves generated IDs to Workbench action tokens",
+check("native menu dispatch resolves generated IDs to Workbench action tokens and logs delivery",
       'commands.get(native_id).cloned()' in rust
-      and 'emit("tauri-native-menu-command", action_token)' in rust)
+      and 'emit("tauri-native-menu-command", action_token)' in rust
+      and "selected item '{native_id}' maps to Workbench token '{action_token}'" in menu_rust)
+check("Close Folder native menu listener traces action-token delivery and callback execution",
+      "closeFolderActionTokens" in menu_ts
+      and "event reached WebView" in menu_ts
+      and "callback invoked; calling MenuItemAction.run()" in menu_ts
+      and "MenuItemAction.run() resolved" in menu_ts)
 check("native menu supports actions, check items and nested submenus",
       all(token in menu_rust for token in ("CheckMenuItemBuilder", "MenuItemBuilder",
                                             "NativeMenuItem::Submenu", "NativeMenuItem::Action")))
@@ -534,6 +563,7 @@ check("Tauri build applies Close Folder, multi-instance New Window and Keychain 
       "apply-tauri-single-webview-close-folder.py" in (SCRIPTS / "build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8")
       and "apply-tauri-multi-instance-new-window.py" in (SCRIPTS / "build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8")
       and "apply-tauri-close-folder-host-route.py" in (SCRIPTS / "build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8")
+      and "apply-tauri-close-folder-tracing.py" in (SCRIPTS / "build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8")
       and "apply-tauri-keychain-secret-storage.py" in (SCRIPTS / "build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8"))
 
 print("[PASS] Tauri Workbench integration validation complete")

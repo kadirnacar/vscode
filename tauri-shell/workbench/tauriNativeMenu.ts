@@ -17,6 +17,7 @@ const GITHUB_REPOSITORY = 'https://github.com/kadirnacar/vscode';
 const GITHUB_LATEST_RELEASE = `${GITHUB_REPOSITORY}/releases/latest`;
 const GITHUB_ALL_RELEASES = `${GITHUB_REPOSITORY}/releases`;
 const NATIVE_MENU_EVENT = 'tauri-native-menu-command';
+const CLOSE_FOLDER_ACTION_ID = 'workbench.action.closeFolder';
 // TAURI_NATIVE_MENUBAR_V0_0_19
 
 interface ITauriNativeMenuAction {
@@ -87,6 +88,7 @@ class TauriNativeMenuContribution extends Disposable implements IWorkbenchContri
 	private readonly nativeApi: ITauriNativeMenuApi | undefined;
 	private readonly menus = new Map<string, ReturnType<IMenuService['createMenu']>>();
 	private readonly callbacks = new Map<string, () => void>();
+	private readonly closeFolderActionTokens = new Set<string>();
 	private actionTokenCounter = 0;
 	private syncInFlight = false;
 	private syncPending = false;
@@ -127,11 +129,20 @@ class TauriNativeMenuContribution extends Disposable implements IWorkbenchContri
 		this._register(this.keybindingService.onDidUpdateKeybindings(() => this.syncScheduler.schedule()));
 
 		void this.nativeApi.event.listen<string>(NATIVE_MENU_EVENT, event => {
+			const isCloseFolderAction = this.closeFolderActionTokens.has(event.payload);
 			const callback = this.callbacks.get(event.payload);
+			if (isCloseFolderAction) {
+				console.info('[Code - OSS Tauri][Close Folder][native-menu-event] event reached WebView', { actionToken: event.payload, callbackAvailable: !!callback });
+			}
 			if (callback) {
 				callback();
+			} else if (isCloseFolderAction) {
+				console.error('[Code - OSS Tauri][Close Folder][native-menu-event] callback token is missing', event.payload);
 			}
-		}).then(unlisten => this._register(toDisposable(unlisten))).catch(error => {
+		}).then(unlisten => {
+			this._register(toDisposable(unlisten));
+			console.info('[Code - OSS Tauri][native-menu-event] listener ready');
+		}).catch(error => {
 			console.error('[Code - OSS Tauri] Could not listen for native menu actions:', error);
 		});
 
@@ -202,11 +213,13 @@ class TauriNativeMenuContribution extends Disposable implements IWorkbenchContri
 			for (const token of this.callbacks.keys()) {
 				if (!activeTokens.has(token)) {
 					this.callbacks.delete(token);
+					this.closeFolderActionTokens.delete(token);
 				}
 			}
 		}).catch(error => {
 			for (const token of callbacks.keys()) {
 				this.callbacks.delete(token);
+				this.closeFolderActionTokens.delete(token);
 			}
 			console.error('[Code - OSS Tauri] Could not synchronize the native VS Code menubar:', error);
 		}).finally(() => {
@@ -268,8 +281,20 @@ class TauriNativeMenuContribution extends Disposable implements IWorkbenchContri
 	): ITauriNativeMenuItem | undefined {
 		if (action instanceof MenuItemAction) {
 			const actionToken = `workbench-menu-action-${++this.actionTokenCounter}`;
+			const isCloseFolderAction = action.id === CLOSE_FOLDER_ACTION_ID;
+			if (isCloseFolderAction) {
+				this.closeFolderActionTokens.add(actionToken);
+				console.info('[Code - OSS Tauri][Close Folder][native-menu] action serialized', { actionToken, label: action.label, enabled: action.enabled });
+			}
 			serialization.callbacks.set(actionToken, () => {
-				void action.run().catch(error => console.error(`[Code - OSS Tauri] Menu command '${action.id}' failed:`, error));
+				if (isCloseFolderAction) {
+					console.info('[Code - OSS Tauri][Close Folder][native-menu] callback invoked; calling MenuItemAction.run()', { actionToken });
+				}
+				void action.run().then(() => {
+					if (isCloseFolderAction) {
+						console.info('[Code - OSS Tauri][Close Folder][native-menu] MenuItemAction.run() resolved');
+					}
+				}).catch(error => console.error(`[Code - OSS Tauri] Menu command '${action.id}' failed:`, error));
 			});
 			// ResolvedKeybinding exposes getElectronMenuAccelerator() for native
 			// menu items. The earlier accelerator method name is not present in
