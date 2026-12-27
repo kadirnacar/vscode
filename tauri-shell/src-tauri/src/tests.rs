@@ -737,7 +737,9 @@ fn new_tauri_windows_share_one_reh_runtime_and_hold_independent_window_leases() 
     let secondary_lease = InstanceLease::acquire(&root, &secondary_id).unwrap();
     assert!(has_live_other_instances(&root, "primary").unwrap());
     assert!(has_live_other_instances(&root, &secondary_id).unwrap());
-    assert!(acquire_if_last_live_instance(&root, "primary").unwrap().is_none());
+    assert!(acquire_if_last_live_instance(&root, "primary")
+        .unwrap()
+        .is_none());
 
     // Both application windows coordinate through one shared REH ownership
     // record rather than creating per-window server locks and ports.
@@ -768,7 +770,11 @@ fn shared_workbench_attachment_rejects_stopped_and_malformed_runtime_records() {
         "code-tauri-attach-verification-{}.lock",
         uuid::Uuid::new_v4()
     ));
-    std::fs::write(&path, "state=stopped\npid=0\npgid=0\nsession=\nserver_executable=\n").unwrap();
+    std::fs::write(
+        &path,
+        "state=stopped\npid=0\npgid=0\nsession=\nserver_executable=\n",
+    )
+    .unwrap();
     assert!(!verify_active_runtime_lock(&path).unwrap());
 
     std::fs::write(&path, "state=running\npid=not-a-pid\n").unwrap();
