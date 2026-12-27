@@ -520,11 +520,10 @@ check("native menu dispatch resolves generated IDs to Workbench action tokens an
       'commands.get(native_id).cloned()' in rust
       and 'emit("tauri-native-menu-command", action_token)' in rust
       and "selected item '{native_id}' maps to Workbench token '{action_token}'" in menu_rust)
-check("Close Folder native menu listener traces action-token delivery and callback execution",
-      "closeFolderActionTokens" in menu_ts
-      and "event reached WebView" in menu_ts
-      and "callback invoked; calling MenuItemAction.run()" in menu_ts
-      and "MenuItemAction.run() resolved" in menu_ts)
+check("native menu dispatch uses action tokens and the standard Workbench callback",
+      "this.nativeApi.event.listen<string>(NATIVE_MENU_EVENT" in menu_ts
+      and "this.callbacks.get(event.payload)" in menu_ts
+      and "void action.run().catch" in menu_ts)
 check("native menu supports actions, check items and nested submenus",
       all(token in menu_rust for token in ("CheckMenuItemBuilder", "MenuItemBuilder",
                                             "NativeMenuItem::Submenu", "NativeMenuItem::Action")))
