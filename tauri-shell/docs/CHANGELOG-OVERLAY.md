@@ -1,3 +1,12 @@
+## v0.0.124 — app-only uninstall/reinstall accepted at bundle layer
+
+- Record the fresh Application Support snapshot at `~/Code-Tauri-app-only-20261228-020910`.
+- Record safe removal of only the installed `.app` bundle and restoration from the preserved Ad-Hoc baseline archive.
+- Record strict signature verification PASS after reinstall (valid on disk; satisfies Designated Requirement).
+- Record Keychain inventory as 2 indexed entries plus index item both before removal and after reinstall.
+- Separate accepted bundle/inventory evidence from pending UI-level profile continuity and actual Keychain secret retrieval.
+- No destructive first-run reset was run; no secret values were recorded.
+
 ## v0.0.123 — app-specific Keychain baseline populated
 
 - Record the latest read-only dry run: 2 app-specific indexed Keychain entries plus the index item.
