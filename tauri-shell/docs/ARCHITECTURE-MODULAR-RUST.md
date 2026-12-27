@@ -12,10 +12,12 @@ src/
 ├── commands.rs
 ├── commands/
 │   ├── external_url.rs
-│   └── native_menu.rs
+│   ├── native_menu.rs
+│   └── window.rs
 ├── server/
 │   ├── mod.rs
 │   ├── bundle.rs
+│   ├── instance.rs
 │   ├── profile.rs
 │   ├── runtime.rs
 │   └── runtime/
@@ -31,9 +33,10 @@ src/
 
 The canonical source boundaries checked by `validate-overlay.sh` are:
 
-- `app/startup.rs`: REH package/profile preparation, runtime-lock acquisition, token/log setup, server launch and readiness-driven Workbench navigation.
-- `commands.rs` and `commands/`: Tauri command registration and native platform operations.
-- `server/runtime.rs` and `server/runtime/`: server process lifecycle, readiness, ownership and crash recovery.
+- `app/startup.rs`: REH package/profile preparation, instance selection, per-instance runtime-lock acquisition, token/log setup, server launch and readiness-driven Workbench navigation.
+- `commands.rs` and `commands/`: Tauri command registration and native platform operations; `commands/window.rs` starts an independent Tauri process for New Window.
+- `server/instance.rs`: instance identity, per-instance runtime directories, startup payload validation and inactive sibling recovery.
+- `server/runtime.rs` and `server/runtime/`: per-instance server process lifecycle, readiness, ownership and crash recovery.
 - `workspace.rs`: Finder and drag/drop path conversion into authenticated Workbench navigation.
 
 These source paths are listed explicitly as an operator-facing map as well as in the tree above, so a documentation drift failure identifies the module boundary that needs review.
@@ -41,12 +44,13 @@ These source paths are listed explicitly as an operator-facing map as well as in
 ## Dependency direction
 
 - `main.rs` delegates to `app::run`; it is only the composition root.
-- `app.rs` is the thin Tauri builder/composition root. `app::startup::StartupContext` prepares the server package, private profile, single-instance lock, token and per-session logs before launching the REH process; its explicit preparation outcome distinguishes a ready server from a handled setup state.
+- `app.rs` is the thin Tauri builder/composition root. `app::startup::StartupContext` prepares the server package, shared durable profile, instance-specific lock, token and per-session logs before launching the REH process; its explicit preparation outcome distinguishes a ready server from a handled setup state.
+- Each New Window is a separate Tauri process. Its UUID selects `app-data/instances/<uuid>`; the default primary process keeps the legacy root paths. User-data, extension installation and Keychain ownership remain app-wide, while every REH server runtime is isolated.
 - `app::lifecycle` owns Tauri RunEvent/WindowEvent routing (Finder open, Dock reopen, drag/drop, close-to-hide and process cleanup).
 - `commands` is the native platform boundary. External URL opening and native menu synchronization are separate sub-features.
 - `workspace` translates Finder and drag/drop events into Workbench URLs.
 - `server::bundle`, `server::profile` and `server::runtime` separate package identity, private profile management and process supervision.
-- Runtime ownership/recovery, process state, output readiness and shutdown are separate nested slices with explicit APIs.
+- Runtime ownership/recovery, process state, output readiness and shutdown are separate nested slices with explicit APIs. Startup scans sibling instance locks, leaves active siblings untouched and only recovers a runtime after its lock is free and the recorded server identity is verified.
 
 ## Object-oriented boundaries in idiomatic Rust
 
@@ -98,7 +102,7 @@ The macOS Finder-open adapter explicitly collects `Vec<PathBuf>`, avoiding ambig
 
 The Tauri builder in app.rs now delegates its setup hook to app::startup::initialize. The startup module owns an explicit StartupContext with two stages:
 
-1. prepare resolves and validates the REH package, prepares the private profile and persistent loopback port, acquires the runtime lock, creates per-session log files and a token file, and records the starting session.
+1. prepare resolves and validates the REH package, prepares the private profile and persistent loopback port, acquires the per-instance runtime lock, creates per-session log files and a token file, and records the starting session.
 2. launch configures and spawns the server, registers its ServerProcess owner, starts stdout/stderr readiness readers and monitors HTTP readiness before navigating the Workbench.
 
 StartupPreparation::Handled represents the two existing non-error paths (missing development package and an already-owned profile). The refactor preserves their existing user-visible behavior and does not move process ownership out of server::runtime. The lifecycle adapter remains independent.

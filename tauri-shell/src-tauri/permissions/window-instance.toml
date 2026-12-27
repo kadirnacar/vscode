@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-open-new-window"
+description = "Allows the local VS Code Workbench to launch an independent Tauri application instance for File > New Window."
+commands.allow = ["open_new_window"]

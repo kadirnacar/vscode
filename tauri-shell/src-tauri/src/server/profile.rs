@@ -2,6 +2,8 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::net::TcpListener;
 #[cfg(unix)]
+use std::os::fd::AsRawFd;
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 const SERVER_PORT_FILE: &str = "server-port";
@@ -87,6 +89,20 @@ pub(crate) fn set_file_permissions_private(path: &Path) -> io::Result<()> {
 /// It reverses only that setting, preserves unrelated JSONC content, and leaves future changes
 /// under the user's control instead of reapplying a Tauri-specific opt-out on every launch.
 pub(crate) fn restore_tauri_chat_features(user_data_dir: &Path) -> io::Result<()> {
+    prepare_private_directory(user_data_dir)?;
+    let migration_lock_path = user_data_dir.join(".tauri-profile-migration.lock");
+    let migration_lock = OpenOptions::new()
+        .create(true)
+        .read(true)
+        .write(true)
+        .open(&migration_lock_path)?;
+    set_file_permissions_private(&migration_lock_path)?;
+    #[cfg(unix)]
+    if unsafe { libc::flock(migration_lock.as_raw_fd(), libc::LOCK_EX) } == -1 {
+        return Err(io::Error::last_os_error());
+    }
+    let _migration_lock = migration_lock;
+
     let marker_path = user_data_dir.join(CHAT_FEATURES_RESTORED_MARKER);
     if marker_path.exists() {
         return Ok(());
@@ -102,10 +118,10 @@ pub(crate) fn restore_tauri_chat_features(user_data_dir: &Path) -> io::Result<()
     };
     let updated = set_jsonc_boolean_setting(&current, CHAT_FEATURES_SETTING, false)?;
     if updated != current {
-        let temp = user_dir.join(".settings.json.tauri-chat-restore.tmp");
-        if temp.exists() {
-            fs::remove_file(&temp)?;
-        }
+        let temp = user_dir.join(format!(
+            ".settings.json.tauri-chat-restore-{}.tmp",
+            uuid::Uuid::new_v4().simple()
+        ));
         fs::write(&temp, updated.as_bytes())?;
         set_file_permissions_private(&temp)?;
         fs::rename(&temp, &settings_path)?;

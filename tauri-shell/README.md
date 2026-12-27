@@ -1,10 +1,12 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.73**
+**Overlay version: v0.0.74**
 
-## Single-window File menu behavior (v0.0.73)
+## Normal VS Code New Window behavior (v0.0.74)
 
-The native File menu keeps the canonical Workbench `workbench.action.closeFolder` entry when duplicate Close Folder labels are present. File → New Window is intentionally implemented as an empty-workspace transition in the current WKWebView, not as a second native window. The Tauri-only BrowserHostService adapter marks that transition as a reuse so the Workbench completes its expected shutdown lifecycle before navigation. The operator must still rebuild the Web/REH runtime and verify Close Folder → open another folder and New Window on macOS before this correction is accepted.
+File → New Window starts a separate Tauri application process, with its own WKWebView, Workbench session and managed REH server. Each process has its own runtime lock, port, connection token, server-data directory and logs. The primary app-data layout remains compatible with existing installations; secondary instances use `instances/<uuid>/`. Durable `user-data`, installed extensions and Keychain secrets are shared across windows.
+
+File → Close Folder remains a same-WebView empty-workspace transition and preserves the authenticated REH origin and token. The previous v0.0.73 same-window New Window behavior is superseded. The v0.0.74 source and fixtures are implemented, but macOS acceptance requires a fresh Workbench rebuild and operator retest.
 
 ## Open VSX gallery package selection (v0.0.71)
 
@@ -331,7 +333,7 @@ The Rust shell installs a native macOS menu. Its first submenu is the applicatio
 
 `File → Open Folder…` opens the native folder picker through `tauri-plugin-dialog`. On selection, the Rust shell navigates the existing Workbench URL to `?folder=<absolute-path>`, preserving the `tkn` authentication parameter. The original v0.0.6 prototype used a `file://` query value; that format was incorrect for the remote Workbench and is superseded by the absolute remote-path contract in v0.0.18. No VS Code source files are patched for this native menu action.
 
-`View → Reload Workbench` reloads the current WebView. The File menu also includes Close Window. Multi-window management, recent workspaces, full VS Code shortcut chords, file open/save dialogs, drag-and-drop, and menu-state synchronization remain future work.
+`View → Reload Workbench` reloads the current WebView. The File menu also includes Close Window. At the original v0.0.6 milestone, multi-window management, recent workspaces, full VS Code shortcut chords, dialogs, drag-and-drop and menu-state synchronization were future work. The current multi-instance New Window implementation is documented at the beginning of this README and in ROADMAP §2.19.
 
 To validate all packaged browser extension entries, including TypeScript:
 
@@ -364,11 +366,13 @@ Run the current-session diagnostics with:
 The code's process-group supervision still requires a real macOS acceptance test: run the app, quit normally with Cmd+Q, then check that the launcher, server-main, file watcher, Extension Host and PTY Host processes from that run are gone. Agent Host is a normal VS Code feature process when requested by the Workbench; it is not suppressed by the Tauri shell.
 
 
-## Single-instance runtime lock and crash recovery (v0.0.11)
+## Per-instance runtime locks and crash recovery (v0.0.74)
 
-The Tauri shell acquires a macOS/Unix `flock` on `~/Library/Application Support/com.kadirnacar.code-tauri/runtime.lock` before it writes the shared connection token or starts the server. A second app instance exits instead of sharing the same profile. The lock descriptor is close-on-exec and is not inherited by Node.js descendants.
+The original Tauri process remains the primary instance and keeps the existing `~/Library/Application Support/com.kadirnacar.code-tauri/runtime.lock` path. Every File → New Window process has a UUID and uses its own `instances/<uuid>/runtime.lock`, server-port, server-data, logs and connection-token files. The durable `user-data` and `extensions` directories remain shared. The stable Keychain identity keeps extension secrets outside those per-instance folders.
 
-The lock file stores a `starting` session UUID/executable record before spawn and the active launcher PID/PGID immediately after spawn. This supports recovery even if the app crashes between process creation and the PID record write. When a new app acquires a lock left by an unclean exit, it verifies the candidate process group using `ps` and the exact server executable/server-main path plus session ID. Only a verified group is terminated. If a process group exists but cannot be verified or stopped, startup fails closed and leaves the record for operator inspection. A normal shutdown marks the record stopped only after the process group is confirmed gone.
+A second launch with the same instance UUID exits rather than sharing that REH runtime. A normal New Window gets a new UUID and therefore owns a separate lock and process group. The lock descriptor is close-on-exec and is not inherited by Node.js descendants.
+
+Each lock records a starting session UUID/executable before spawn and the active launcher PID/PGID immediately after spawn. Startup scans known sibling instances: a lock returning `WouldBlock` belongs to a live sibling and is left untouched; an available lock is acquired and the existing recovery path verifies the process group using `ps`, the exact server executable/server-main path and session ID before terminating an orphan. If a process group exists but cannot be verified or stopped, startup fails closed and leaves the record for operator inspection. A normal shutdown marks only its own runtime stopped after its process group is confirmed gone.
 
 Operator commands:
 
@@ -377,7 +381,7 @@ Operator commands:
 ./tauri-shell/scripts/diagnose-server-startup.sh
 ```
 
-Legacy orphaned processes from overlays before v0.0.11 have no `runtime.lock` ownership record; inspect and clean those once before testing v0.0.11 crash recovery. Do not use broad `pkill node` commands.
+Legacy orphaned processes from overlays before v0.0.11 have no ownership record; inspect and clean those once before relying on automatic recovery. Do not use broad `pkill node` commands. See `docs/MULTI-INSTANCE-RUNTIME-V0.0.74.md` for the v0.0.74 multi-instance acceptance matrix.
 
 
 ## Runtime ownership hardening (v0.0.12)

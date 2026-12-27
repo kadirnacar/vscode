@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep empty-workspace and New Window transitions inside Tauri's single WKWebView."""
+"""Keep Close Folder in the active WKWebView; New Window launches another Tauri process."""
 from __future__ import annotations
 
 import sys
@@ -18,21 +18,6 @@ WORKBENCH_REPLACEMENT = (
     "\t\t\t\treturn true;\n"
     "\t\t\t}\n"
     "\t\t\tif (options?.reuse) {"
-)
-
-HOST_SERVICE_MARKER = "TAURI_SINGLE_WEBVIEW_EMPTY_WINDOW_V0_0_73"
-HOST_SERVICE_RELATIVE_PATH = Path("src/vs/workbench/services/host/browser/browserHostService.ts")
-HOST_SERVICE_ORIGINAL = (
-    "\t\treturn this.doOpen(undefined, {\n"
-    "\t\t\treuse: options?.forceReuseWindow,"
-)
-HOST_SERVICE_REPLACEMENT = (
-    f"\t\t// {HOST_SERVICE_MARKER}\n"
-    "\t\t// An empty Tauri window is represented by the current WKWebView. Mark\n"
-    "\t\t// it as a reuse so BrowserHostService completes its expected shutdown\n"
-    "\t\t// lifecycle before WorkspaceProvider navigates to ew=true.\n"
-    "\t\treturn this.doOpen(undefined, {\n"
-    "\t\t\treuse: !!(mainWindow as Window & { __TAURI__?: unknown }).__TAURI__ || options?.forceReuseWindow,"
 )
 
 
@@ -76,19 +61,6 @@ def main() -> int:
             "private createTargetUrl(workspace: IWorkspace",
         ),
         "WorkspaceProvider single-WebView route",
-    )
-    patch_file(
-        root,
-        HOST_SERVICE_RELATIVE_PATH,
-        HOST_SERVICE_MARKER,
-        HOST_SERVICE_ORIGINAL,
-        HOST_SERVICE_REPLACEMENT,
-        (
-            "private async doOpenEmptyWindow(options?: IOpenEmptyWindowOptions)",
-            "this.handleExpectedShutdown(ShutdownReason.LOAD)",
-            "mainWindow, isAuxiliaryWindow",
-        ),
-        "BrowserHostService empty-window lifecycle",
     )
     return 0
 

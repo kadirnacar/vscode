@@ -55,12 +55,16 @@ This decision does not reject `tauri-plugin-shell`. A future small, purpose-buil
 
 The REH server creates the Workbench document's `Content-Security-Policy` response header in `src/vs/server/node/webClientServer.ts`. That header governs the page navigated to by WKWebView at the loopback HTTP origin. The policy declared in `tauri.conf.json` belongs to the Tauri frontend asset context and must not be treated as an additive override of the REH server's HTTP response. A Tauri-only source adapter adds the Tauri IPC custom-protocol sources to `connect-src` when the Rust launcher sets `VSCODE_TAURI_ENABLE_IPC_CSP=1` on the managed REH child process. All ordinary non-Tauri REH launches keep the upstream CSP.
 
-## Data separation
+## Data ownership across application instances
 
-The app uses isolated paths for `server-data`, `user-data`, `extensions`, `logs` and `connection-token`. Existing VS Code profiles are not reused or overwritten.
+The Tauri application-data root is shared by every application instance. The durable `user-data` and `extensions` directories are app-wide so settings, extension installations and Keychain-backed secrets remain consistent across windows. Each process receives a UUID and owns its own `instances/<uuid>/` runtime directory containing `runtime.lock`, `server-port`, `server-data`, `logs` and `connection-token`. The original primary instance continues to use the legacy root-level runtime paths, avoiding a destructive migration.
 
-## Single-WebView workspace navigation
+## Workspace navigation
 
-The REH browser bootstrap normally creates workspace URLs for browser windows and may replace the query string when opening an empty window, folder or workspace. The Tauri shell has one persistent WKWebView authenticated by the `tkn` query parameter. Its REH `WorkspaceProvider` therefore uses a Tauri-only URL adapter when `window.__TAURI__` is present: it replaces only the workspace route parameters (`folder`, `workspace`, `ew`, `payload`) and retains the authenticated origin, connection token and unrelated query state. Normal browser deployments continue to use the existing upstream URL behavior.
+File → Close Folder uses the Tauri-only WorkspaceProvider adapter to navigate the active WKWebView to the authenticated empty-workspace route while retaining the current REH origin, connection token and unrelated query state. Ordinary folder/workspace route transitions and non-Tauri browser behavior retain their upstream paths.
 
-The Tauri layer owns native application lifecycle, server process supervision, IPC and macOS integrations. The product currently owns one native window and one WKWebView: a Workbench New Window request is translated to an empty-workspace navigation in that same window. The Tauri-only BrowserHostService adapter marks that operation as a reuse so the expected Workbench shutdown lifecycle completes before the URL change. The native File menu retains only the canonical `workbench.action.closeFolder` action when same-label duplicates are resolved. Upstream VS Code/Workbench/extension behavior is treated as an external runtime dependency; unrelated product bugs are not modified as part of the Rust/Tauri workstream.
+## New Window and process ownership
+
+The Tauri-only BrowserHostService adapter intercepts the empty New Window request and invokes the scoped Rust `open_new_window` command. Rust starts the current Tauri executable as a separate process and supplies a fresh UUID instance ID plus allowlisted profile/debug metadata. That process starts its own local REH server, obtains its own port/token/logs and holds its own advisory runtime lock. Existing sibling locks are checked during startup: an active sibling is skipped, while an inactive orphan is recovered only after its executable/session identity is verified. Closing one Tauri process stops only its own REH process group.
+
+The native File menu retains only the canonical `workbench.action.closeFolder` action when same-label duplicates are resolved. Upstream VS Code/Workbench behavior remains the authority; only the narrow Tauri New Window bridge is added.

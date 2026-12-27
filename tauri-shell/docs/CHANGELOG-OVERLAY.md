@@ -1,3 +1,14 @@
+## v0.0.74 — restore normal New Window behavior with independent Tauri application instances
+
+- Replace the v0.0.73 same-WKWebView BrowserHostService empty-window override with a Tauri-only BrowserHostService adapter that invokes the scoped `open_new_window` command.
+- Launch the current Tauri executable as a separate application process with a fresh UUID instance ID and allowlisted Workbench profile/debug payload.
+- Keep the primary runtime data layout stable while giving each secondary instance a separate runtime lock, REH port, server-data directory, log sessions, connection-token file and managed process group.
+- Share durable user settings and installed extensions across application windows; preserve the stable Keychain application identity and never copy tokens into per-instance data.
+- Scan sibling instance runtime locks at startup; skip live siblings and use the existing executable/session verification before recovering an inactive orphan.
+- Retain the same-WKWebView Close Folder route, but no longer use it for New Window.
+- Add Rust regression tests, Workbench patcher fixtures, idempotence checks, least-privilege command permission and multi-instance operator acceptance documentation.
+- Operator must run the complete overlay validator, Cargo format/tests, rebuild/restage Web/REH and accept the multi-window behavior on macOS. No compile or runtime PASS is claimed by this source update.
+
 ## v0.0.73 — correct duplicate Close Folder and single-WebView New Window lifecycle
 
 - Filter the Tauri-native File menu so only the canonical `workbench.action.closeFolder` action is retained for the visible Close Folder label; suppress non-canonical duplicate labels and repeated copies of the same action.

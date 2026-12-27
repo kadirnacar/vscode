@@ -1,3 +1,24 @@
+## New Window multi-instance implementation — v0.0.74 — 2026-12-27
+
+Source changes prepared on `feat/tauri-multi-instance-new-window`:
+
+- [x] Add the Tauri-only `BrowserHostService.doOpenEmptyWindow` adapter that invokes the native `open_new_window` command; ordinary browser behavior remains unchanged.
+- [x] Add a scoped Rust command that starts the current Tauri executable with a fresh UUID instance ID and an allowlisted Workbench profile/debug payload.
+- [x] Add per-instance runtime directories and locks. The original process retains the existing root layout; secondary processes use `instances/<uuid>/`.
+- [x] Keep the REH port, server-data, log sessions and connection token private to each instance.
+- [x] Keep durable user-data and installed extensions shared between app windows; Keychain secret storage remains under the stable Tauri app identity.
+- [x] Add inactive-sibling recovery using the existing verified executable/session process-group contract.
+- [x] Remove the v0.0.73 same-WKWebView BrowserHostService New Window reuse override. Retain the same-WKWebView WorkspaceProvider behavior for File → Close Folder.
+- [x] Add Rust and Workbench fixture coverage for instance paths, independent locks, payload validation and patcher idempotence.
+- [ ] Operator runs `./tauri-shell/scripts/validate-overlay.sh`.
+- [ ] Operator runs `cargo fmt --check` and `cargo test` on macOS.
+- [ ] Operator rebuilds/restages the Web/REH package and launches `cargo tauri dev`.
+- [ ] Verify File → New Window creates a distinct Tauri process/window and REH session.
+- [ ] Verify independent folder/workspace state, independent close and shutdown, shared settings/extensions, Keychain authentication and orphan recovery.
+- [ ] Retest File → Close Folder followed by opening another folder without restarting.
+
+Evidence boundary: source and static fixtures have been authored; no local Cargo, Web/REH build or macOS runtime command has been run in this environment.
+
 ## Native macOS menubar smoke report — 2026-12-27; v0.0.73 correction pending retest
 
 Operator-reported results on the running Tauri application:
@@ -7,9 +28,10 @@ Operator-reported results on the running Tauri application:
 - [x] Other menu groups: PASS at smoke-test level, excluding the File/New Window failures listed below.
 - [ ] File menu: FAIL — two entries appear with the label Close Folder. Clicking the upper entry closes the active file but leaves the folder view open; after this, opening another folder does not recover until the app is closed and relaunched.
 - [ ] File → New Window: FAIL — the app's WebView becomes completely white/blank; closing and reopening the app restores it.
-- [ ] After v0.0.73 rebuild, verify one canonical Close Folder item, successful empty-workspace transition, folder-to-folder reopen without app restart, and New Window without a white screen.
+- [ ] After the v0.0.73 rebuild, verify one canonical Close Folder item, successful empty-workspace transition and folder-to-folder reopen without app restart.
+- [ ] The v0.0.73 same-WebView New Window path is superseded by v0.0.74. Verify the separate Tauri process/window and independent REH runtime using the checklist above.
 
-The Edit/Selection/other-menu results are operator smoke evidence, not completion of the detailed per-item matrix. The two File failures are not accepted as fixed until the operator retests the v0.0.73 Workbench build.
+The Edit/Selection/other-menu results are operator smoke evidence, not completion of the detailed per-item matrix. The duplicate Close Folder defect remains subject to v0.0.73 operator retest; the New Window white-screen report is the pre-v0.0.74 failure observation and is superseded by the separate-process implementation, whose runtime acceptance remains pending.
 
 ## Open VSX gallery runtime acceptance — v0.0.72 — 2026-12-27
 

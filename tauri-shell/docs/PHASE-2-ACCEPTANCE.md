@@ -1,3 +1,20 @@
+## Multi-instance New Window acceptance — v0.0.74 — 2026-12-27
+
+Source implementation is present on `feat/tauri-multi-instance-new-window`; no local Cargo, Web/REH or macOS runtime result is claimed.
+
+- [x] Tauri Workbench New Window is routed through the scoped Rust `open_new_window` command.
+- [x] Every secondary application process receives a UUID and its own runtime lock, port, server-data, logs, token and managed REH process group.
+- [x] The primary instance retains the existing app-data layout.
+- [x] Durable user-data, installed extensions and Keychain-backed secrets remain shared app-wide.
+- [x] Sibling orphan recovery uses the existing verified process identity contract and skips active instance locks.
+- [ ] Verify two or more independent Tauri application windows can remain open with different folders.
+- [ ] Close either window and verify the other continues to operate; confirm the closed instance's REH process group exits.
+- [ ] Verify settings, extension installation and Keychain authentication are available in both windows.
+- [ ] Verify repeated New Window launches, Cmd+Q cleanup and controlled crash recovery.
+- [ ] Verify File → Close Folder still clears the current Workbench and allows another folder to be opened without restarting.
+
+The detailed commands and full acceptance matrix are in `docs/MULTI-INSTANCE-RUNTIME-V0.0.74.md`.
+
 ## v0.0.72 Open VSX gallery acceptance — 2026-12-27
 
 Target: macOS Apple Silicon / Tauri v2 / VS Code REH Web Workbench.
@@ -109,9 +126,12 @@ The following items that were previously pending have since been explicitly conf
 - Marketplace-installed ESLint extension: PASS (user-confirmed).
 - A later `Cmd+Q` test showed the Tauri parent and the then-recorded server process group absent after shutdown: PASS for that run.
 
-## v0.0.11 single-instance/crash-recovery acceptance
+## v0.0.11 single-instance/crash-recovery acceptance — historical design
 
-Not yet run on the user's Mac. Required checks: `cargo test`; a second concurrent Tauri instance must exit without starting a second server; three sequential launch/quit cycles must leave no process group behind; and a controlled Tauri-parent crash must be recovered on the next launch by verifying and terminating only the recorded server group.
+This was the original v0.0.11 policy: a second Tauri process was rejected so only one process could use the root user-data, server-data and extension paths. That acceptance record is retained as historical evidence for the original single-instance design; it is superseded by the per-instance runtime model in v0.0.74.
+
+
+Historical acceptance criteria for v0.0.11: the second concurrent Tauri process was expected to exit, three sequential launch/quit cycles were expected to leave no process group behind, and a controlled Tauri-parent crash was expected to recover the one recorded server group. The second-instance rejection criterion is no longer current. v0.0.74 replaces it with the separate-process New Window acceptance matrix in `docs/MULTI-INSTANCE-RUNTIME-V0.0.74.md`.
 
 
 ## Phase 3 user-confirmed compatibility evidence — 2026-12-25

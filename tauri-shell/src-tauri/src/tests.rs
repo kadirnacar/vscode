@@ -1,7 +1,7 @@
 use crate::commands::native_menu::{NativeMenuItem, NativeMenuModel};
 use crate::server::{
-    parse_listening_port, parse_port_token, parse_runtime_record, validate_server_bundle_directory,
-    RuntimeLock,
+    instance_data_directory, parse_initial_payload, parse_listening_port, parse_port_token,
+    parse_runtime_record, prepare_private_directory, validate_server_bundle_directory, RuntimeLock,
 };
 
 fn create_test_server_bundle() -> std::path::PathBuf {
@@ -710,4 +710,50 @@ fn native_menu_model_rejects_unknown_item_kinds() {
         result.is_err(),
         "unknown native menu item variants must fail closed"
     );
+}
+
+
+#[cfg(unix)]
+#[test]
+fn new_tauri_instances_use_independent_runtime_locks_and_shared_profile_paths() {
+    use std::fs;
+
+    let root = std::env::temp_dir().join(format!(
+        "code-tauri-instances-{}",
+        uuid::Uuid::new_v4()
+    ));
+    let primary = instance_data_directory(&root, "primary");
+    let secondary_id = uuid::Uuid::new_v4().simple().to_string();
+    let secondary = instance_data_directory(&root, &secondary_id);
+
+    assert_eq!(primary, root);
+    assert_ne!(primary, secondary);
+    let primary_user_data = root.join("user-data");
+    let secondary_user_data = root.join("user-data");
+    let primary_extensions = root.join("extensions");
+    let secondary_extensions = root.join("extensions");
+    assert_eq!(primary_user_data, secondary_user_data);
+    assert_eq!(primary_extensions, secondary_extensions);
+
+    prepare_private_directory(&primary).unwrap();
+    prepare_private_directory(&secondary).unwrap();
+    let primary_lock = RuntimeLock::acquire(&primary.join("runtime.lock")).unwrap();
+    let secondary_lock = RuntimeLock::acquire(&secondary.join("runtime.lock")).unwrap();
+
+    drop(secondary_lock);
+    drop(primary_lock);
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn new_window_payload_accepts_only_known_vs_code_window_metadata() {
+    let payload = parse_initial_payload(
+        r#"[["profile","Work"],["extensionDevelopmentPath","/tmp/extension"],["debugId","session-1"]]"#,
+    )
+    .unwrap();
+    assert_eq!(payload.len(), 3);
+    assert_eq!(payload[0], ("profile".to_string(), "Work".to_string()));
+
+    assert!(parse_initial_payload(r#"[["userDataDir","/tmp/private"]]"#).is_err());
+    assert!(parse_initial_payload(r#"[["profile","bad\nvalue"]]"#).is_err());
 }

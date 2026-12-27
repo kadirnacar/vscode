@@ -3,7 +3,9 @@ use crate::server::{
     load_or_create_server_port, prepare_private_directory, resolve_server_directory,
     restore_tauri_chat_features, set_file_permissions_private, stop_managed_server, stop_server,
     stream_server_output, wait_for_server_port, wait_for_tcp_listener, RuntimeLock, ServerProcess,
-    HTTP_READY_TIMEOUT, RUNTIME_LOCK_FILE, SERVER_EXECUTABLE, STARTUP_TIMEOUT,
+    current_instance_id, instance_data_directory, load_initial_payload,
+    recover_inactive_instance_runtimes, HTTP_READY_TIMEOUT, RUNTIME_LOCK_FILE,
+    SERVER_EXECUTABLE, STARTUP_TIMEOUT,
 };
 use crate::workspace::build_open_target_url;
 use std::fs::{self, File, OpenOptions};
@@ -41,6 +43,7 @@ struct StartupContext {
     stdout_log: File,
     stderr_log: File,
     runtime_lock: RuntimeLock,
+    initial_payload: Option<Vec<(String, String)>>,
 }
 
 pub(super) fn initialize(app: &mut App) -> SetupResult<()> {
@@ -109,14 +112,20 @@ impl StartupContext {
             .map_err(|error| io::Error::other(error.to_string()))?;
         prepare_private_directory(&app_data_dir)?;
 
-        // Prevent a second instance from sharing the same profile and runtime.
-        let runtime_lock_path = app_data_dir.join(RUNTIME_LOCK_FILE);
+        // Each New Window Tauri process owns its own server runtime while all
+        // windows continue to share the durable VS Code user-data and extensions.
+        let instance_id = current_instance_id()?;
+        let instance_data_dir = instance_data_directory(&app_data_dir, &instance_id);
+        prepare_private_directory(&instance_data_dir)?;
+        eprintln!("Starting Tauri application instance: {instance_id}");
+
+        let runtime_lock_path = instance_data_dir.join(RUNTIME_LOCK_FILE);
         let mut runtime_lock = match RuntimeLock::acquire(&runtime_lock_path) {
             Ok(lock) => lock,
             Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
-                eprintln!("Another Code - OSS (Tauri) instance already owns this runtime profile.");
+                eprintln!("Tauri instance '{instance_id}' already owns its runtime.");
                 let _ = window.eval(
-                    "document.getElementById('status').textContent = 'Code - OSS zaten bu kullanıcı profiliyle çalışıyor.';",
+                    "document.getElementById('status').textContent = 'Bu uygulama örneği zaten çalışıyor.';",
                 );
                 app.handle().exit(0);
                 return Ok(StartupPreparation::Handled);
@@ -124,14 +133,18 @@ impl StartupContext {
             Err(error) => return Err(error.into()),
         };
 
-        // Keep the Workbench origin stable across launches.
-        let server_port = load_or_create_server_port(&app_data_dir)?;
+        // Reap only orphaned runtimes whose instance lock is no longer held.
+        // Active sibling New Window processes keep their independent locks.
+        recover_inactive_instance_runtimes(&app_data_dir, &instance_data_dir)?;
+
+        // Each Tauri process owns a stable Workbench origin of its own.
+        let server_port = load_or_create_server_port(&instance_data_dir)?;
         eprintln!("Using persistent VS Code Workbench origin: http://127.0.0.1:{server_port}/");
 
-        let server_data_dir = app_data_dir.join("server-data");
+        let server_data_dir = instance_data_dir.join("server-data");
         let user_data_dir = app_data_dir.join("user-data");
         let extensions_dir = app_data_dir.join("extensions");
-        let logs_dir = app_data_dir.join("logs");
+        let logs_dir = instance_data_dir.join("logs");
         for directory in [&server_data_dir, &user_data_dir, &extensions_dir, &logs_dir] {
             prepare_private_directory(directory)?;
         }
@@ -147,7 +160,8 @@ impl StartupContext {
         fs::write(logs_dir.join("latest-session.txt"), session_id.as_bytes())?;
 
         let token = uuid::Uuid::new_v4().to_string().to_ascii_uppercase();
-        let token_file = app_data_dir.join("connection-token");
+        let token_file = instance_data_dir.join("connection-token");
+        let initial_payload = load_initial_payload()?;
         fs::write(&token_file, token.as_bytes())?;
         set_file_permissions_private(&token_file)?;
 
@@ -175,6 +189,7 @@ impl StartupContext {
             stdout_log,
             stderr_log,
             runtime_lock,
+            initial_payload,
         }))
     }
 
@@ -194,6 +209,7 @@ impl StartupContext {
             stdout_log,
             stderr_log,
             mut runtime_lock,
+            initial_payload,
         } = self;
 
         let mut command = Command::new(&executable);
@@ -271,7 +287,17 @@ impl StartupContext {
                 Ok(port) => {
                     let target = format!("http://127.0.0.1:{port}/?tkn={token}");
                     match Url::parse(&target) {
-                        Ok(url) => {
+                        Ok(mut url) => {
+                            if let Some(payload) = initial_payload.as_ref() {
+                                match serde_json::to_string(payload) {
+                                    Ok(payload) => {
+                                        url.query_pairs_mut().append_pair("payload", &payload);
+                                    }
+                                    Err(error) => {
+                                        eprintln!("Could not serialize new-window Workbench payload: {error}");
+                                    }
+                                }
+                            }
                             let pending_requests =
                                 if let Some(state) = app_handle.try_state::<ServerProcess>() {
                                     match state.publish_workbench_url(url.clone()) {

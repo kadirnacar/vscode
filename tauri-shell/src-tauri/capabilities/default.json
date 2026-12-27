@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main-capability",
-  "description": "Allows the local VS Code Workbench origin to use native dialogs, validated external URL opening, macOS notifications, native menu synchronization, and scoped event listeners for native menu command dispatch.",
+  "description": "Allows the local VS Code Workbench to use native dialogs, validated external URL opening, macOS notifications, native menu synchronization, independent New Window application instances, and scoped native menu event listeners.",
   "windows": [
     "main"
   ],
@@ -18,6 +18,7 @@
     "notification:default",
     "allow-sync-native-menubar",
     "allow-secret-storage",
+    "allow-open-new-window",
     "core:event:allow-listen",
     "core:event:allow-unlisten"
   ]

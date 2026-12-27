@@ -23,6 +23,7 @@ def main() -> int:
     rust_tests = (shell / "src-tauri/src/tests.rs").read_text(encoding="utf-8")
     capability = (shell / "src-tauri/capabilities/default.json").read_text(encoding="utf-8")
     permission = (shell / "src-tauri/permissions/native-menubar.toml").read_text(encoding="utf-8")
+    window_permission = (shell / "src-tauri/permissions/window-instance.toml").read_text(encoding="utf-8")
 
     failed = 0
 
@@ -96,10 +97,11 @@ def main() -> int:
         and "closeFolderSerialized" in workbench,
     )
     check(
-        "Tauri empty-window/New Window transitions use the expected single-WebView shutdown lifecycle",
-        "apply-tauri-single-webview-close-folder.py" in (shell / "scripts/build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8")
-        and "TAURI_SINGLE_WEBVIEW_EMPTY_WINDOW_V0_0_73" in (shell / "scripts/apply-tauri-single-webview-close-folder.py").read_text(encoding="utf-8")
-        and "reuse: !!(mainWindow as Window & { __TAURI__?: unknown }).__TAURI__ || options?.forceReuseWindow" in (shell / "scripts/apply-tauri-single-webview-close-folder.py").read_text(encoding="utf-8"),
+        "Tauri New Window launches a separate application process while Close Folder stays in the active WebView",
+        "apply-tauri-multi-instance-new-window.py" in (shell / "scripts/build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8")
+        and "TAURI_MULTI_INSTANCE_NEW_WINDOW_V0_0_74" in (shell / "scripts/apply-tauri-multi-instance-new-window.py").read_text(encoding="utf-8")
+        and "open_new_window" in (shell / "src-tauri/src/commands/window.rs").read_text(encoding="utf-8")
+        and "TAURI_SINGLE_WEBVIEW_CLOSE_FOLDER_V0_0_59" in (shell / "scripts/apply-tauri-single-webview-close-folder.py").read_text(encoding="utf-8"),
     )
     check(
         "multi-stroke chords remain in Workbench and unsupported native accelerators fall back safely",
@@ -198,9 +200,11 @@ def main() -> int:
     check(
         "native menu invoke permission is limited to the main localhost Workbench",
         "allow-sync-native-menubar" in capability
+        and "allow-open-new-window" in capability
         and '"main"' in capability
         and '"http://127.0.0.1:*"' in capability
         and 'commands.allow = ["sync_native_menubar"]' in permission
+        and 'commands.allow = ["open_new_window"]' in window_permission
         and ".invoke_handler(tauri::generate_handler![" in app
         and "native_menu::sync_native_menubar" in app
         and "NativeMenuCommandState::default()" in app

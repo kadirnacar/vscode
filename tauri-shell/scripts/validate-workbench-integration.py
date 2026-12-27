@@ -13,6 +13,7 @@ CSP_PATCHER = SCRIPTS / "apply-server-csp-integration.py"
 AUTH_PATCHER = SCRIPTS / "apply-server-distro-auth-activation.py"
 MARKETPLACE_AUTH_PATCHER = SCRIPTS / "apply-server-distro-marketplace-auth-refresh.py"
 CLOSE_FOLDER_PATCHER = SCRIPTS / "apply-tauri-single-webview-close-folder.py"
+MULTI_INSTANCE_NEW_WINDOW_PATCHER = SCRIPTS / "apply-tauri-multi-instance-new-window.py"
 KEYCHAIN_SECRET_STORAGE_PATCHER = SCRIPTS / "apply-tauri-keychain-secret-storage.py"
 DEFAULT_ACCOUNT_SOURCE = ROOT / "src/vs/workbench/services/accounts/browser/defaultAccount.ts"
 MENU_SOURCE = SHELL / "workbench" / "tauriNativeMenu.ts"
@@ -39,7 +40,7 @@ def run_patcher(script: Path, checkout: Path) -> None:
         print(result.stdout, end="" if result.stdout.endswith("\n") else "\n")
 
 
-for path in (DIALOG_PATCHER, MENU_PATCHER, CSP_PATCHER, AUTH_PATCHER, MARKETPLACE_AUTH_PATCHER, CLOSE_FOLDER_PATCHER, KEYCHAIN_SECRET_STORAGE_PATCHER):
+for path in (DIALOG_PATCHER, MENU_PATCHER, CSP_PATCHER, AUTH_PATCHER, MARKETPLACE_AUTH_PATCHER, CLOSE_FOLDER_PATCHER, MULTI_INSTANCE_NEW_WINDOW_PATCHER, KEYCHAIN_SECRET_STORAGE_PATCHER):
     ast.parse(path.read_text(encoding="utf-8"))
 check("Workbench patcher Python syntax", True)
 
@@ -300,7 +301,7 @@ class AgentHostContribution {
           first_hashes == second_hashes)
 
 
-with tempfile.TemporaryDirectory(prefix="tauri-single-webview-close-folder-fixture-") as temp:
+with tempfile.TemporaryDirectory(prefix="tauri-close-folder-and-multi-instance-fixture-") as temp:
     root = Path(temp)
     (root / "src/vs/workbench").mkdir(parents=True)
     source = root / "src/vs/code/browser/workbench/workbench.ts"
@@ -355,21 +356,24 @@ with tempfile.TemporaryDirectory(prefix="tauri-single-webview-close-folder-fixtu
     )
     run_patcher(CLOSE_FOLDER_PATCHER, root)
     patched = source.read_text(encoding="utf-8")
-    host_patched = host_service.read_text(encoding="utf-8")
-    check("Tauri Close Folder fixture navigates the current WKWebView before browser popup logic",
+    check("Tauri Close Folder fixture keeps the empty-workspace transition in the current WKWebView",
           "TAURI_SINGLE_WEBVIEW_CLOSE_FOLDER_V0_0_59" in patched
           and "if (!workspace && (mainWindow as Window & { __TAURI__?: unknown }).__TAURI__)" in patched
           and "mainWindow.location.href = targetHref;" in patched
-          and patched.index("if (!workspace && (mainWindow") < patched.index("if (options?.reuse)")
           and "mainWindow.open(targetHref)" in patched)
-    check("Tauri New Window fixture performs expected shutdown before reusing the single WebView",
-          "TAURI_SINGLE_WEBVIEW_EMPTY_WINDOW_V0_0_73" in host_patched
-          and "reuse: !!(mainWindow as Window & { __TAURI__?: unknown }).__TAURI__ || options?.forceReuseWindow" in host_patched
-          and "await this.handleExpectedShutdown(ShutdownReason.LOAD)" in host_patched)
+    run_patcher(MULTI_INSTANCE_NEW_WINDOW_PATCHER, root)
+    host_patched = host_service.read_text(encoding="utf-8")
+    check("Tauri New Window fixture invokes an independent Tauri application process",
+          "TAURI_MULTI_INSTANCE_NEW_WINDOW_V0_0_74" in host_patched
+          and "tauri.core.invoke<void>('open_new_window'" in host_patched
+          and "this.preservePayload(true /* empty window */, options)" in host_patched
+          and "tauri?.core?.invoke && !options?.forceReuseWindow" in host_patched
+          and "reuse: !!(mainWindow" not in host_patched)
     first_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in (source, host_service)]
     run_patcher(CLOSE_FOLDER_PATCHER, root)
+    run_patcher(MULTI_INSTANCE_NEW_WINDOW_PATCHER, root)
     second_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in (source, host_service)]
-    check("single-WebView Close Folder and New Window patches are idempotent",
+    check("Close Folder and multi-instance New Window adapters are idempotent",
           first_hashes == second_hashes)
 
 
@@ -432,6 +436,9 @@ menu_rust = (rust_root / "commands/native_menu.rs").read_text(encoding="utf-8")
 tests = (rust_root / "tests.rs").read_text(encoding="utf-8")
 capability = json.loads((SHELL / "src-tauri/capabilities/default.json").read_text(encoding="utf-8"))
 permission = (SHELL / "src-tauri/permissions/native-menubar.toml").read_text(encoding="utf-8")
+window_permission = (SHELL / "src-tauri/permissions/window-instance.toml").read_text(encoding="utf-8")
+commands_source = (SHELL / "src-tauri/src/commands.rs").read_text(encoding="utf-8")
+app_source = (SHELL / "src-tauri/src/app.rs").read_text(encoding="utf-8")
 tauri_config = json.loads((SHELL / "src-tauri/tauri.conf.json").read_text(encoding="utf-8"))
 cargo = (SHELL / "src-tauri/Cargo.toml").read_text(encoding="utf-8")
 permissions = capability["permissions"]
@@ -460,6 +467,11 @@ check("native menu permission is scoped to the local Workbench capability",
       and 'commands.allow = ["sync_native_menubar"]' in permission
       and capability["windows"] == ["main"]
       and capability["remote"]["urls"] == ["http://127.0.0.1:*"])
+check("New Window command is registered and limited to the local Workbench capability",
+      "allow-open-new-window" in permissions
+      and 'commands.allow = ["open_new_window"]' in window_permission
+      and "pub(crate) mod window;" in commands_source
+      and "crate::commands::window::open_new_window" in app_source)
 check("native menu event listener permissions are explicit and least-privilege",
       "core:event:allow-listen" in permissions
       and "core:event:allow-unlisten" in permissions
@@ -477,8 +489,6 @@ check("Web Inspector is debug-only and does not enable the release devtools feat
 
 
 secret_permission = (SHELL / "src-tauri/permissions/secret-storage.toml").read_text(encoding="utf-8")
-commands_source = (SHELL / "src-tauri/src/commands.rs").read_text(encoding="utf-8")
-app_source = (SHELL / "src-tauri/src/app.rs").read_text(encoding="utf-8")
 secret_source = (rust_root / "commands/secret_storage.rs").read_text(encoding="utf-8")
 check("Tauri uses the native macOS Keychain credential store",
       'keyring = { version = "=3.6.3", default-features = false, features = ["apple-native"] }' in cargo
@@ -497,8 +507,9 @@ check("Keychain secret-storage permission is limited to four commands and the ma
       and all(f'"{name}"' in secret_permission for name in (
           "secret_storage_get", "secret_storage_set", "secret_storage_delete", "secret_storage_keys"))
       and "core:default" not in permissions)
-check("Tauri build applies the single-WebView Close Folder and Keychain patchers",
+check("Tauri build applies Close Folder, multi-instance New Window and Keychain patchers",
       "apply-tauri-single-webview-close-folder.py" in (SCRIPTS / "build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8")
+      and "apply-tauri-multi-instance-new-window.py" in (SCRIPTS / "build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8")
       and "apply-tauri-keychain-secret-storage.py" in (SCRIPTS / "build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8"))
 
 print("[PASS] Tauri Workbench integration validation complete")

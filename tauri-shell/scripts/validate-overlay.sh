@@ -319,7 +319,13 @@ checks = {
     "unique startup log sessions": 'latest-session.txt' in rust and 'create_new(true)' in rust,
     "startup failure stops managed server": 'stop_managed_server(&app_handle)' in rust,
     "process group graceful shutdown": 'wait_for_process_group_exit' in rust and 'libc::SIGTERM' in rust and 'libc::SIGKILL' in rust,
-    "single-instance advisory lock": 'libc::flock' in rust and 'libc::LOCK_EX' in rust and 'libc::LOCK_NB' in rust,
+    "per-instance runtime advisory locks": 'libc::flock' in rust and 'libc::LOCK_EX' in rust and 'libc::LOCK_NB' in rust and 'instance_data_directory' in rust,
+    "New Window launches a separate Tauri process with a fresh instance ID": 'fn open_new_window' in rust and 'env(INSTANCE_ID_ENV' in rust and 'current_exe()' in rust,
+    "New Window preserves allowlisted Workbench profile metadata": 'INITIAL_PAYLOAD_ENV' in rust and 'validate_initial_payload' in rust and 'load_initial_payload' in rust,
+    "each Tauri instance has separate server data, logs, token and port": 'instance_data_dir.join("server-data")' in rust and 'instance_data_dir.join("logs")' in rust and 'instance_data_dir.join("connection-token")' in rust,
+    "durable VS Code user data and extensions remain shared": 'app_data_dir.join("user-data")' in rust and 'app_data_dir.join("extensions")' in rust,
+    "inactive sibling instance recovery respects active flock owners": 'recover_inactive_instance_runtimes' in rust and 'ErrorKind::WouldBlock' in rust,
+    "new-window payload rejects unknown keys and control characters": 'validate_initial_payload' in rust and 'new_window_payload_accepts_only_known_vs_code_window_metadata' in rust,
     "close-on-exec runtime lock descriptor": 'libc::FD_CLOEXEC' in rust,
     "runtime ownership metadata": 'runtime.lock' in rust and 'mark_starting' in rust and 'mark_running' in rust and 'mark_stopped' in rust,
     "spawn-to-PID crash window recovery": 'find_process_group_for_record' in rust and 'state=starting' in rust,
@@ -335,7 +341,7 @@ checks = {
     "Tauri profile has a one-time migration to restore built-in Chat": 'restore_tauri_chat_features(&user_data_dir)?' in rust and 'chat.disableAIFeatures' in rust,
     "one-time Chat profile migration preserves user changes": 'restores_chat_once_then_leaves_later_user_changes_untouched' in rust and 'preserves_comments_and_trailing_comma' in rust,
     "ServerProcess encapsulates runtime state": 'pub(crate) fn publish_workbench_url' in rust and 'pub(crate) fn workbench_url_or_queue' in rust and 'pub(crate) fn stop(&self)' in rust,
-    "feature-owned Rust modules exist": all((rust_root / path).is_file() for path in ('app.rs','app/startup.rs','commands.rs','workspace.rs','server/mod.rs','server/bundle.rs','server/profile.rs','server/runtime.rs','server/runtime/ownership.rs','server/runtime/process.rs','server/runtime/readiness.rs','server/runtime/lifecycle.rs','commands/external_url.rs','commands/native_menu.rs','tests.rs')),
+    "feature-owned Rust modules exist": all((rust_root / path).is_file() for path in ('app.rs','app/startup.rs','commands.rs','commands/window.rs','workspace.rs','server/mod.rs','server/instance.rs','server/bundle.rs','server/profile.rs','server/runtime.rs','server/runtime/ownership.rs','server/runtime/process.rs','server/runtime/readiness.rs','server/runtime/lifecycle.rs','commands/external_url.rs','commands/native_menu.rs','tests.rs')),
     "ServerProcess owns its external URL and readiness accessors": 'pub(crate) fn current_workbench_url' in rust and 'pub(crate) fn try_wait' in rust,
     "app builder delegates setup to startup coordinator": "mod startup;" in app_source and ".setup(|app| startup::initialize(app))" in app_source,
     "startup coordinator exposes explicit preparation states": "enum StartupPreparation" in startup_source and "Ready(StartupContext" in startup_source and "Handled" in startup_source,
@@ -415,7 +421,7 @@ workbench_entry = Path(sys.argv[8]).read_text(encoding="utf-8")
 workspace_navigation = Path(sys.argv[9]).read_text(encoding="utf-8")
 workspace_navigation_tests = Path(sys.argv[10]).read_text(encoding="utf-8")
 
-architecture_boundaries = ("app/startup.rs", "server/runtime.rs", "commands.rs", "workspace.rs")
+architecture_boundaries = ("app/startup.rs", "server/instance.rs", "server/runtime.rs", "commands.rs", "commands/window.rs", "workspace.rs")
 missing_architecture_boundaries = [path for path in architecture_boundaries if path not in architecture]
 
 checks = {

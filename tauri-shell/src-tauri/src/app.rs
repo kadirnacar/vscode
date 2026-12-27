@@ -15,7 +15,8 @@ pub(crate) fn run() {
             crate::commands::secret_storage::secret_storage_get,
             crate::commands::secret_storage::secret_storage_set,
             crate::commands::secret_storage::secret_storage_delete,
-            crate::commands::secret_storage::secret_storage_keys
+            crate::commands::secret_storage::secret_storage_keys,
+            crate::commands::window::open_new_window
         ])
         .setup(|app| startup::initialize(app))
         .build(tauri::generate_context!())
