@@ -1,16 +1,10 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.115**
+**Overlay version: v0.0.116**
 
-## Phase 5 production packaging — next gate (2026-12-28)
+## Phase 5 production packaging — signing prerequisite blocked (2026-12-28)
 
-The operator confirms the Web/REH build and staging scripts passed again after updating the checkout. The new checkout SHA and staged REH identity were not supplied. Run the full strict release pipeline, which repeats dependency/build/staging checks and enforces exact source/REH identity before packaging:
-
-```bash
-./tauri-shell/scripts/validate-all-macos-no-skip.sh
-```
-
-Requires Apple Silicon macOS, a valid `Developer ID Application` identity in `APPLE_SIGNING_IDENTITY`, and a complete Apple notarization credential tuple. The pipeline runs all no-skip test gates, creates `.app` and `.dmg`, notarizes the app through Tauri and separately signs/notarizes/staples the DMG, then verifies both and writes a release manifest/checksums. See `docs/STRICT-MACOS-VALIDATION.md`.
+The local signing-identity check found only an `Apple Development` certificate; no `Developer ID Application` identity is installed. The notarized production `.app`/`.dmg` pipeline must wait until the required Developer ID Application certificate is installed and selected. The notarization credential tuple also remains unverified. See `docs/VALIDATION.md` and `docs/STRICT-MACOS-VALIDATION.md` for the exact setup and next command.
 
 ## Normal VS Code New Window behavior (v0.0.76)
 
