@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-APP_DATA="\${VSCODE_TAURI_APP_DATA:-$HOME/Library/Application Support/com.kadirnacar.code-tauri}"
+APP_DATA="${VSCODE_TAURI_APP_DATA:-$HOME/Library/Application Support/com.kadirnacar.code-tauri}"
 RUNTIME_LOCK="$APP_DATA/runtime.lock"
 PORT_FILE="$APP_DATA/server-port"
 TOKEN_FILE="$APP_DATA/connection-token"
@@ -65,7 +65,7 @@ if [[ -f "$RUNTIME_LOCK" ]]; then
   SESSION="$(sed -n 's/^session=//p' "$RUNTIME_LOCK" | head -n 1)"
   EXECUTABLE="$(sed -n 's/^server_executable=//p' "$RUNTIME_LOCK" | head -n 1)"
   printf 'state=%s\npid=%s\npgid=%s\nsession=%s\nserver_executable=%s\n' \
-    "\${STATE:-unknown}" "\${PID:-unknown}" "\${PGID:-unknown}" "\${SESSION:-unknown}" "\${EXECUTABLE:-unknown}"
+    "${STATE:-unknown}" "${PID:-unknown}" "${PGID:-unknown}" "${SESSION:-unknown}" "${EXECUTABLE:-unknown}"
   python3 - "$RUNTIME_LOCK" <<'PY'
 import fcntl
 import os
@@ -110,7 +110,7 @@ if [[ "$PORT" =~ ^[0-9]+$ ]] && [[ "$PORT" -gt 0 ]] && [[ "$PORT" -le 65535 ]]; 
     echo '[INFO] lsof is unavailable; listener inspection skipped.'
   fi
 else
-  printf 'server-port: missing or invalid (%s)\n' "\${PORT:-empty}"
+  printf 'server-port: missing or invalid (%s)\n' "${PORT:-empty}"
 fi
 
 printf 'connection-token-file=%s\n' "$TOKEN_FILE"
@@ -123,7 +123,7 @@ fi
 echo '[INFO] The token value is never displayed.'
 
 printf '\n%s\n' '== Recorded REH process group =='
-if [[ "\${STATE:-}" == 'running' && "\${PGID:-}" =~ ^[0-9]+$ && "\${PGID:-0}" -gt 1 ]]; then
+if [[ "${STATE:-}" == 'running' && "${PGID:-}" =~ ^[0-9]+$ && "${PGID:-0}" -gt 1 ]]; then
   ps -axo pid,ppid,pgid,stat,etime,command \
     | awk -v target="$PGID" 'NR == 1 || $3 == target { print }'
 else

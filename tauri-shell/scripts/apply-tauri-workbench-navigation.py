@@ -53,6 +53,29 @@ HOST_METHOD = """\tprivate async doOpenEmptyWindow(options?: IOpenEmptyWindowOpt
 \t\t});
 \t}
 """
+RELOAD_METHOD = """\tasync reload(): Promise<void> {
+\t\t// TAURI_WINDOW_RELOAD_V1
+\t\tconst isTauriWindow = !!(mainWindow as Window & { __TAURI__?: unknown }).__TAURI__;
+\t\tif (isTauriWindow) {
+\t\t\tconst flush = this.handleExpectedShutdown(ShutdownReason.RELOAD).then(
+\t\t\t\t() => true,
+\t\t\t\terror => {
+\t\t\t\t\tthis.logService.error('[Code - OSS Tauri] Storage flush failed before Reload Window; continuing with reload.', error);
+\t\t\t\t\treturn true;
+\t\t\t\t}
+\t\t\t);
+\t\t\tconst flushCompleted = await raceTimeout(flush, 5000);
+\t\t\tif (flushCompleted === undefined) {
+\t\t\t\tthis.logService.warn('[Code - OSS Tauri] Storage flush did not complete within 5000ms; continuing with Reload Window.');
+\t\t\t}
+\t\t\tmainWindow.location.reload();
+\t\t\treturn;
+\t\t}
+\t\tawait this.handleExpectedShutdown(ShutdownReason.RELOAD);
+\t\tmainWindow.location.reload();
+\t}
+"""
+
 def replace_method(source,start,end,replacement,label):
     a=source.find(start)
     if a<0: raise SystemExit(f"[FAIL] {label}: start anchor missing")
@@ -86,7 +109,9 @@ def main():
     wp.write_text(w,encoding="utf-8"); print("[PASS] Applied same-WebView workspace routing.")
     hp=root/HOST_PATH; h=hp.read_text(encoding="utf-8")
     h=ensure_import(h,"import { buildTauriWorkspaceNavigationUrl } from './tauriWorkspaceNavigation.js';","import { showBrowserToast } from './toasts.js';","BrowserHostService")
+    h=ensure_import(h,"import { raceTimeout } from '../../../../base/common/async.js';","import { showBrowserToast } from './toasts.js';","BrowserHostService")
     h=replace_method(h,"\tprivate async doOpenEmptyWindow(options?: IOpenEmptyWindowOptions): Promise<void> {","\tprivate async doOpen(workspace: IWorkspace",HOST_METHOD,"BrowserHostService.doOpenEmptyWindow")
-    hp.write_text(h,encoding="utf-8"); print("[PASS] Applied empty-workspace and New Window host routing.")
+    h=replace_method(h,"\tasync reload(): Promise<void> {","\tasync close(): Promise<void> {",RELOAD_METHOD,"BrowserHostService.reload")
+    hp.write_text(h,encoding="utf-8"); print("[PASS] Applied empty-workspace, New Window and bounded Tauri Reload Window host routing.")
     return 0
 if __name__=="__main__": raise SystemExit(main())

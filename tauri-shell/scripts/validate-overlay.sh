@@ -81,6 +81,15 @@ try:
         text=True,
     )
     output = result.stdout
+    assert f"Application data: {root}" in output, output
+    for expected in (
+        "state=running",
+        "pid=999999",
+        "pgid=999999",
+        "session=fixture-session",
+        "server_executable=/fixture/bin/code-server-oss",
+    ):
+        assert expected in output, output
     assert "primary: ACTIVE" in output, output
     assert "fixture-secondary: ACTIVE" in output, output
     assert "Active window leases: 2" in output, output

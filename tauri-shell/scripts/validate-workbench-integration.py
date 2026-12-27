@@ -384,6 +384,11 @@ class WorkspaceProvider {
     host_source.write_text(
         """import { showBrowserToast } from './toasts.js';
 class BrowserHostService {
+\tasync reload(): Promise<void> {
+\t\tawait this.handleExpectedShutdown(ShutdownReason.RELOAD);
+\t\tmainWindow.location.reload();
+\t}
+\tasync close(): Promise<void> {}
 \tprivate async doOpenEmptyWindow(options?: IOpenEmptyWindowOptions): Promise<void> {
 \t\tawait this.handleExpectedShutdown(ShutdownReason.RELOAD);
 \t\treturn this.doOpen(undefined, { reuse: options?.forceReuseWindow });
@@ -396,6 +401,8 @@ class BrowserHostService {
     run_patcher(nav_script, root)
     patched_workspace = workspace_source.read_text(encoding="utf-8")
     patched_host = host_source.read_text(encoding="utf-8")
+    empty_workspace_method = patched_host.split("\tprivate async doOpenEmptyWindow", 1)[1].split("\tprivate async doOpen(", 1)[0]
+    reload_method = patched_host.split("\tasync reload(): Promise<void> {", 1)[1].split("\tasync close(): Promise<void> {", 1)[0]
     check("empty-workspace navigation bypasses the stale initial-workspace fast path",
           "TAURI_WORKBENCH_NAVIGATION_V1" in patched_workspace
           and "(!isTauriWorkspaceNavigation || !!workspace)" in patched_workspace
@@ -409,8 +416,17 @@ class BrowserHostService {
           "TAURI_EMPTY_WORKSPACE_NAVIGATION_V1" in patched_host
           and "buildTauriWorkspaceNavigationUrl(" in patched_host
           and "new URL(mainWindow.location.href)" in patched_host
-          and "mainWindow.location.href = targetUrl.toString();" in patched_host
-          and "handleExpectedShutdown(" not in patched_host)
+          and "mainWindow.location.href = targetUrl.toString();" in empty_workspace_method
+          and "handleExpectedShutdown(" not in empty_workspace_method)
+    check("Tauri Reload Window proceeds after a bounded storage flush and keeps browser behavior unchanged",
+          "TAURI_WINDOW_RELOAD_V1" in reload_method
+          and "import { raceTimeout } from '../../../../base/common/async.js';" in patched_host
+          and "if (isTauriWindow)" in reload_method
+          and "raceTimeout(flush, 5000)" in reload_method
+          and "Storage flush failed before Reload Window" in reload_method
+          and "Storage flush did not complete within 5000ms" in reload_method
+          and "mainWindow.location.reload();" in reload_method
+          and "await this.handleExpectedShutdown(ShutdownReason.RELOAD);" in reload_method)
     check("New Window still invokes a separate Tauri application process",
           "tauri.core.invoke<void>('open_new_window'" in patched_host
           and "this.preservePayload(true /* empty window */, options)" in patched_host)
