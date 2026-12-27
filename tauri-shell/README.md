@@ -1,6 +1,6 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.120**
+**Overlay version: v0.0.121**
 
 ## Local macOS Ad-Hoc app and DMG build (2026-12-28)
 
@@ -40,7 +40,7 @@ The stricter `validate-all-macos-no-skip.sh` workflow is reserved for an optiona
 
 ## macOS lifecycle next step: upgrade and rollback (2026-12-28)
 
-The operator explicitly skips the separate clean-Mac installation test for the current local Ad-Hoc artifact; this is a waiver, not a PASS. Continue with same-Mac upgrade, rollback and app-only uninstall/reinstall while preserving `~/Library/Application Support/com.kadirnacar.code-tauri/` and the `com.kadirnacar.code-tauri.vscode-secrets` Keychain service. Follow [MACOS-UPGRADE-ROLLBACK-ACCEPTANCE.md](docs/MACOS-UPGRADE-ROLLBACK-ACCEPTANCE.md). Do not use `reset-macos-first-run.sh --execute` during these tests.
+The operator explicitly skips the separate clean-Mac installation test for the current local Ad-Hoc artifact; this is a waiver, not a PASS. The read-only preflight found no app bundle installed in `/Applications` or `~/Applications`, and no app-specific Keychain secret index. Therefore the next step is a same-Mac baseline install into `~/Applications` after backing up Application Support and the current `.app`; this is not yet an upgrade. A distinguishable later build is required for true upgrade/rollback. Follow [MACOS-UPGRADE-ROLLBACK-ACCEPTANCE.md](docs/MACOS-UPGRADE-ROLLBACK-ACCEPTANCE.md). Do not use `reset-macos-first-run.sh --execute` during these tests.
 
 ## Local macOS Ad-Hoc runtime acceptance (2026-12-28)
 
