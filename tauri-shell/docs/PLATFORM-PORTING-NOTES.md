@@ -80,3 +80,8 @@ Windows app-data directories now apply an ACL restricted to the current user's S
 ## Linux/Windows startup file and folder opening
 
 On Linux and Windows, `app/startup.rs` collects existing file and directory paths from positional process arguments. Command-line switches are not treated as paths; path collection stops at the first switch so its following values are not mistaken for documents. The paths are converted by the existing `build_open_target_url` helper, preserving `.code-workspace`, folder and multi-file Workbench navigation. Windows drive-letter folder/workspace paths are normalized to `/C:/...`, which Workbench's `WorkspaceProvider` recognizes as a remote absolute path. Startup metadata and file-open entries are merged into one Workbench `payload` parameter. macOS continues to receive file opens through Launch Services `RunEvent::Opened`.
+
+
+## Linux/Windows native menu compatibility
+
+The non-macOS bootstrap menu uses ordinary menu items for Close Window and Quit, which route through `WebviewWindow::close` and `AppHandle::exit` so normal Tauri lifecycle handling releases the window lease. It intentionally avoids Tauri predefined `undo`/`redo` roles (unsupported on both Windows and Linux) and predefined `minimize`/`maximize`/`close_window` roles that are unsupported on Linux. Cut/Copy/Paste/Select All remain native menu-builder actions; Workbench-synchronized actions replace/update the bootstrap tree after startup. See Tauri's current [`SubmenuBuilder` API](https://docs.rs/tauri/latest/tauri/menu/struct.SubmenuBuilder.html) for the platform availability of predefined roles.
