@@ -1,11 +1,16 @@
 ## v0.0.76 shared-origin New Window and Close Folder acceptance — 2026-12-27
 
-Source changes are implemented on `feat/tauri-shell-clean-start`; local build/test/runtime results have not been supplied.
+Source changes are implemented on `feat/tauri-shell-clean-start`. Operator-reported static and Rust unit-test evidence is now available; interactive macOS multi-window acceptance remains open.
 
 - [x] Keep the upstream `workbench.action.newWindow` action and launch a separate Tauri process through a Tauri-only host bridge.
 - [x] Share one REH server, persistent port/token and Workbench origin across application windows.
 - [x] Add per-window leases and registry-guarded last-window shutdown.
 - [x] Correct Close Folder's stale initial-workspace early return for Tauri empty-workspace transitions.
+- [x] Operator ran `./tauri-shell/scripts/validate-overlay.sh`; complete static validation passed on 2026-12-27.
+- [x] Operator ran `cargo test`; **53 passed, 0 failed, 0 ignored** on 2026-12-27. The staged package reported by the build was REH commit `9371a188d569b2781e36af5e4198c34323946884`, version `1.152.0`.
+- [x] The two formatting-only differences reported by `cargo fmt --check` were corrected in commits [620db55](https://github.com/kadirnacar/vscode/commit/620db55c7acbb5cf73cdcb8e726c8df9af101500) and [01332ed](https://github.com/kadirnacar/vscode/commit/01332ed6404807e106d5316b84ac0683f18ceec0).
+- [ ] Operator reruns `cargo fmt --check` and confirms no diff.
+- [ ] Rebuild/restage the Web/REH runtime after the Workbench adapters and launch `cargo tauri dev`.
 - [ ] Verify two or more independent native Tauri windows while sharing settings, theme, extensions, authentication and Workbench UI storage.
 - [ ] Verify each window can open/close different folders independently.
 - [ ] Verify quitting one app process leaves the other connected; quitting the last one stops the shared REH process group.
