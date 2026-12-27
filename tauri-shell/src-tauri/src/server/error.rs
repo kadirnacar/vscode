@@ -119,7 +119,9 @@ mod tests {
         let error = ServerBoundaryError::from_io(
             ServerBoundaryErrorKind::ProcessSpawn,
             "spawn_reh_process",
-            Some(Path::new("/Applications/Code Tauri/server/bin/code-server-oss")),
+            Some(Path::new(
+                "/Applications/Code Tauri/server/bin/code-server-oss",
+            )),
             io::Error::new(io::ErrorKind::NotFound, "executable missing"),
         );
 

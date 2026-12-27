@@ -107,7 +107,10 @@ impl StartupContext {
                 ServerBoundaryErrorKind::PackageValidation,
                 "verify_server_executable",
                 Some(&executable),
-                io::Error::new(io::ErrorKind::NotFound, "VS Code server executable is missing"),
+                io::Error::new(
+                    io::ErrorKind::NotFound,
+                    "VS Code server executable is missing",
+                ),
             );
             error.report();
             #[cfg(debug_assertions)]
@@ -351,8 +354,8 @@ impl StartupContext {
 
                 let app_handle = app.handle().clone();
                 thread::spawn(move || {
-                    let startup = wait_for_tcp_listener(server_port, STARTUP_TIMEOUT)
-                        .map_err(|source| {
+                    let startup =
+                        wait_for_tcp_listener(server_port, STARTUP_TIMEOUT).map_err(|source| {
                             ServerBoundaryError::from_io(
                                 ServerBoundaryErrorKind::ProcessReadiness,
                                 "wait_for_reh_listener",
@@ -393,7 +396,9 @@ impl StartupContext {
                         Err(error) => {
                             error.report();
                             let message = serde_json::to_string(error.user_message())
-                                .unwrap_or_else(|_| "\"VS Code sunucusu başlatılamadı.\"".to_string());
+                                .unwrap_or_else(|_| {
+                                    "\"VS Code sunucusu başlatılamadı.\"".to_string()
+                                });
                             let _ = window.eval(&format!(
                                 "document.getElementById('status').textContent = {message};"
                             ));
