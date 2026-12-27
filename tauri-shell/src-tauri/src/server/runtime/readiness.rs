@@ -23,7 +23,7 @@ pub(crate) fn parse_listening_port(line: &str) -> Option<u16> {
         let address = suffix
             .split_whitespace()
             .next()?
-            .trim_end_matches(|ch: char| matches!(ch, '.' | ',' | ';'));
+            .trim_end_matches(['.', ',', ';']);
         let url = Url::parse(address).ok()?;
         return url.port().filter(|port| *port != 0);
     }
@@ -33,12 +33,12 @@ pub(crate) fn parse_listening_port(line: &str) -> Option<u16> {
 
 #[cfg(test)]
 pub(crate) fn parse_port_token(suffix: &str) -> Option<u16> {
-    let token = suffix.trim().split_whitespace().next()?;
+    let token = suffix.split_whitespace().next()?;
     let port_text = token
         .rsplit(':')
         .next()
         .unwrap_or(token)
-        .trim_end_matches(|ch: char| matches!(ch, ')' | ',' | ';'));
+        .trim_end_matches([')', ',', ';']);
     port_text.parse::<u16>().ok().filter(|port| *port != 0)
 }
 
