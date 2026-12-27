@@ -21,12 +21,15 @@ This document is the detailed execution checklist for the active production-rele
 - [x] Operator ran `./tauri-shell/scripts/build-web-runtime-macos-arm64.sh`; supplied output verifies 20 browser entrypoints and both required TypeScript web assets. The excerpt omits the `compile-web`/Gulp completion summaries and explicit launcher `--help` PASS line; retain the complete log to close those individual assertions.
 - [x] Operator ran `./tauri-shell/scripts/copy-server-bundle.sh`; 4,354 files were staged into Tauri resources and source/destination `product.json` identity matched at commit `4c4de530fa87e6f7391c3e7e89d96ed4446bbfaa`, version `1.152.0`. The staged `bin/code-server-oss` launcher is present and executable.
 - [ ] Inspect and record the Tauri Workbench patcher changes in `git diff`.
-- [ ] After pulling the latest overlay documentation commit, rebuild/restage and verify the REH commit identity equals the exact checkout HEAD for the final release input.
-- [ ] Record exact repository commit, REH commit/version, Node/pnpm versions and complete build logs.
+- [x] Operator confirms a second Web/REH build and staging run passed after updating the checkout; exact checkout SHA, new REH commit/version and complete logs were not included.
+- [ ] Run `./tauri-shell/scripts/validate-all-macos-no-skip.sh`; it repeats build/staging and asserts the staged and embedded REH commit matches its captured checkout HEAD before producing release bundles.
+- [ ] Retain exact repository commit, REH commit/version, Node/pnpm versions and full strict-pipeline logs.
 
 **Acceptance:** the staged REH server is built from the exact checkout commit, complete and identity-matched; no stale sibling package is selected.
 
 ### P5.3 — Build the Apple Silicon app and DMG
+
+The production entrypoint is `./tauri-shell/scripts/validate-all-macos-no-skip.sh`. It runs the no-skip source and test gates, rebuilds/restages and checks exact checkout/REH identity, builds both `app,dmg` bundles, relies on Tauri for app signing/notarization, then separately signs/notarizes/staples the DMG and runs final artifact verification. Required preflight: valid `Developer ID Application:` certificate in `APPLE_SIGNING_IDENTITY` plus either the complete Apple API-key tuple or complete Apple ID tuple. See `STRICT-MACOS-VALIDATION.md`.
 
 - [ ] Confirm the active checkout is macOS Apple Silicon and the staged REH identity matches `git rev-parse HEAD`.
 - [ ] Confirm a valid Developer ID Application certificate is installed and selected through `APPLE_SIGNING_IDENTITY`.
