@@ -1,3 +1,12 @@
+## v0.0.132 — add platform Tauri bundle overlays and private Windows ACLs
+
+- Add Linux Tauri bundle configuration for Debian and AppImage.
+- Add Windows Tauri bundle configuration for a per-user NSIS installer.
+- Add native build-server wrappers for Linux x64 and Windows x64.
+- Apply current-user ACLs to Windows app-data directories and private files.
+- Document native build environments and platform-target package commands.
+- No formal acceptance-criteria checklist or gate is added.
+
 ## v0.0.131 — parameterize REH web runtime build and staging
 
 - Add one target-parameterized REH web build script for `darwin-arm64`, `linux-x64` and `win32-x64`.
