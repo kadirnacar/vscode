@@ -1,3 +1,36 @@
+## v0.0.79 — runtime flush trace and native-menu validator correction — 2026-12-27
+
+Operator evidence received for v0.0.78:
+
+- `cargo test` — **53 passed, 0 failed, 0 ignored**.
+- Staged REH package identity: commit `a514551332059c5344dfea8a5114ac7e18b19179`, version `1.152.0`.
+- Tauri startup selected `/Volumes/Veri/github/vscode-reh-web-darwin-arm64`, registered the primary window, recovered inactive legacy instance records, and attached the shared Workbench origin `http://127.0.0.1:61939/`.
+- Native Rust menu output resolved a selected `vscode-native-menu-...` item to action token `workbench-menu-action-1551`.
+- Workbench console output confirmed the event reached the WebView, callback was invoked, `CloseWorkspaceAction.run()` entered, `doOpenEmptyWindow()` received `forceReuseWindow: true`, and the direct host route was entered.
+- The next log, `expected LOAD shutdown/state flush completed`, did not appear. This localizes the current wait to `handleExpectedShutdown(LOAD)` / `BrowserLifecycleService.withExpectedShutdown()` / `IStorageService.flush(SHUTDOWN)`, not to native menu transport.
+
+### Native menubar static failures
+
+The two failing source-contract checks both required the exact historical callback spelling `void action.run().catch(...)`. The v0.0.78 diagnostic change wrapped every menu action with `then().catch()`, creating a validator regression even though the upstream New Window Action2 remained unchanged. v0.0.79 restores the original `void action.run().catch(...)` path for all non-Close-Folder actions and retains additional Promise-resolution logging only for Close Folder. Rerun `./tauri-shell/scripts/validate-overlay.sh`; do not treat the earlier 2 static failures as evidence that upstream New Window Action2 was replaced.
+
+### Storage flush diagnostics in v0.0.79
+
+- BrowserLifecycleService logs expected LOAD shutdown request and flush resolve/reject.
+- AbstractStorageService logs flush entry and completion of the synchronous will-save-state event.
+- Each of the four storage scopes logs start, completion with elapsed milliseconds, or rejection.
+- No timeout, flush bypass or data-loss fallback is added; wait for the scope evidence before selecting a behavioral correction.
+
+### Operator gate
+
+1. Pull `feat/tauri-shell-clean-start` and run `./tauri-shell/scripts/validate-overlay.sh`. The New Window and leaf-action menubar checks must pass.
+2. Rebuild/restage Web/REH using `./tauri-shell/scripts/build-web-runtime-macos-arm64.sh` and `./tauri-shell/scripts/copy-server-bundle.sh`.
+3. Run `cargo tauri dev`, open a folder and click File → Close Folder once. Capture every `[Code - OSS Tauri][Close Folder][storage]` and `[...][lifecycle]` line.
+4. Report which scope has a start log but no completion log. If all scopes complete, capture the following host `expected LOAD shutdown/state flush completed` line and navigation result.
+
+No v0.0.79 static-validator or runtime PASS is claimed until operator output is supplied. The previous 53/53 Cargo result applies to v0.0.78; v0.0.79 does not modify Rust source.
+
+---
+
 ## v0.0.78 — Close Folder end-to-end trace instrumentation — 2026-12-27
 
 Latest operator result (supersedes the earlier v0.0.77 primary/secondary differential):

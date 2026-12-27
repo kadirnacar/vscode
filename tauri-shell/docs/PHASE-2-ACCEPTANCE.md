@@ -1,3 +1,28 @@
+## v0.0.79 — Close Folder storage-flush diagnosis — 2026-12-27
+
+Operator's v0.0.78 run:
+
+- `cargo test`: 53/53 PASS.
+- Runtime trace reaches Rust native-menu token mapping, WebView event, MenuItemAction callback, upstream CloseWorkspaceAction, doOpenEmptyWindow and Tauri forceReuseWindow host route.
+- Runtime does not reach the log after `await handleExpectedShutdown(ShutdownReason.LOAD)`.
+- Source path proves this wait awaits BrowserLifecycleService.withExpectedShutdown(), which awaits IStorageService.flush(SHUTDOWN). AbstractStorageService.flush() waits on four IndexedDB-backed scopes; exact blocked scope remains unknown.
+- The two native-menubar static failures are caused by the v0.0.78 tracing callback replacing the source contract `void action.run().catch(...)`; this revision restores that exact execution shape for all ordinary leaf actions while retaining Close Folder-specific tracing.
+
+v0.0.79:
+- [x] Restore the original ordinary MenuItemAction Promise/catch execution path.
+- [x] Trace lifecycle shutdown-flush start, resolution and rejection.
+- [x] Trace storage flush event dispatch before/after `onWillSaveState`.
+- [x] Trace application, application-shared, profile and workspace flush start/completion/rejection.
+- [x] Extend the isolated fixture and idempotence hashes to lifecycle and storage source files.
+- [ ] Operator reruns the full overlay/native-menubar validator.
+- [ ] Operator rebuilds/restages Web/REH and retests Close Folder.
+- [ ] Identify the first storage scope that does not finish, then implement the narrow root-cause correction.
+- [ ] Verify folder closes, UI state is preserved, and another folder opens without restarting in both windows.
+
+No timeout or flush-bypass fallback is accepted before identifying the blocked storage scope.
+
+---
+
 ## v0.0.78 Close Folder trace acceptance — 2026-12-27
 
 Latest operator report: File → Close Folder does not work in either the primary or secondary Tauri window. This supersedes the earlier v0.0.77 report where the secondary window alone passed.

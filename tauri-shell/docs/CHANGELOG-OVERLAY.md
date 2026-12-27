@@ -1,3 +1,13 @@
+## v0.0.79 — trace the blocked Close Folder shutdown flush and restore native-menu contracts
+- Preserve the original `void action.run().catch(...)` callback shape for every native menu leaf action other than the specifically traced Close Folder action. Keep Close Folder success/error logging without changing other command execution semantics.
+- Add Tauri-only diagnostics at BrowserLifecycleService expected shutdown and AbstractStorageService state-flush entry/event completion.
+- Record start, completion, elapsed time and rejection separately for application, application-shared, profile and workspace IndexedDB flush scopes.
+- Extend the isolated Workbench fixture and patcher-idempotence gate to include lifecycle and platform storage sources.
+- Record operator evidence: `cargo test` passed 53/53; the v0.0.78 runtime reached the BrowserHostService force-reuse route but did not reach the post-LOAD-flush log.
+- No flush timeout or bypass is introduced; preserve state durability until the blocked scope is identified. Native menubar rerun and Close Folder runtime acceptance remain pending.
+
+---
+
 ## v0.0.78 — trace File → Close Folder end to end
 - Record the latest operator result: File → Close Folder fails in both primary and New Window Tauri processes; this supersedes the earlier secondary-window-only PASS.
 - Trace native NSMenu item ID to its Rust Workbench action-token map and Tauri event emission.

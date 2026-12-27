@@ -428,7 +428,7 @@ The original upstream `workbench.action.newWindow` Action2 and its MenuRegistry 
 
 ## 2.20 Close Folder end-to-end trace and root-cause correction (v0.0.78)
 
-**Status: BLOCKED AT RUNTIME DIAGNOSIS — the latest operator report says File → Close Folder fails in both primary and secondary Tauri windows. The earlier secondary-window PASS is historical and superseded.**
+**Status: BLOCKED IN EXPECTED-SHUTDOWN STORAGE FLUSH — runtime logs now prove that both native-menu dispatch and BrowserHostService routing execute; `handleExpectedShutdown(LOAD)` does not complete. v0.0.79 adds per-scope IndexedDB flush tracing. The earlier secondary-window PASS is superseded by the latest both-window FAIL.**
 
 The source path has been followed, but the root cause is not yet established:
 
@@ -438,7 +438,7 @@ The source path has been followed, but the root cause is not yet established:
 4. Upstream src/vs/workbench/browser/actions/workspaceActions.ts CloseWorkspaceAction.run() calls IHostService.openWindow({ forceReuseWindow: true, remoteAuthority }).
 5. BrowserHostService.openWindow() forwards the options to doOpenEmptyWindow(). The Tauri force-reuse branch flushes ShutdownReason.LOAD, builds the token-preserving empty-workspace URL and assigns it to the current WKWebView.
 
-The v0.0.77 source change modified only the final host navigation stage and its fixture asserted source fragments. It did not establish that the native event, callback and upstream command actually execute in the running app. Since both windows now fail, do not assume the owner/attached REH mode is responsible. v0.0.78 instruments every handoff instead of changing shared runtime ownership.
+The v0.0.77 source change modified only the final host navigation stage and its fixture asserted source fragments. v0.0.78 runtime evidence has now proved the native event, callback, upstream command, doOpenEmptyWindow and Tauri host route all execute. The expected LOAD shutdown/state flush does not complete. BrowserLifecycleService delegates this wait to AbstractStorageService.flush(SHUTDOWN), which awaits four IndexedDB scopes. v0.0.79 adds scope-level logs and restores the exact original non-Close-Folder action Promise/catch shape after two validator checks regressed. The blocked storage scope is not yet known; do not bypass flush or alter shared REH ownership before this evidence is collected.
 
 - [x] Trace the native item-ID → action-token → Tauri event path.
 - [x] Trace the WebView listener → MenuItemAction → upstream CloseWorkspaceAction path.
@@ -453,7 +453,7 @@ The v0.0.77 source change modified only the final host navigation stage and its 
 - [ ] Fix the first missing/failing stage identified by runtime output; preserve the separate-process New Window model and shared REH lifecycle unless evidence directly implicates them.
 - [ ] Revalidate static contracts, Rust formatting/tests and macOS runtime behavior.
 
-**Expected log sequence:** Rust [native-menu] selected item → Workbench [native-menu-event] event reached WebView → Workbench [native-menu] callback invoked → [action] CloseWorkspaceAction.run entered → [host-entry] doOpenEmptyWindow entered → [host] forceReuseWindow route entered → expected LOAD state flush completed → assigning empty-workspace URL.
+**Expected log sequence:** Rust [native-menu] selected item → Workbench [native-menu-event] event reached WebView → callback invoked → CloseWorkspaceAction.run entered → doOpenEmptyWindow entered → forceReuseWindow route entered → lifecycle expected shutdown requested → storage flush entered → will-save-state event completed → application/application-shared/profile/workspace scopes start and complete → lifecycle flush resolved → host expected LOAD shutdown/state flush completed → assigning empty-workspace URL.
 
 **Exit gate:** in both native windows, the first missing log stage is understood and fixed; File → Close Folder returns the same WKWebView to the empty workbench, and another folder can be opened without restarting. Close Folder must not create another Tauri app process or REH server.
 
@@ -826,7 +826,7 @@ The user runs local Git/build/test commands in the Mac checkout unless they expl
 
 Continue Phase 1. The immediate native-shell priority is operator acceptance of §2.19 multi-instance New Window and §2.18 Close Folder. The cancelled Chat/Agents suppression initiative must not be reintroduced.
 
-**v0.0.78 evidence update (2026-12-27):** the latest operator report says File → Close Folder fails in both primary and secondary Tauri windows. Source inspection follows the native menu item/token relay through Rust event emission, the WebView callback, upstream CloseWorkspaceAction, BrowserHostService and ew=true navigation. v0.0.78 adds ordered diagnostics at each handoff; the first missing runtime stage determines the next root-cause fix. The earlier secondary-window PASS is historical and superseded. No v0.0.78 validator, build, Cargo or runtime result is claimed.
+**v0.0.79 evidence update (2026-12-27):** operator reports 53/53 Cargo tests passed on v0.0.78 and supplies a runtime trace that reaches BrowserHostService's forceReuseWindow branch but stalls before expected LOAD state flush completion. Source confirms that this awaits BrowserLifecycleService and four IndexedDB storage scopes. v0.0.79 adds per-scope flush logs and restores the native-menu callback contract required by the static verifier. Overlay validation and new runtime evidence remain pending.
 
 1. **Rust foundation — PASS:** v0.0.43 formatting and 41/41 Rust tests passed; the REH session reached readiness with Extension Host and Agent Host under one managed process group.
 2. **Cmd+Q shutdown ownership — USER-VERIFIED PASS:** the operator reports runtime state `stopped`, PID/PGID zero, no listed owned PIDs and no remaining REH/Agent Host listeners after Cmd+Q. This accepts complete cleanup for the reported run.
@@ -849,7 +849,7 @@ Continue Phase 1. The immediate native-shell priority is operator acceptance of 
 
 **Earlier operator evidence (2026-12-26):** Chat/Agents surfaces visible; Chat answered a greeting after popup dismissal; native file/folder opening and file drag/drop work; File → Close Folder works in the active WKWebView; GitHub authentication survives a full Tauri application quit/relaunch through the Keychain-backed secret-storage path; Cmd+Q leaves runtime ownership stopped and no owned processes/listeners in the supplied diagnostics. REH readiness was previously accepted with management connection, Extension Host and Agent Host active.
 
-**Not yet accepted:** clean `cargo fmt --check` rerun after the committed formatting corrections; v0.0.78 trace patcher/overlay fixture validation and fresh Web/REH rebuild/restaging; Close Folder root-cause diagnosis and same-window runtime acceptance in both windows; New Window shared-origin/process/lease/last-window lifecycle acceptance; installed Open VSX extension target compatibility/activation; remaining item-by-item native menubar acceptance; another post-relink Keychain restart; repeated process lifecycle checks; Dock reopen/close-to-hide; Finder associations; and packaged release integrity. GitHub Authentication persistence and the first no-prompt full restart are user-verified PASS. Copilot Chat, Agent, Skills/MCP and unrelated Workbench behavior are outside active scope. Keep Phase 1 IN PROGRESS until applicable Rust/Tauri exit-gate evidence is collected.
+**Not yet accepted:** clean `cargo fmt --check` rerun after the committed formatting corrections; v0.0.79 trace patcher/overlay fixture validation and fresh Web/REH rebuild/restaging; identification of the blocked IndexedDB storage scope and Close Folder same-window runtime acceptance in both windows; New Window shared-origin/process/lease/last-window lifecycle acceptance; installed Open VSX extension target compatibility/activation; remaining item-by-item native menubar acceptance; another post-relink Keychain restart; repeated process lifecycle checks; Dock reopen/close-to-hide; Finder associations; and packaged release integrity. GitHub Authentication persistence and the first no-prompt full restart are user-verified PASS. Copilot Chat, Agent, Skills/MCP and unrelated Workbench behavior are outside active scope. Keep Phase 1 IN PROGRESS until applicable Rust/Tauri exit-gate evidence is collected.
 
 ## 8. Key project documentation
 
