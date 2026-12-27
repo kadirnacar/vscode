@@ -2,13 +2,29 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.77  
+**Roadmap revision:** 0.0.81  
 **Baseline branch:** feat/tauri-shell-clean-start  
 **Latest operator-verified source baseline before v0.0.65:** 767205387302580d0c20d8ec740b91298736f197  
 **Audit date:** 2026-12-27  
 **Current target:** macOS Apple Silicon (aarch64), Tauri v2, Rust native shell, VS Code Web/Remote Extension Host (REH) runtime.
 
 ---
+
+## Current focus — Close Folder legacy-route migration (v0.0.81)
+
+The latest operator trace reaches the native menu callback, `CloseWorkspaceAction.run()`, `BrowserHostService.doOpenEmptyWindow()` and its Tauri `forceReuseWindow` route. The WebView then stops before URL assignment. Source inspection found that the tracked host service still contains `await this.handleExpectedShutdown(ShutdownReason.LOAD)`. The route patcher incorrectly treated the historical v0.0.77 marker as proof that the corrected implementation was already present and returned `[SKIP]`, leaving that awaited storage flush in place.
+
+- [x] Make the host-route patcher inspect the implementation behind an existing marker instead of trusting the marker alone.
+- [x] Migrate the legacy marker-tagged route by replacing the awaited LOAD shutdown/storage flush with direct same-WKWebView navigation.
+- [x] Preserve the current REH URL origin, `tkn` connection token, unrelated query values and existing empty-workspace URL helper.
+- [x] Add route-stage logs around URL parsing, payload preservation, URL construction and assignment; log synchronous failures before rethrowing.
+- [x] Add a validator fixture that deliberately reinserts the legacy awaited flush under the existing marker and asserts that the patcher migrates it.
+- [ ] Operator runs `./tauri-shell/scripts/validate-overlay.sh` and confirms the legacy-route migration fixture passes.
+- [ ] Operator rebuilds and restages the Web/REH runtime, then confirms the generated `browserHostService.js` contains no awaited LOAD flush in the Tauri force-reuse route.
+- [ ] Runtime-accept File → Close Folder in the primary and secondary Tauri processes; confirm the same WKWebView reaches the empty workspace and retains the authenticated REH origin/token.
+- [ ] Recheck File → New Window still starts a separate Tauri application process and attaches to the shared REH server.
+
+**Acceptance state:** source patcher and regression fixture updated in v0.0.81; local validation, Web/REH rebuild and macOS runtime acceptance are pending. No compile or runtime PASS is claimed by this source update.
 
 ## 1. Product vision and non-negotiable constraints
 
