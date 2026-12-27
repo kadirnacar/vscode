@@ -9,10 +9,11 @@ This document is the detailed execution checklist for the active production-rele
 - [ ] Record `node --version`, Corepack pnpm version, root/remote packageManager fields and the exact checkout commit.
 - [x] Run `./tauri-shell/scripts/diagnose-remote-pnpm-hook.sh`; operator reports successful completion.
 - [x] Exercise the isolated CommonJS worker, minimal ESM worker and ESM worker importing the real `build/npm/pnpm/nativeBuildEnv.ts` module; the diagnostic script returned success.
-- [x] The diagnostic's real remote frozen-lockfile install completed successfully. The earlier Broken pipe failure did not reproduce; no pnpm hook, pinned version or lockfile workaround was applied.
-- [ ] Run `corepack pnpm install --frozen-lockfile` successfully from the repository root and confirm the committed lockfiles remain unchanged.
+- [x] The diagnostic's real remote frozen-lockfile install completed successfully. The earlier Broken pipe failure did not reproduce in that isolated run; no pnpm hook, pinned version or lockfile workaround was applied.
+- [x] Attempt the root `corepack pnpm install --frozen-lockfile`; operator result: **FAIL** in `postinstall.ts` while the `build` and `remote` native installs were running in parallel. The `build` install completed; the nested `remote/.pnpmfile.mjs` hook failed with `ERR_PNPM_PNPMFILE_FAIL`. This records the attempt only; it does not satisfy the gate.
+- [ ] Retry with `VSCODE_SEQUENTIAL_NATIVE_INSTALLS=1 PNPM_CONFIG_FROZEN_LOCKFILE=true corepack pnpm install --frozen-lockfile`; verify root and nested installs exit zero and committed lockfiles remain unchanged.
 
-**Current state:** remote diagnostic matrix and remote frozen-lockfile install PASS (operator-reported, 2026-12-28); root workspace frozen-lockfile install remains pending. The original Broken pipe did not reproduce, so its historical cause is not yet identified. **Acceptance:** root and remote locked installs exit zero without changing lockfiles; the actual pnpm NodeWorker path is exercised.
+**Current state:** isolated remote diagnostic matrix and standalone remote frozen-lockfile install PASS (operator-reported, 2026-12-28). The root frozen-lockfile attempt then **failed** inside `postinstall.ts` during parallel native installs: `build` succeeded and nested `remote` failed in its pnpmfile hook. The full inner exception was not included, so the cause is still unknown. Next: retry root installation sequentially with nested frozen-lockfile propagation. **Acceptance:** root and nested locked installs exit zero without changing lockfiles; the actual root-postinstall worker path is exercised.
 
 ### P5.2 — Build and stage the exact Web/REH runtime
 
