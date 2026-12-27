@@ -30,6 +30,7 @@ impl InstanceRegistryLock {
         let path = app_data_dir.join(INSTANCE_REGISTRY_LOCK);
         let file = OpenOptions::new()
             .create(true)
+            .truncate(false)
             .read(true)
             .write(true)
             .open(&path)?;
@@ -63,6 +64,7 @@ impl InstanceLease {
         let path = instance_dir.join(INSTANCE_LEASE_FILE);
         let file = OpenOptions::new()
             .create(true)
+            .truncate(false)
             .read(true)
             .write(true)
             .open(&path)?;
