@@ -5,12 +5,13 @@ use std::sync::Mutex;
 use url::Url;
 
 use super::lifecycle::stop_server;
-use super::ownership::RuntimeLock;
+use super::ownership::{RuntimeAttachment, RuntimeLock};
 
 pub(crate) struct ServerProcess {
     child: Mutex<Option<Child>>,
     workbench_url: Mutex<Option<Url>>,
     runtime_lock: Mutex<Option<RuntimeLock>>,
+    runtime_attachment: Mutex<Option<RuntimeAttachment>>,
     pending_open_requests: Mutex<Vec<Vec<PathBuf>>>,
 }
 impl ServerProcess {
@@ -19,15 +20,21 @@ impl ServerProcess {
             child: Mutex::new(Some(child)),
             workbench_url: Mutex::new(None),
             runtime_lock: Mutex::new(Some(runtime_lock)),
+            runtime_attachment: Mutex::new(None),
             pending_open_requests: Mutex::new(Vec::new()),
         }
     }
 
-    pub(crate) fn attached(url: Url, runtime_lock: Option<RuntimeLock>) -> Self {
+    pub(crate) fn attached(
+        url: Url,
+        runtime_lock: Option<RuntimeLock>,
+        runtime_attachment: RuntimeAttachment,
+    ) -> Self {
         Self {
             child: Mutex::new(None),
             workbench_url: Mutex::new(Some(url)),
             runtime_lock: Mutex::new(runtime_lock),
+            runtime_attachment: Mutex::new(Some(runtime_attachment)),
             pending_open_requests: Mutex::new(Vec::new()),
         }
     }
@@ -47,6 +54,9 @@ impl ServerProcess {
         }
         if let Ok(mut lock) = self.runtime_lock.lock() {
             drop(lock.take());
+        }
+        if let Ok(mut attachment) = self.runtime_attachment.lock() {
+            drop(attachment.take());
         }
     }
 
