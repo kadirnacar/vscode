@@ -216,3 +216,21 @@ The next active acceptance task is same-Mac upgrade, app-binary rollback and app
 - macOS Keychain service `com.kadirnacar.code-tauri.vscode-secrets` stores extension secrets outside Application Support; account `__vscode_secret_storage_index_v1__` indexes the service's entries.
 
 A dedicated safe runbook was added at `docs/MACOS-UPGRADE-ROLLBACK-ACCEPTANCE.md`. Its first action is the read-only `bash ./tauri-shell/scripts/reset-macos-first-run.sh` dry run after Cmd+Q; do not use `--execute`. Upgrade/rollback/app-only uninstall must preserve the Application Support directory and dedicated Keychain entries. Full purge is a separate destructive operation, not part of this acceptance.
+## Phase 5.4 lifecycle dry-run preflight — operator PASS (2026-12-28)
+
+The operator ran `bash ./tauri-shell/scripts/reset-macos-first-run.sh` in its default dry-run mode. The script explicitly reported that no files, app bundles or Keychain items were changed.
+
+Observed paths:
+
+- Existing app-owned profile: `~/Library/Application Support/com.kadirnacar.code-tauri/`.
+- Existing app cache: `~/Library/Caches/com.kadirnacar.code-tauri/`.
+- Existing app preferences: `~/Library/Preferences/com.kadirnacar.code-tauri.plist`.
+- Existing WebKit state: `~/Library/WebKit/com.kadirnacar.code-tauri/`.
+- Installed app bundles: none found in the script's standard application-bundle discovery roots.
+- Dedicated extension secret index under `com.kadirnacar.code-tauri.vscode-secrets`: not found.
+
+This means the previous runtime PASS was performed from the generated build bundle rather than a standard installed `.app` location (the exact launch path was not included in the earlier report). A genuine upgrade-from-installed-app test cannot begin because no prior installed bundle was discovered. The current artifact must first be installed into `~/Applications` as a baseline after a private backup of the existing Application Support tree and current bundle. This first install is not an upgrade.
+
+No app-specific Keychain index means there are no indexed entries in that dedicated SecretStorage service to use as a preservation baseline. It does not prove GitHub authentication is absent or that all auth state is absent; test in-app sign-in separately. If a real secret is created through the app and the index appears, verify it remains accessible after a subsequent app replacement without ever displaying the secret value.
+
+The safe installation procedure is in `docs/MACOS-UPGRADE-ROLLBACK-ACCEPTANCE.md`. True upgrade/rollback requires a distinguishable later app build; app-only uninstall/reinstall and profile-preservation checks remain pending.
