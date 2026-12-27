@@ -56,7 +56,7 @@ fi
 printf 'Backup: %s\n' "$BACKUP_ROOT"
 ```
 
-The initial pre-install dry run on 2026-12-28 found **no installed app bundle** in the standard user/system Applications locations and **no app-specific Keychain secret index** under the dedicated service. The operator then installed the current Ad-Hoc artifact as a same-Mac baseline, preserving both Application Support and an app-bundle backup. A subsequent dry run now discovers `~/Applications/Code - OSS (Tauri).app` and `~/Code-Tauri-lifecycle-backup-20261228-020321/AdHoc-Baseline.app`. The first is the intended installation; the second is the private archived backup, not a second active installation. The subsequent dry run still finds **no app-specific Keychain secret index**. This does not by itself prove that GitHub sign-in is absent; test the in-app account state separately.
+The initial pre-install dry run on 2026-12-28 found **no installed app bundle** in the standard user/system Applications locations and **no app-specific Keychain secret index** under the dedicated service. The operator then installed the current Ad-Hoc artifact as a same-Mac baseline, preserving both Application Support and an app-bundle backup. A subsequent dry run discovers `~/Applications/Code - OSS (Tauri).app` and `~/Code-Tauri-lifecycle-backup-20261228-020321/AdHoc-Baseline.app`. The first is the intended installation; the second is the private archived backup, not a second active installation. The latest dry run reports **2 app-specific indexed Keychain entries plus the index item**. This is a non-empty SecretStorage baseline; no secret values were inspected or shared. It does not, by itself, prove that authentication survives app removal or that the app can read the entries after reinstall.
 
 The baseline app-bundle copy is now present at the intended path, but a genuine upgrade/rollback comparison still requires a distinguishable later app build. Do not copy the current app to `Previous-Code-Tauri.app` and call it an old version. Keep the original build output and private backup untouched until lifecycle acceptance is complete.
 
@@ -78,7 +78,7 @@ Do not print the contents of `connection-token`, settings databases, or Keychain
 
 ## Step 1b — same-Mac baseline installation — bundle presence PASS
 
-The operator completed the first installation on the existing development Mac, **not an upgrade**. A subsequent read-only dry run confirms the bundle at `~/Applications/Code - OSS (Tauri).app` and also lists the archived `~/Code-Tauri-lifecycle-backup-20261228-020321/AdHoc-Baseline.app` copy. Treat only the first as the active per-user installation; the second is a backup discovered by the helper. The dry run still reports no dedicated Keychain index. The installation command and bundle discovery establish bundle presence, but do not replace the pending app launch/profile-continuity UI checks. Do not claim Keychain-preservation PASS until the app has a real sign-in/secret entry to verify continuity.
+The operator completed the first installation on the existing development Mac, **not an upgrade**. A subsequent read-only dry run confirms the bundle at `~/Applications/Code - OSS (Tauri).app` and also lists the archived `~/Code-Tauri-lifecycle-backup-20261228-020321/AdHoc-Baseline.app` copy. Treat only the first as the active per-user installation; the second is a backup discovered by the helper. The latest dry run now reports **2 indexed Keychain entries plus the index item** under the dedicated service. This establishes that the secret store has a non-empty baseline; it does not establish post-removal continuity until the entries survive app-only uninstall/reinstall and the reinstalled app can use them. Keep the app launch/profile-continuity UI checks distinct from bundle-presence evidence.
 
 From the repository root, with all app processes quit:
 
@@ -106,7 +106,7 @@ This preserves a backup of the current profile and current app bundle before any
 open "$HOME/Applications/Code - OSS (Tauri).app"
 ```
 
-Verify the existing settings, theme, workspace/recent projects, installed extensions and REH startup. Check GitHub sign-in in the app. If sign-in creates extension secrets through Tauri SecretStorage, quit the app and rerun the read-only `reset-macos-first-run.sh` dry run to see whether the dedicated Keychain index now exists; never print secret values. If the index remains absent, record Keychain secret continuity as **not exercised / no indexed baseline**, not PASS.
+Verify the existing settings, theme, workspace/recent projects, installed extensions and REH startup. Check GitHub sign-in and the relevant secret-backed feature in the app. The latest dry run already reports 2 indexed Keychain entries plus the index item; do not print or export secret values. Record the exact in-app authentication result separately. Keychain continuity remains pending until app-only uninstall/reinstall proves the index and entries remain and the reinstalled app can use them.
 
 Keep `$BACKUP_ROOT` and the original `target/.../Code - OSS (Tauri).app` untouched. Do not call this first installation an upgrade. A genuine upgrade/rollback run begins only after there is a distinguishable prior app binary and a subsequent build to replace it.
 
@@ -142,7 +142,7 @@ Record separately whether rollback of the app binary succeeded and whether profi
 
 Quit the app with Cmd+Q. Remove only the exact `.app` bundle whose `CFBundleIdentifier` is `com.kadirnacar.code-tauri`. Leave the Application Support directory and dedicated Keychain service untouched. This models normal macOS app-only removal while preserving user state for a later reinstall.
 
-Verify that the app bundle is absent but the Application Support profile and app-specific Keychain index still exist. Reinstall the same Ad-Hoc app bundle with `ditto`, launch it, and confirm settings, workspace, extensions and GitHub authentication are available.
+Verify that the app bundle is absent while the Application Support profile and **2 indexed Keychain entries plus the index item** remain. Use the read-only `reset-macos-first-run.sh` dry run to check counts; never reveal secret values. Reinstall the same Ad-Hoc app bundle with `ditto`, launch it, and confirm settings, workspace, extensions and GitHub authentication/secret-backed functionality are available. Repeat the dry run after launch. Record (a) app-bundle reinstall, (b) Keychain inventory unchanged, and (c) actual secret-backed app behavior separately. A matching count alone is necessary evidence, not proof that the app can decrypt/use the same secrets.
 
 A full data purge is a separate destructive operation and is **not** part of this app-only uninstall test. The reset helper's `--execute` mode deletes app data, app-specific Keychain secrets, caches and app bundles; use it only after a separate explicit decision and a verified backup.
 
