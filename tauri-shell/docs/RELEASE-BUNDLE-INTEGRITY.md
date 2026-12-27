@@ -50,6 +50,15 @@ On macOS Apple Silicon, with the staged package and required credentials availab
 
 The strict runner builds both bundles for `aarch64-apple-darwin`, runs the existing embedded-runtime verifier, separately signs/notarizes/staples the DMG, and runs the final artifact verifier.
 
+The DMG's independent signing/notarization stage can also be run by itself after the app/DMG build, with the Developer ID identity and one complete Apple credential tuple configured:
+
+```bash
+python3 ./tauri-shell/scripts/notarize-macos-release-dmg.py \
+  "/path/to/Code - OSS (Tauri).dmg"
+```
+
+The helper is idempotent for an already-stapled DMG: it validates the existing ticket and does not submit the same image again.
+
 The final verifier is also available for a previously generated pair:
 
 ```bash
