@@ -1,3 +1,13 @@
+## v0.0.82 — correct clean-checkout Close Folder patch prerequisites
+
+- Operator validation of v0.0.81 stopped after the multi-instance New Window patcher succeeded: the Close Folder host-route patcher failed because it required `buildTauriWorkspaceNavigationUrl(` to already exist in `BrowserHostService.ts`.
+- Correct the prerequisite contract: require the New Window route anchor and the force-reuse method structure; separately verify that the navigation helper source file exists. The patcher itself adds the helper import before inserting its use.
+- Keep legacy-marker migration and route-stage diagnostics from v0.0.81. Existing marker-tagged routes are inspected and migrated when the awaited LOAD flush remains or the instrumented direct-navigation body is incomplete.
+- Add the clean-checkout ordering to the isolated validator fixture. The fixture now runs the multi-instance patcher first, then the Close Folder patcher, then reinserts the legacy awaited flush under the existing marker to verify migration.
+- Operator must rerun `./tauri-shell/scripts/validate-overlay.sh`, review the source diff, rebuild/restage the REH package and verify Close Folder in both primary and secondary Tauri processes. No local validation, compile or runtime PASS is claimed.
+
+---
+
 ## v0.0.81 — migrate the marker-tagged legacy Close Folder route
 
 - Root cause: the host-route patcher trusted the historical v0.0.77 marker and returned `[SKIP]` even when the marked force-reuse route still awaited `handleExpectedShutdown(LOAD)`. That left the IndexedDB/storage flush in the path and prevented same-WebView URL assignment.
