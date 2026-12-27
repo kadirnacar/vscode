@@ -499,3 +499,23 @@ The TypeScript Workbench bridge sends `actionToken` in camelCase. The Rust nativ
 The active work includes the separate Phase 5 macOS public-distribution path and Phase 6 Linux/Windows ports, now active in parallel by operator direction. The cross-platform Rust shell now uses a shared file-lock layer, target-native keyring providers, Tauri's system opener and a common New Window process launcher. Linux process-group ownership remains the Unix starting point; Windows REH process-tree ownership and profile ACL handling are still being implemented. Phase 7 GitHub Release publication follows later. Phase 4 security/privacy review is cancelled and removed, not deferred. Existing Tauri permission, token, process-ownership, Keychain and user-data boundaries remain technical implementation invariants.
 
 The remote pnpm diagnostic, remote frozen-lockfile install and subsequent root frozen-lockfile install all report PASS. The operator confirms a subsequent latest-checkout REH build/staging PASS; the strict pipeline now rechecks exact source identity and runs all production release gates before `.app`/`.dmg` acceptance. The release pipeline builds, signs, notarizes and verifies both the Apple Silicon `.app` and `.dmg`, then runs clean-machine and data-preservation acceptance. See `ROADMAP.md`, `docs/IMPLEMENTATION-PLAN.md` and `docs/VALIDATION.md`.
+
+
+## Linux and Windows target build entry points
+
+The target-parameterized Web/REH build is in `scripts/build-web-runtime.sh`. Convenient wrappers are:
+- macOS Apple Silicon: `./tauri-shell/scripts/build-server-macos-arm64.sh`
+- Linux x64: `./tauri-shell/scripts/build-server-linux-x64.sh`
+- Windows x64: `./tauri-shell/scripts/build-server-windows-x64.sh` from Git Bash in a native Windows/MSVC build environment.
+
+After the target package is produced, `copy-server-bundle.sh` stages it into the Tauri resource directory while preserving the REH product commit/version. Linux packages use the Tauri overlay `src-tauri/tauri.linux.conf.json` (Debian and AppImage). Windows uses `src-tauri/tauri.windows.conf.json` (per-user NSIS). Example native builds:
+
+```bash
+# Linux x64, run on Linux with the Tauri/WebKitGTK prerequisites installed
+cargo tauri build --target x86_64-unknown-linux-gnu --config tauri.linux.conf.json
+
+# Windows x64, run on Windows with MSVC, WebView2 and NSIS prerequisites
+cargo tauri build --target x86_64-pc-windows-msvc --config tauri.windows.conf.json
+```
+
+Windows starts the bundled REH Node runtime directly rather than invoking the packaged `.cmd` shim through a shell. Linux uses the Unix process-group backend; Windows uses a per-profile Job Object whose handle lifetime follows the shared window leases. These code paths are under active porting; this documentation does not claim that Linux or Windows packages have already been built on their native hosts.
