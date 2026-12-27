@@ -1,53 +1,58 @@
-# Strict macOS validation and first-run reset
+# Strict macOS release validation and first-run reset
 
-Two operator scripts live in the tauri-shell/scripts folder.
+## Production release prerequisites
+
+Run the strict release pipeline from the VS Code repository root on Apple Silicon. Before the first expensive dependency/build step it requires:
+
+- A valid \`Developer ID Application: ...\` identity in \`APPLE_SIGNING_IDENTITY\`, present in the local \`security find-identity -v -p codesigning\` list.
+- One complete notarization credential set:
+  - App Store Connect API key: \`APPLE_API_KEY\`, \`APPLE_API_ISSUER\`, readable \`APPLE_API_KEY_PATH\`; or
+  - Apple ID: \`APPLE_ID\`, \`APPLE_PASSWORD\`, \`APPLE_TEAM_ID\`.
+- Pinned checkout Node/pnpm versions, Rust/Tauri toolchain and the expected \`feat/tauri-shell-clean-start\` branch.
+
+Prefer API-key authentication where available. Keep the private key file and all Apple credentials outside the repository. The script validates that the required values exist without printing their contents.
 
 ## Full validation with no silent skips
 
 Run from the VS Code checkout:
 
-~~~bash
+\`\`\`bash
 ./tauri-shell/scripts/validate-all-macos-no-skip.sh
-~~~
+\`\`\`
 
-The script targets macOS Apple Silicon and the branch feat/tauri-shell-clean-start. It checks the pinned Node/pnpm versions, installs the locked dependencies, applies/builds/stages the Web/REH runtime, verifies package identity, runs overlay and native-menu validators, checks all Tauri shell scripts, and runs Rust/TypeScript/VS Code tests before building and verifying the production app bundle.
+The fail-fast pipeline checks the branch/toolchain, signing identity and notarization credentials; installs frozen-lockfile dependencies; diagnoses/builds/stages the Web/REH package; runs overlay, Rust, TypeScript and upstream test suites; then builds both \`.app\` and \`.dmg\` for \`aarch64-apple-darwin\`.
 
-The test stages include:
+The pipeline uses Tauri's macOS release signing/notarization integration for the app. It then signs the DMG separately, submits it to Apple notarization, staples/validates the DMG ticket and runs final artifact verification. It records logs under \`.build/tauri-full-validation/<timestamp>/\`.
 
-- Rust format, Clippy and all Cargo targets with --include-ignored. Rust documentation tests run with --include-ignored only when Cargo metadata declares a library/proc-macro doctest target; a binary-only Tauri package reports this stage as not applicable rather than failing or inventing a library target.
-- VS Code client, unit-test and build-tool typechecks plus declaration/security/layer checks.
-- Build-tool tests, Node unit tests and the complete browser unit suite (Chromium, Firefox and WebKit).
-- Electron unit tests, desktop integration, remote integration, web integration, Agent Host end-to-end tests and documentation release tests.
-- Production Tauri app bundle generation and embedded REH integrity verification.
+The test stages include Rust format, Clippy and Cargo targets with ignored tests explicitly included; client/test/build-tool typechecks; TSEC, Monaco, declarations and layer checks; build-system, Node and browser unit suites; desktop, remote, web, Agent Host and documentation integration tests. Any command failure stops the pipeline. Non-zero skipped/pending/ignored/todo summaries fail their stage. The runner does not rewrite upstream tests or bypass platform guards.
 
-The script clears inherited VSCODE_SKIP_* environment flags. It does not use test filters. Cargo ignored tests are explicitly included. Every test command's output is scanned for non-zero pending/skipped/ignored/todo counts; any such report fails that stage. The Tauri test sources are also checked for explicit .skip/x* declarations.
+The final artifacts are expected under:
 
-Important distinction: there is no safe universal mechanism to force arbitrary upstream Mocha tests declared with .skip or guarded by unsupported-platform conditions to execute. This script does not rewrite upstream tests or bypass their guards; it fails the test stage when the runner reports skipped/pending tests, so the run cannot be mistaken for a complete PASS. Those individual tests must then be corrected at their source.
+\`\`\`text
+tauri-shell/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/*.app
+tauri-shell/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
+\`\`\`
 
-The pipeline is fail-fast: when a prerequisite or test stage fails, later dependent stages are not run and the script reports STOPPED, never PASS. Logs are written under .build/tauri-full-validation/<timestamp>/.
+The final verifier writes \`release-manifest.json\`, the DMG's \`.sha256\` file and a checksum for the manifest beside the DMG.
+
+## Clean-machine and lifecycle acceptance
+
+The automated pipeline cannot replace real-machine user acceptance. Install the final DMG on a clean Apple Silicon Mac without the source checkout or sibling REH package. Verify that the app uses only its embedded server resource. Exercise Finder/Launch Services, native menus/dialogs, normal editing/terminal workflow, Dock/windows and Cmd+Q cleanup.
+
+Then test upgrade, downgrade/rollback and uninstall. Confirm the documented retention/removal of Tauri-owned settings, workspaces, installed extensions and Keychain-backed secrets. Never remove unrelated projects or another VS Code installation. Record the OS version, artifact SHA-256, source/REH identities and logs.
 
 ## Reset to a clean first-run state
 
-First preview the deletion plan:
+To inspect the Tauri-owned data and app bundle deletion plan:
 
-~~~bash
+\`\`\`bash
 ./tauri-shell/scripts/reset-macos-first-run.sh
-~~~
+\`\`\`
 
-Then, after quitting all Code - OSS (Tauri) windows, execute:
+After quitting all Code - OSS (Tauri) windows, the destructive mode can be run explicitly:
 
-~~~bash
+\`\`\`bash
 ./tauri-shell/scripts/reset-macos-first-run.sh --execute
-~~~
+\`\`\`
 
-The destructive mode asks you to type:
-
-~~~text
-RESET com.kadirnacar.code-tauri
-~~~
-
-It removes only data and app bundles belonging to bundle identifier com.kadirnacar.code-tauri: the Tauri Application Support profile (including user-data, server-data, extensions, runtime locks, tokens and logs), app-scoped caches, WebKit/HTTP storage, preferences, saved state, crash logs, indexed extension secrets in the app's dedicated Keychain service, and installed .app bundles found by Spotlight or the standard Applications folders.
-
-It refuses to proceed while the Tauri executable or its managed REH server is running. It does not kill processes. It does not delete the source checkout, the adjacent REH build output, another VS Code product, shared macOS WebKit databases, general GitHub credentials, or unrelated Keychain entries. Generated build products inside the source checkout are retained.
-
-A successful reset means the next app launch creates new app-owned profile data, connection token, port record, log session and runtime/window leases. It does not build or reinstall the app; run the strict validation/build script afterwards to produce a fresh app bundle.
+The script requires typing the exact confirmation \`RESET com.kadirnacar.code-tauri\`. It refuses to proceed while the Tauri executable or its managed REH server is running and does not kill processes. Review its printed plan before using it. It is a development reset helper, not a replacement for the Phase 5 uninstall/data-preservation acceptance.
