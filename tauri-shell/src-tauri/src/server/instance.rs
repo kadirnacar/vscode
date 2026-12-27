@@ -1,10 +1,10 @@
 use std::env;
 use std::fs::{self, File, OpenOptions};
 use std::io;
-#[cfg(unix)]
-use std::os::fd::AsRawFd;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::path::{Path, PathBuf};
 
+use super::file_lock::{lock_exclusive, try_lock_exclusive, unlock_exclusive};
 use super::profile::{prepare_private_directory, set_file_permissions_private};
 use super::runtime::{RuntimeLock, RUNTIME_LOCK_FILE};
 
@@ -19,6 +19,7 @@ const INSTANCE_LEASE_FILE: &str = "window.lock";
 
 pub(crate) struct InstanceLease {
     file: File,
+    released: AtomicBool,
 }
 
 pub(crate) struct InstanceRegistryLock {
@@ -35,22 +36,15 @@ impl InstanceRegistryLock {
             .write(true)
             .open(&path)?;
         set_file_permissions_private(&path)?;
-        #[cfg(unix)]
-        if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX) } == -1 {
-            return Err(io::Error::last_os_error());
-        }
+        lock_exclusive(&file)?;
         Ok(Self { file })
     }
 }
 
 impl Drop for InstanceRegistryLock {
     fn drop(&mut self) {
-        #[cfg(unix)]
-        if unsafe { libc::flock(self.file.as_raw_fd(), libc::LOCK_UN) } == -1 {
-            eprintln!(
-                "Could not release the Tauri instance registry lock: {}",
-                io::Error::last_os_error()
-            );
+        if let Err(error) = unlock_exclusive(&self.file) {
+            eprintln!("Could not release the Tauri instance registry lock: {error}");
         }
     }
 }
@@ -69,26 +63,24 @@ impl InstanceLease {
             .write(true)
             .open(&path)?;
         set_file_permissions_private(&path)?;
-        #[cfg(unix)]
-        if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == -1 {
-            let error = io::Error::last_os_error();
-            let code = error.raw_os_error();
-            if code == Some(libc::EWOULDBLOCK) || code == Some(libc::EAGAIN) {
-                return Err(io::Error::new(
-                    io::ErrorKind::WouldBlock,
-                    format!("Tauri application instance '{instance_id}' is already running"),
-                ));
-            }
-            return Err(error);
-        }
-        Ok(Self { file })
+        try_lock_exclusive(
+            &file,
+            format!("Tauri application instance '{instance_id}' is already running"),
+        )?;
+        Ok(Self {
+            file,
+            released: AtomicBool::new(false),
+        })
     }
 
     /// Releases this window's lease before the final-window check.
     pub(crate) fn release(&self) -> io::Result<()> {
-        #[cfg(unix)]
-        if unsafe { libc::flock(self.file.as_raw_fd(), libc::LOCK_UN) } == -1 {
-            return Err(io::Error::last_os_error());
+        if self.released.swap(true, Ordering::AcqRel) {
+            return Ok(());
+        }
+        if let Err(error) = unlock_exclusive(&self.file) {
+            self.released.store(false, Ordering::Release);
+            return Err(error);
         }
         Ok(())
     }
@@ -182,18 +174,10 @@ fn has_live_other_instances_locked(
             Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
             Err(error) => return Err(error),
         };
-        #[cfg(unix)]
-        if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == -1 {
-            let error = io::Error::last_os_error();
-            let code = error.raw_os_error();
-            if code == Some(libc::EWOULDBLOCK) || code == Some(libc::EAGAIN) {
-                return Ok(true);
-            }
-            return Err(error);
-        }
-        #[cfg(unix)]
-        unsafe {
-            let _ = libc::flock(file.as_raw_fd(), libc::LOCK_UN);
+        match try_lock_exclusive(&file, "another Tauri application instance is active") {
+            Ok(()) => unlock_exclusive(&file)?,
+            Err(error) if error.kind() == io::ErrorKind::WouldBlock => return Ok(true),
+            Err(error) => return Err(error),
         }
     }
     Ok(false)
