@@ -135,8 +135,9 @@ impl RuntimeLock {
             let mut lock = Self { file, job };
             if recover {
                 lock.recover_previous_session()?;
-            } else {
-                let _ = lock.read_record()?;
+            } else if let Err(error) = lock.read_record() {
+                let _ = lock.job.set_kill_on_close(false);
+                return Err(error);
             }
             Ok(lock)
         }
@@ -229,11 +230,40 @@ impl RuntimeLock {
     }
 
     pub(crate) fn recover_previous_session(&mut self) -> io::Result<()> {
+        let result = self.recover_previous_session_inner();
+        #[cfg(windows)]
+        if result.is_err() {
+            // A named job may have been left behind with KILL_ON_JOB_CLOSE
+            // enabled by a previous owner. If ownership cannot be verified,
+            // disarm that flag before dropping our handle so unrelated or
+            // unverifiable processes are not terminated as a side effect.
+            if let Err(error) = self.job.set_kill_on_close(false) {
+                eprintln!("Could not disarm Windows Job Object kill-on-close after failed recovery: {error}");
+            }
+        }
+        result
+    }
+
+    fn recover_previous_session_inner(&mut self) -> io::Result<()> {
         let Some(record) = self.read_record()? else {
+            #[cfg(windows)]
+            if self.job.active_process_count()? > 0 {
+                return Err(io::Error::new(
+                    io::ErrorKind::PermissionDenied,
+                    "Windows Job Object contains processes but runtime.lock has no ownership record; preserving the job without terminating unverifiable members",
+                ));
+            }
             eprintln!("Runtime lock has no valid previous session record; no process group will be touched.");
             return Ok(());
         };
         if record.state == "stopped" {
+            #[cfg(windows)]
+            if self.job.active_process_count()? > 0 {
+                return Err(io::Error::new(
+                    io::ErrorKind::PermissionDenied,
+                    "runtime metadata says stopped but its Windows Job Object still contains processes; preserving the job without terminating unverifiable members",
+                ));
+            }
             return Ok(());
         }
 
