@@ -185,14 +185,6 @@ def main() -> int:
     apply(root, HOST_PATH, HOST_ENTRY_MARKER, HOST_ENTRY_ANCHOR, HOST_ENTRY_REPLACEMENT,
           ("doOpenEmptyWindow entered", "forceReuseWindow: !!options?.forceReuseWindow"))
     # The Close Folder route now performs the proven direct navigation; no shutdown flush is awaited.
-    apply(root, LIFECYCLE_PATH, LIFECYCLE_MARKER, LIFECYCLE_ANCHOR, LIFECYCLE_REPLACEMENT,
-          ("expected shutdown requested; starting storage flush", "storage flush resolved",
-           "storage flush rejected"))
-    apply(root, STORAGE_PATH, STORAGE_EVENT_MARKER, STORAGE_EVENT_ANCHOR, STORAGE_EVENT_REPLACEMENT,
-          ("storage] flush entered", "will-save-state event completed"))
-    apply(root, STORAGE_PATH, STORAGE_SCOPE_MARKER, STORAGE_SCOPE_ANCHOR, STORAGE_SCOPE_REPLACEMENT,
-          ("scope flush started", "scope flush completed", "scope flush rejected",
-           "flushScope('application-shared'", "flushScope('workspace'"))
     return 0
 
 if __name__ == "__main__":
