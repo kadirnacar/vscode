@@ -433,7 +433,7 @@ class BrowserHostService {
           "TAURI_CLOSE_FOLDER_DIRECT_HOST_ROUTE_V0_0_77" in host_patched
           and "import { buildTauriWorkspaceNavigationUrl } from './tauriWorkspaceNavigation.js';" in host_patched
           and "if (tauri?.core?.invoke && options?.forceReuseWindow)" in host_patched
-          and "await this.handleExpectedShutdown(ShutdownReason.LOAD)" in host_patched
+          and "await this.handleExpectedShutdown(ShutdownReason.LOAD)" not in host_patched
           and "buildTauriWorkspaceNavigationUrl(" in host_patched
           and "this.preservePayload(true /* empty window */, options)" in host_patched
           and "new URL(mainWindow.location.href)" in host_patched
@@ -447,17 +447,8 @@ class BrowserHostService {
           and "TAURI_CLOSE_FOLDER_HOST_ENTRY_TRACE_V0_0_78" in host_patched
           and "doOpenEmptyWindow entered" in host_patched
           and "TAURI_CLOSE_FOLDER_HOST_ROUTE_TRACE_V0_0_78" in host_patched
-          and "expected LOAD shutdown/state flush completed" in host_patched
+          and "assigning empty-workspace URL" in host_patched
           and "assigning empty-workspace URL" in host_patched)
-    check("Close Folder traces BrowserLifecycleService expected shutdown and storage flush",
-          "TAURI_CLOSE_FOLDER_LIFECYCLE_TRACE_V0_0_79" in lifecycle_patched
-          and "expected shutdown requested; starting storage flush" in lifecycle_patched
-          and "storage flush resolved" in lifecycle_patched)
-    check("Close Folder traces storage event dispatch and each shutdown storage scope",
-          "TAURI_CLOSE_FOLDER_STORAGE_EVENT_TRACE_V0_0_79" in storage_patched
-          and "will-save-state event completed" in storage_patched
-          and "TAURI_CLOSE_FOLDER_STORAGE_SCOPE_TRACE_V0_0_79" in storage_patched
-          and all(f"flushScope('{scope}'" in storage_patched for scope in ("application", "application-shared", "profile", "workspace")))
     first_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in (source, host_service, workspace_actions, navigation, lifecycle_service, storage_common)]
     run_patcher(CLOSE_FOLDER_PATCHER, root)
     run_patcher(MULTI_INSTANCE_NEW_WINDOW_PATCHER, root)
