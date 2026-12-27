@@ -14,19 +14,26 @@ These results validate the v0.0.109 source/static and Rust unit-test baseline on
 
 Last separately reported staged REH identity: commit `8dd63f6ccfeace3ad4f52d8003ead52878ac5c23`, version `1.152.0`. Treat it as a reported staging snapshot, not proof that it matches a future Phase 5 source commit.
 
-## Current Phase 5 blocker
+## Remote pnpm NodeWorker diagnostic — operator PASS (2026-12-28)
 
-The remote workspace install has reported:
-
-`ERR_PNPM_PNPMFILE_FAIL` / `Broken pipe (os error 32)`.
-
-The direct `.pnpmfile.mjs` hook smoke test does not create pnpm's NodeWorker and therefore does not identify the failing boundary. The diagnostic matrix in:
+The operator reports that the following command completed successfully:
 
 ```bash
-./tauri-shell/scripts/diagnose-remote-pnpm-hook.sh
+bash ./tauri-shell/scripts/diagnose-remote-pnpm-hook.sh
 ```
 
-exercises a minimal CommonJS pnpmfile, a minimal ESM pnpmfile and an ESM worker importing the real `nativeBuildEnv.ts` module, followed by the real remote install. The isolated probe outcomes and log paths must be recorded before changing the hook or pinned tooling. Do not bypass the hook or alter lockfiles to conceal the failure.
+The diagnostic script's successful exit requires the direct remote hook smoke test, all three isolated pnpm NodeWorker probes (CommonJS, minimal ESM and the ESM worker importing the real `build/npm/pnpm/nativeBuildEnv.ts` module), and the actual remote frozen-lockfile install to complete without error. The earlier `ERR_PNPM_PNPMFILE_FAIL / Broken pipe (os error 32)` did not reproduce in this run.
+
+No pnpmfile hook, package-manager version, pinned Node version or lockfile workaround was introduced. The operator did not include the exact local `git rev-parse HEAD`, Node/pnpm output or probe log paths, so those identities are not inferred.
+
+**Next dependency step:** run the root workspace install separately:
+
+```bash
+corepack pnpm install --frozen-lockfile
+```
+
+A successful remote install alone does not establish that root workspace install or Web/REH generation has passed.
+
 
 ## Phase 5 production acceptance — not yet claimed
 
