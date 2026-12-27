@@ -531,42 +531,33 @@ class WorkspaceProvider implements IWorkspaceProvider {
 	}
 
 	async open(workspace: IWorkspace, options?: { reuse?: boolean; payload?: object }): Promise<boolean> {
-		// TAURI_CLOSE_FOLDER_STALE_INITIAL_WORKSPACE_GUARD_V0_0_76
-		// WorkspaceProvider.workspace is the initial URL workspace. It does not
-		// track later in-WebView folder changes, so it cannot short-circuit a
-		// Tauri transition back to the empty workspace.
+		// TAURI_WORKBENCH_NAVIGATION_V1
 		const isTauriWorkspaceNavigation = !!(mainWindow as Window & { __TAURI__?: unknown }).__TAURI__;
 		if (options?.reuse && !options.payload && this.isSame(this.workspace, workspace) && (!isTauriWorkspaceNavigation || !!workspace)) {
-			return true; // return early if workspace and environment is not changing and we are reusing window
+			return true;
 		}
 
 		const targetHref = this.createTargetUrl(workspace, options);
 		if (targetHref) {
-			// TAURI_SINGLE_WEBVIEW_CLOSE_FOLDER_V0_0_59
-			// A Tauri shell has one WKWebView: an empty-workspace transition must
-			// replace this document instead of asking WebKit to open a new window.
-			if (!workspace && (mainWindow as Window & { __TAURI__?: unknown }).__TAURI__) {
+			if (!workspace && isTauriWorkspaceNavigation) {
 				mainWindow.location.href = targetHref;
 				return true;
 			}
 			if (options?.reuse) {
 				mainWindow.location.href = targetHref;
 				return true;
-			} else {
-				let result;
-				if (isStandalone()) {
-					result = mainWindow.open(targetHref, '_blank', 'toolbar=no'); // ensures to open another 'standalone' window!
-				} else {
-					result = mainWindow.open(targetHref);
-				}
-
-				return !!result;
 			}
-		}
 
+			let result;
+			if (isStandalone()) {
+				result = mainWindow.open(targetHref, '_blank', 'toolbar=no');
+			} else {
+				result = mainWindow.open(targetHref);
+			}
+			return !!result;
+		}
 		return false;
 	}
-
 	private createTargetUrl(workspace: IWorkspace, options?: { reuse?: boolean; payload?: object }): string | undefined {
 
 		// Tauri owns a single WKWebView. Keep its connection token and unrelated

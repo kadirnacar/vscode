@@ -480,50 +480,29 @@ export class BrowserHostService extends Disposable implements IHostService {
 	}
 
 	private async doOpenEmptyWindow(options?: IOpenEmptyWindowOptions): Promise<void> {
-		// TAURI_CLOSE_FOLDER_HOST_ENTRY_TRACE_V0_0_78
-		if ((mainWindow as Window & { __TAURI__?: unknown }).__TAURI__) {
-			console.info('[Code - OSS Tauri][Close Folder][host-entry] doOpenEmptyWindow entered', { forceReuseWindow: !!options?.forceReuseWindow });
-		}
-
-		// TAURI_MULTI_INSTANCE_NEW_WINDOW_V0_0_74
-		// Match desktop VS Code: an empty New Window is a distinct application
-		// instance, not a route change in the current WKWebView.
+		// TAURI_EMPTY_WORKSPACE_NAVIGATION_V1
 		const tauri = (mainWindow as Window & { __TAURI__?: { core?: { invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> } } }).__TAURI__;
-		// TAURI_CLOSE_FOLDER_DIRECT_HOST_ROUTE_V0_0_77
-		// File -> Close Folder is the force-reuse empty-window request.
-		// Replace the active WKWebView directly; do not await the shutdown storage flush.
-		// The token-preserving URL helper retains the current REH origin and connection token.
-		// TAURI_CLOSE_FOLDER_HOST_ROUTE_TRACE_V0_0_78
-		if (options?.forceReuseWindow && (mainWindow as Window & { __TAURI__?: unknown }).__TAURI__ && !tauri?.core?.invoke) {
-			console.error('[Code - OSS Tauri][Close Folder][host] Tauri core.invoke is unavailable');
-		}
+
 		if (tauri?.core?.invoke && options?.forceReuseWindow) {
-			console.info('[Code - OSS Tauri][Close Folder][host] forceReuseWindow route entered', { href: mainWindow.location.href });
-			try {
-				console.info('[Code - OSS Tauri][Close Folder][host] parsing current workspace URL');
-				const currentUrl = new URL(mainWindow.location.href);
-				console.info('[Code - OSS Tauri][Close Folder][host] preserving empty-window payload');
-				const payload = this.preservePayload(true /* empty window */, options);
-				console.info('[Code - OSS Tauri][Close Folder][host] building empty-workspace URL', { hasPayload: !!payload });
-				const targetUrl = buildTauriWorkspaceNavigationUrl(currentUrl, undefined, payload);
-				console.info('[Code - OSS Tauri][Close Folder][host] assigning empty-workspace URL', { href: targetUrl.toString() });
-				mainWindow.location.href = targetUrl.toString();
-			} catch (error) {
-				console.error('[Code - OSS Tauri][Close Folder][host] direct navigation failed before URL assignment', error);
-				throw error;
-			}
+			const targetUrl = buildTauriWorkspaceNavigationUrl(
+				new URL(mainWindow.location.href),
+				undefined,
+				this.preservePayload(true /* empty window */, options)
+			);
+			mainWindow.location.href = targetUrl.toString();
 			return;
 		}
+
 		if (tauri?.core?.invoke && !options?.forceReuseWindow) {
 			await tauri.core.invoke<void>('open_new_window', { payload: this.preservePayload(true /* empty window */, options) });
 			return;
 		}
+
 		return this.doOpen(undefined, {
 			reuse: options?.forceReuseWindow,
 			payload: this.preservePayload(true /* empty window */, options)
 		});
 	}
-
 	private async doOpen(workspace: IWorkspace, options?: { reuse?: boolean; payload?: object }): Promise<void> {
 
 		// When we are in a temporary workspace and are asked to open a local folder

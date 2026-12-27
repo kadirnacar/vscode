@@ -1,5 +1,5 @@
 Tauri Shell overlay inventory
-Overlay version: v0.0.73
+Overlay version: v0.0.83
 Baseline branch: feat/tauri-shell-clean-start
 Baseline commit: bec937b615796a34883bad40427d3127aabb484d
 
@@ -49,7 +49,8 @@ Tauri shell files (146):
   tauri-shell/scripts/apply-server-distro-auth-activation.py
   tauri-shell/scripts/apply-server-distro-marketplace-auth-refresh.py
   tauri-shell/scripts/apply-tauri-keychain-secret-storage.py
-  tauri-shell/scripts/apply-tauri-single-webview-close-folder.py
+  tauri-shell/scripts/apply-tauri-workbench-navigation.py
+  tauri-shell/scripts/apply-tauri-workbench-startup-diagnostics.py
   tauri-shell/scripts/apply-workbench-integration.py
   tauri-shell/scripts/build-web-runtime-macos-arm64.sh
   tauri-shell/scripts/copy-server-bundle.sh
@@ -157,6 +158,9 @@ Tauri shell files (146):
   tauri-shell/src-tauri/tauri.conf.json
   tauri-shell/src-tauri/tauri.macos.conf.json
   tauri-shell/workbench/tauriNativeMenu.ts
+  tauri-shell/workbench/tauriWorkbenchStartup.ts
+  tauri-shell/workbench/tests/tauriWorkspaceNavigation.test.ts
+  tauri-shell/workbench/tests/tauriWorkbenchStartup.test.ts
   tauri-shell/ui/icon-source.svg
   tauri-shell/ui/icon.png
   tauri-shell/ui/icon.svg

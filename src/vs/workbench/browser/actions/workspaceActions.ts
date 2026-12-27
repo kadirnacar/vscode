@@ -180,10 +180,6 @@ class CloseWorkspaceAction extends Action2 {
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const hostService = accessor.get(IHostService);
 		const environmentService = accessor.get(IWorkbenchEnvironmentService);
-		// TAURI_CLOSE_FOLDER_ACTION_TRACE_V0_0_78
-		if ((globalThis as typeof globalThis & { __TAURI__?: unknown }).__TAURI__) {
-			console.info('[Code - OSS Tauri][Close Folder][action] CloseWorkspaceAction.run entered');
-		}
 
 		return hostService.openWindow({ forceReuseWindow: true, remoteAuthority: environmentService.remoteAuthority });
 	}
