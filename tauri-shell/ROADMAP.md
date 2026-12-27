@@ -325,11 +325,11 @@ The Extensions view was empty because the generated REH product metadata had no 
 
 ## 2.16 Native macOS menubar item-by-item acceptance (v0.0.69)
 
-**Status: SOURCE CONTRACT GATE IMPLEMENTED; partial interactive macOS smoke PASS with File/New Window defects corrected in v0.0.73, operator retest pending.**
+**Status: SOURCE CONTRACT GATE IMPLEMENTED; interactive acceptance remains pending.**
 
 The current bridge mirrors eight actual VS Code menubar MenuIds (File, Edit, Selection, View, Go, Debug/Run, Terminal and Help), the Preferences submenu, and native Window roles. Every leaf Workbench item is sent through its original `MenuItemAction.run()`; nested `SubmenuItemAction` entries are recursively resolved. Tauri renders the menu, retains enablement/check state and supported single-stroke accelerators, and routes clicks back through unique action tokens.
 
-The existing menu notes described an eight-step interactive acceptance, but the executable validator mainly checked source anchors and DTO deserialization. v0.0.69 adds a dedicated static coverage gate and a detailed operator matrix so source wiring and real click behavior are no longer conflated.
+The executable validator checks the native menu source contract and DTO deserialization. The operator matrix separately records real macOS click behavior; a source/static PASS is never treated as interactive acceptance.
 
 - [x] Define and enforce the nine Workbench menu definitions: File, Edit, Selection, View, Go, Run, Terminal, Window and Help. These appear alongside the Code - OSS application menu, giving ten top-level native sections; Preferences is nested under Code - OSS.
 - [x] Static-check that each Workbench menu maps to the expected MenuId and that Window uses native macOS roles.

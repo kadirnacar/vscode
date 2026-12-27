@@ -334,7 +334,7 @@ class WorkspaceProvider {
         """import { showBrowserToast } from './toasts.js';
 class BrowserHostService {
 \tprivate async doOpenEmptyWindow(options?: IOpenEmptyWindowOptions): Promise<void> {
-\t\tawait this.handleExpectedShutdown(ShutdownReason.LOAD);
+\t\tawait this.handleExpectedShutdown(ShutdownReason.RELOAD);
 \t\treturn this.doOpen(undefined, { reuse: options?.forceReuseWindow });
 \t}
 \tprivate async doOpen(workspace: IWorkspace, options?: IOpenWindowOptions): Promise<void> {}
@@ -359,7 +359,7 @@ class BrowserHostService {
           and "buildTauriWorkspaceNavigationUrl(" in patched_host
           and "new URL(mainWindow.location.href)" in patched_host
           and "mainWindow.location.href = targetUrl.toString();" in patched_host
-          and "await this.handleExpectedShutdown(ShutdownReason.LOAD)" not in patched_host)
+          and "handleExpectedShutdown(" not in patched_host)
     check("New Window still invokes a separate Tauri application process",
           "tauri.core.invoke<void>('open_new_window'" in patched_host
           and "this.preservePayload(true /* empty window */, options)" in patched_host)
