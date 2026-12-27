@@ -1,3 +1,11 @@
+## v0.0.123 — app-specific Keychain baseline populated
+
+- Record the latest read-only dry run: 2 app-specific indexed Keychain entries plus the index item.
+- Record that the installed baseline app and archived backup bundle remain discoverable at their expected paths.
+- Treat Keychain storage as having a non-empty baseline; do not claim post-uninstall continuity or secret retrieval until the app-only reinstall test passes.
+- Preserve the distinction between Keychain inventory/count verification and actual authentication/secret-backed functionality.
+- No files, bundles or Keychain entries were changed by the dry run; no secret values are recorded.
+
 ## v0.0.122 — same-Mac baseline app bundle installed
 
 - Record operator-reported read-only dry-run evidence that `~/Applications/Code - OSS (Tauri).app` is now present as the intended same-Mac baseline installation.
