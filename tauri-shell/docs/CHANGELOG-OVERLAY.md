@@ -1,3 +1,10 @@
+## v0.0.121 — lifecycle preflight: no installed app or Keychain baseline
+
+- Record operator-reported read-only dry-run PASS: app-owned Application Support/cache/preferences/WebKit data exists; no app bundle was found in standard Applications locations; the app-specific Keychain index was not found; no files or Keychain items were modified.
+- Clarify that a genuine upgrade-from-installed-app test cannot start until the current app is installed as a same-Mac baseline.
+- Advance the immediate task to backed-up first installation into `~/Applications`; reserve true upgrade/rollback for a distinguishable later build.
+- Record Keychain secret continuity as not exercised until a real app-specific secret index exists; do not infer absence of GitHub auth solely from the missing index.
+
 ## v0.0.120 — skip clean-Mac test and advance lifecycle acceptance
 
 - Record the operator's explicit decision to skip separate clean-Apple-Silicon-Mac installation testing for the current local Ad-Hoc package; it is skipped, not passed.
