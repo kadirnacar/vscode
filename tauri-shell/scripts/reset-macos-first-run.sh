@@ -148,13 +148,18 @@ fi
 # Refuse to remove storage while either the Tauri shell or its managed REH
 # server still runs. The user must quit the app; this script never kills processes.
 ACTIVE_PROCESSES="$WORK_DIR/active-processes.txt"
-ps -axo pid=,comm=,args= | awk -v self="$$" -v app_data="$APP_DATA" '
-  $1 != self &&
-  $2 !~ /(^|\/)(awk|ps)$/ &&
-  (
-    $0 ~ /vscode-tauri-shell/ ||
-    (index($0, app_data) > 0 && ($0 ~ /code-server-oss/ || $0 ~ /server-main\.js/))
-  ) { print }
+ps -axo pid=,comm=,args= | awk -v self="$" -v app_data="$APP_DATA" '
+  {
+    if ($1 != self && $2 != "awk" && $2 != "ps") {
+      if ($0 ~ /vscode-tauri-shell/) {
+        print
+      } else if (index($0, app_data) > 0 && $0 ~ /code-server-oss/) {
+        print
+      } else if (index($0, app_data) > 0 && $0 ~ /server-main[.]js/) {
+        print
+      }
+    }
+  }
 ' > "$ACTIVE_PROCESSES"
 if [[ -s "$ACTIVE_PROCESSES" ]]; then
   printf '[FAIL] The Tauri app or its REH server is still running:\n' >&2
