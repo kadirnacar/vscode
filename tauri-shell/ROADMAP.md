@@ -2,7 +2,7 @@
 
 **Authoritative plan:** this file defines the only active development phases and their acceptance gates. Historical implementation and operator evidence are retained in the linked architecture, changelog, validation and acceptance documents; they are not an active pre-release backlog.
 
-**Roadmap revision:** 0.0.119  
+**Roadmap revision:** 0.0.120  
 **Branch:** `feat/tauri-shell-clean-start`  
 **Repository:** https://github.com/kadirnacar/vscode  
 **Target sequence:** macOS Apple Silicon production release → Linux/Windows ports → GitHub Release publication  
@@ -78,11 +78,11 @@ The current local Ad-Hoc app signature verification and DMG integrity check pass
 ### 5.4 — Clean-machine install and lifecycle acceptance
 
 - [x] Install/launch the local Ad-Hoc app on the development Mac and complete the reported runtime smoke test — operator PASS (2026-12-28).
-- [ ] Repeat installation and launch on a clean Apple Silicon Mac that has no VS Code checkout or sibling REH build directory.
+- [SKIPPED — operator decision] Repeat installation and launch on a separate clean Apple Silicon Mac. This is intentionally omitted for the current local Ad-Hoc build; it is not a PASS and is not a blocker for the requested local upgrade/rollback work.
 - [x] Verify on the development Mac that the app uses the embedded `Contents/Resources/resources/vscode-server-web/` package — operator PASS. [ ] Verify that no source checkout or adjacent REH fallback is needed on the clean Mac.
 - [x] Verify folder opening and normal editor/terminal use on the development Mac — operator PASS. [ ] Separately verify Finder/Launch Services opening, native menus/dialogs, Dock/window behavior, notifications and Cmd+Q process cleanup as part of the broader lifecycle matrix.
-- [ ] Upgrade from the previous accepted build and confirm settings, workspaces, installed extensions, GitHub session/Keychain items and user data survive.
-- [ ] Test downgrade/rollback and uninstall. Explicitly document which app-owned data is retained or removed; unrelated projects and other VS Code profiles must remain untouched.
+- [ ] **Next active step:** upgrade the installed app bundle while preserving settings, workspaces, extensions, GitHub session/Keychain items and app-owned user data. Follow `docs/MACOS-UPGRADE-ROLLBACK-ACCEPTANCE.md`.
+- [ ] After upgrade PASS, test app-binary rollback and app-only uninstall/reinstall using the same runbook. Keep full data purge separate and explicit.
 - [ ] Record machine/OS versions, artifact hashes, package identities, signature/notarization/Gatekeeper output and runtime logs.
 
 ### 5.5 — Release readiness
@@ -92,7 +92,7 @@ The current local Ad-Hoc app signature verification and DMG integrity check pass
 - [ ] Prepare release notes with exact supported OS/architecture, installation, upgrade, rollback and uninstall behavior.
 - [ ] Confirm the release manifest, checksum files and published files are generated from the same verified artifacts.
 
-**Phase 5 exit gate:** reproducible frozen-lockfile install and Web/REH build; exact source/REH identity; signed and separately notarized `.app` and `.dmg`; strict codesign, stapler, Gatekeeper and DMG verification; clean-machine install; upgrade/rollback/uninstall data-preservation acceptance; manifest and checksums. A compile or developer-machine launch alone is not a release PASS.
+**Phase 5 public-production exit gate:** reproducible frozen-lockfile install and Web/REH build; exact source/REH identity; Developer ID-signed and separately notarized `.app` and `.dmg`; strict codesign, stapler, Gatekeeper and DMG verification; clean-machine install; upgrade/rollback/uninstall data-preservation acceptance; manifest and checksums. The operator has explicitly waived the separate clean-Mac test for the current local Ad-Hoc build only; this waiver is not a PASS and does not qualify the artifacts for public production distribution.
 
 ---
 
