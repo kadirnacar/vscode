@@ -1,66 +1,19 @@
-## v0.0.82 — correct clean-checkout Close Folder patch prerequisites
+## v0.0.83 — consolidate workspace navigation and diagnose Workbench bootstrap
 
-- Operator validation of v0.0.81 stopped after the multi-instance New Window patcher succeeded: the Close Folder host-route patcher failed because it required `buildTauriWorkspaceNavigationUrl(` to already exist in `BrowserHostService.ts`.
-- Correct the prerequisite contract: require the New Window route anchor and the force-reuse method structure; separately verify that the navigation helper source file exists. The patcher itself adds the helper import before inserting its use.
-- Keep legacy-marker migration and route-stage diagnostics from v0.0.81. Existing marker-tagged routes are inspected and migrated when the awaited LOAD flush remains or the instrumented direct-navigation body is incomplete.
-- Add the clean-checkout ordering to the isolated validator fixture. The fixture now runs the multi-instance patcher first, then the Close Folder patcher, then reinserts the legacy awaited flush under the existing marker to verify migration.
-- Operator must rerun `./tauri-shell/scripts/validate-overlay.sh`, review the source diff, rebuild/restage the REH package and verify Close Folder in both primary and secondary Tauri processes. No local validation, compile or runtime PASS is claimed.
+- Replace the four versioned route/tracing patchers with one idempotent workspace-navigation patcher.
+- Keep empty-workspace navigation in the active WKWebView and New Window as a separate Tauri application process.
+- Remove action-specific native-menu tracing; preserve standard Workbench action callback execution.
+- Add Tauri-only BrowserMain startup-stage timing for DOM readiness, IndexedDB, profiles, workspace/storage and user-data initialization.
+- Add focused URL-navigation and startup-stage helper tests.
+- Add a current behavior and runtime acceptance document. Operator validation, Web/REH build, Cargo checks and runtime acceptance remain pending.
 
----
+## v0.0.76 — shared-origin New Window and multi-process lifecycle
 
-## v0.0.81 — migrate the marker-tagged legacy Close Folder route
-
-- Root cause: the host-route patcher trusted the historical v0.0.77 marker and returned `[SKIP]` even when the marked force-reuse route still awaited `handleExpectedShutdown(LOAD)`. That left the IndexedDB/storage flush in the path and prevented same-WebView URL assignment.
-- Change the patcher to inspect the route body and migrate the legacy awaited-flush implementation in place. The direct route now parses the current URL, preserves the empty-window payload, builds the token-preserving `ew=true` URL and assigns it to the current WKWebView without awaiting shutdown storage flush.
-- Add stage-specific diagnostics for URL parsing, payload preservation, URL construction and assignment, with synchronous route errors logged before rethrowing.
-- Extend the Workbench integration fixture to recreate an old marker-tagged route containing the awaited LOAD flush and verify that the patcher replaces it; retain idempotence checks.
-- Update build output, roadmap and architecture documentation to describe the direct-navigation route accurately.
-- Local validator, Web/REH rebuild/restage and primary/secondary-window runtime acceptance remain pending. No build or runtime PASS is claimed.
-
----
-
-## v0.0.79 — trace the blocked Close Folder shutdown flush and restore native-menu contracts
-- Preserve the original `void action.run().catch(...)` callback shape for every native menu leaf action other than the specifically traced Close Folder action. Keep Close Folder success/error logging without changing other command execution semantics.
-- Add Tauri-only diagnostics at BrowserLifecycleService expected shutdown and AbstractStorageService state-flush entry/event completion.
-- Record start, completion, elapsed time and rejection separately for application, application-shared, profile and workspace IndexedDB flush scopes.
-- Extend the isolated Workbench fixture and patcher-idempotence gate to include lifecycle and platform storage sources.
-- Record operator evidence: `cargo test` passed 53/53; the v0.0.78 runtime reached the BrowserHostService force-reuse route but did not reach the post-LOAD-flush log.
-- No flush timeout or bypass is introduced; preserve state durability until the blocked scope is identified. Native menubar rerun and Close Folder runtime acceptance remain pending.
-
----
-
-## v0.0.78 — trace File → Close Folder end to end
-- Record the latest operator result: File → Close Folder fails in both primary and New Window Tauri processes; this supersedes the earlier secondary-window-only PASS.
-- Trace native NSMenu item ID to its Rust Workbench action-token map and Tauri event emission.
-- Trace the WebView event listener, MenuItemAction callback and upstream CloseWorkspaceAction.run() entry.
-- Trace BrowserHostService.doOpenEmptyWindow() through expected ShutdownReason.LOAD state flush, generated ew=true URL and same-WKWebView navigation assignment.
-- Extend the Workbench integration fixture and static validator to assert trace coverage and patcher idempotence.
-- No root cause is claimed until runtime logs identify the first missing trace stage. New Window and shared REH ownership behavior are not changed.
-- Requires fresh overlay validation, Web/REH rebuild/restage and macOS runtime trace. No local build/test/runtime PASS is claimed.
-
----
-
-## v0.0.77 — make Tauri Close Folder a direct same-WebView host transition
-
-- Record the operator's macOS runtime result: File → New Window opens a second Tauri window successfully; File → Close Folder still fails and remains unaccepted.
-- Add a Tauri-only BrowserHostService adapter for the upstream `forceReuseWindow` empty-window request. It completes the expected `ShutdownReason.LOAD` transition and navigates the active WKWebView directly to the `ew=true` route.
-- Reuse `buildTauriWorkspaceNavigationUrl` so the route retains the shared REH origin, connection token and unrelated query state while clearing folder/workspace/payload parameters.
-- Keep the upstream `workbench.action.closeFolder` action, New Window process-spawn path and all non-Tauri browser behavior unchanged.
-- Add a dedicated idempotent patcher and isolated fixture coverage for the direct route, including preservation of the New Window bridge.
-- Operator must rerun overlay validation, rebuild/restage the Web/REH package, relaunch the Tauri app and verify Close Folder from a folder opened after an initially empty launch. Do not mark Close Folder accepted until a folder can be opened again in the same window without restarting.
-
-## v0.0.76 — restore Close Folder and upstream New Window behavior with shared Workbench state
-
-- Fix the Tauri Close Folder no-op caused by `WorkspaceProvider.workspace` retaining only the initial URL workspace. A Tauri empty-workspace request now bypasses the stale `isSame()` short-circuit, while ordinary browser behavior and non-empty reuse semantics remain unchanged.
-- Preserve the upstream `workbench.action.newWindow` Action2, native MenuRegistry callback and command dispatch. The Tauri-only BrowserHostService patch remains a transport adapter that starts a separate Tauri application process.
-- Make every Tauri process attach to one shared REH server and the same persistent loopback origin, port and connection token. Shared `server-data`, `logs`, `user-data` and `extensions` prevent origin/profile state from splitting between windows.
-- Add per-process UUID window leases and an app-wide registry lock. A window releases its lease only when the application exits; startup-error cleanup does not release a still-live window's lease.
-- Keep the registry guard through the last-window shutdown decision. Detach the owner while siblings remain, and let only the final live window stop/recover the verified REH process group.
-- Redirect REH stdout/stderr directly to durable per-session files so the shared server can outlive the Tauri process that first launched it.
-- Persist the connection token across REH restarts so already-open Workbench windows can reconnect without changing their URL/origin.
-- Verify an existing shared endpoint against the recorded PID/PGID, session ID and canonical server executable before allowing another Tauri window to attach.
-- Reap New Window Tauri child processes from the spawning app process, and add Rust/static regression coverage for shared ownership, window leases, token persistence, attach verification, the upstream New Window action and Close Folder's stale-workspace guard.
-- Operator must run the full overlay validator, Cargo format/tests, rebuild/restage Web/REH and complete macOS acceptance. No local compile, test or runtime PASS is claimed by this source change.
+- Keep upstream `workbench.action.newWindow` and launch a separate Tauri process through the scoped native command.
+- Give each Tauri process its own window lease while sharing one REH server, stable localhost origin, token, user-data and extensions.
+- Verify server attachment against recorded process identity before reusing the shared endpoint.
+- Add owner/attached startup and last-window shutdown coordination.
+- Workspace navigation now has a separate current contract and acceptance record.
 
 ## v0.0.75 — deterministic runtime lock release and validator correction
 
@@ -81,15 +34,11 @@
 - Add Rust regression tests, Workbench patcher fixtures, idempotence checks, least-privilege command permission and multi-instance operator acceptance documentation.
 - Operator must run the complete overlay validator, Cargo format/tests, rebuild/restage Web/REH and accept the multi-window behavior on macOS. No compile or runtime PASS is claimed by this source update.
 
-## v0.0.73 — correct duplicate Close Folder and single-WebView New Window lifecycle
+## v0.0.73 — native File menu and New Window lifecycle corrections
 
-- Filter the Tauri-native File menu so only the canonical `workbench.action.closeFolder` action is retained for the visible Close Folder label; suppress non-canonical duplicate labels and repeated copies of the same action.
-- Fix the Tauri-only BrowserHostService empty-window path: force a same-window reuse so VS Code completes its expected `ShutdownReason.LOAD` lifecycle before navigating the existing WKWebView to the empty-workspace route.
-- Retain the WorkspaceProvider Tauri adapter that preserves the current REH origin, token and unrelated URL query state; ordinary browser behavior remains unchanged.
-- Extend the isolated Workbench patcher fixture to cover BrowserHostService reuse/shutdown semantics and idempotence.
-- Extend the native-menubar static contract verifier to cover canonical Close Folder selection and the Tauri empty-window lifecycle.
-- Record operator smoke evidence: Edit works, Selection is stable and other menu groups were reported normal; duplicate Close Folder and New Window white-screen failures remain subject to macOS retest after a fresh REH build.
-- Operator must run the overlay validator, Cargo format/tests, rebuild/restage REH, then retest Close Folder followed by opening a different folder and File → New Window without restarting.
+- Preserve one canonical upstream File menu contribution for each action.
+- Keep New Window as a separate Tauri application process rather than a same-WebView route.
+- Preserve standard Workbench action callback execution and native action-token dispatch.
 
 ## v0.0.72 — record Open VSX runtime acceptance
 
@@ -168,13 +117,10 @@
 - Extend static validation to enforce the startup context boundary and thin app composition root; update the architecture note, roadmap and package inventory.
 - Structural refactor only. Operator must run the overlay validator, Rust formatting/tests and macOS runtime regression checks before acceptance.
 
-## v0.0.63 — accept Close Folder and persisted GitHub authentication at runtime
+## v0.0.63 — accept persisted GitHub authentication at runtime
 
-- Record the operator's macOS runtime confirmation that File → Close Folder works in the active single WKWebView.
-- Record that GitHub authentication remains available after fully quitting and reopening the Tauri application; the Keychain-backed secret-storage path successfully persists and restores the session.
-- Mark these two runtime acceptance criteria USER-VERIFIED PASS in the authoritative roadmap.
-- Keep fresh Web/REH rebuild/staging with exact package identity and current-revision Cargo formatting/tests as independent pending evidence gates; do not infer them from the runtime report.
-- Documentation/version update only; no application source or runtime behavior changes in this increment.
+- The operator confirmed GitHub authentication survives a full Tauri application quit/relaunch through the Keychain-backed secret-storage path.
+- This is a Keychain runtime result only; it does not imply workspace-navigation acceptance.
 
 ## v0.0.62 — accept complete operator overlay validation
 
@@ -196,15 +142,11 @@
 - Correct the resource-placeholder validator: `copy-server-bundle.sh` uses `rsync --delete`, which intentionally removes `README-placeholder.txt` after a complete REH package is staged. Fresh checkouts must retain the tracked placeholder; staged checkouts must instead prove the required Node/REH files and packaged browser assets exist.
 - The operator's v0.0.59 validation output failed at the unconditional placeholder check. This correction has been committed, but the operator must rerun the validator; no post-fix PASS is claimed.
 
-## v0.0.59 — single-WebView Close Folder and macOS Keychain authentication persistence
+## v0.0.59 — macOS Keychain secret-storage bridge
 
-- Fix the Tauri-only empty-workspace path: WorkspaceProvider.open() now navigates the current WKWebView for Close Folder/empty-window transitions instead of attempting a browser popup. The existing ew=true URL builder continues to preserve tkn and unrelated query state.
-- Add an idempotent Tauri Workbench adapter for a persisted ISecretStorageProvider that stores extension secrets in the macOS Keychain through Rust invoke commands.
-- Store each secret separately in Keychain and maintain the keys() index in a separate Keychain item; serialize Keychain operations and validate secret keys.
-- Register only four narrow commands (secret_storage_get, secret_storage_set, secret_storage_delete, secret_storage_keys) and allow them only in the main localhost capability.
-- Keep non-Tauri browser/REH behavior unchanged; do not use transparent localStorage for Tauri extension credentials.
-- Add Rust key validation tests, Workbench patcher idempotence fixtures and ACL/command registration checks.
-- The pre-compile-web Tauri build applies the Close Folder and Keychain patchers. Operator validation, Cargo lockfile resolution, Web/REH build and real macOS restart acceptance remain pending.
+- Add a narrow Workbench secret-storage provider backed by four scoped native Keychain commands.
+- Keep secret values out of WebView localStorage, user-data files and logs.
+- Select the bridge only when the Tauri invoke API exists; preserve ordinary browser and non-Tauri REH behavior.
 
 ## v0.0.58 — refresh Agent Host Marketplace inventory after authentication
 

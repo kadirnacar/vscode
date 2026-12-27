@@ -54,7 +54,6 @@ Each Tauri instance owns its `ServerProcess`. Quitting one app stops and reaps o
 
 - File → New Window is intercepted in the Tauri-only BrowserHostService adapter and invokes the scoped `open_new_window` Rust command.
 - The command accepts only the known Workbench profile/debug payload keys and starts a fresh Tauri process.
-- File → Close Folder remains a same-WKWebView transition to an empty workspace. It preserves the current REH origin, connection token and unrelated query state.
 - Normal browser builds retain their upstream popup/window behavior.
 
 ## Operator validation
@@ -83,11 +82,12 @@ Acceptance on macOS must cover:
 6. Quit the secondary window. Confirm only its REH process group stops and the primary window remains usable. Repeat in the opposite direction.
 7. Repeat New Window more than once, then quit all windows and confirm no owned REH/Extension Host/PTY Host processes or listeners remain.
 8. Terminate one Tauri parent process in a controlled test and verify that a later launch recovers only that instance's verified orphaned REH group.
-9. Verify File → Close Folder empties the current window and another folder can be opened without restarting the app.
 
 Do not use broad `pkill node` commands. Record instance UUID, runtime lock path, REH package commit/version, selected server package path, PID/PGID and exact command/test results.
 
-## Known acceptance limits
+## Workspace navigation has its own current contract and operator checklist in [WORKBENCH-WORKSPACE-NAVIGATION.md](WORKBENCH-WORKSPACE-NAVIGATION.md).
+
+Known acceptance limits
 
 The source implementation and regression fixtures are present in v0.0.74. No successful macOS build, Cargo test run or interactive runtime result is claimed until the operator supplies output from the commands above.
 
@@ -101,6 +101,5 @@ feat(tauri): launch independent application instances for New Window
 - isolate per-instance REH runtime locks, ports, tokens, data and logs
 - preserve shared durable user settings, extensions and Keychain secrets
 - recover only inactive sibling runtimes using verified process ownership
-- retain same-WebView Close Folder behavior and add regression fixtures
 - update the roadmap and macOS multi-instance acceptance procedure
 ```

@@ -1,115 +1,16 @@
-## v0.0.79 — Close Folder storage-flush diagnosis — 2026-12-27
+# Phase 2 acceptance record
 
-Operator's v0.0.78 run:
+The current empty-workspace navigation and blank Workbench startup acceptance is maintained in [WORKBENCH-WORKSPACE-NAVIGATION.md](WORKBENCH-WORKSPACE-NAVIGATION.md). Superseded route patcher experiments and old contradictory workspace-navigation PASS/FAIL history have been removed from this acceptance file.
 
-- `cargo test`: 53/53 PASS.
-- Runtime trace reaches Rust native-menu token mapping, WebView event, MenuItemAction callback, upstream CloseWorkspaceAction, doOpenEmptyWindow and Tauri forceReuseWindow host route.
-- Runtime does not reach the log after `await handleExpectedShutdown(ShutdownReason.LOAD)`.
-- Source path proves this wait awaits BrowserLifecycleService.withExpectedShutdown(), which awaits IStorageService.flush(SHUTDOWN). AbstractStorageService.flush() waits on four IndexedDB-backed scopes; exact blocked scope remains unknown.
-- The two native-menubar static failures are caused by the v0.0.78 tracing callback replacing the source contract `void action.run().catch(...)`; this revision restores that exact execution shape for all ordinary leaf actions while retaining Close Folder-specific tracing.
+## Current status — v0.0.83
 
-v0.0.79:
-- [x] Restore the original ordinary MenuItemAction Promise/catch execution path.
-- [x] Trace lifecycle shutdown-flush start, resolution and rejection.
-- [x] Trace storage flush event dispatch before/after `onWillSaveState`.
-- [x] Trace application, application-shared, profile and workspace flush start/completion/rejection.
-- [x] Extend the isolated fixture and idempotence hashes to lifecycle and storage source files.
-- [ ] Operator reruns the full overlay/native-menubar validator.
-- [ ] Operator rebuilds/restages Web/REH and retests Close Folder.
-- [ ] Identify the first storage scope that does not finish, then implement the narrow root-cause correction.
-- [ ] Verify folder closes, UI state is preserved, and another folder opens without restarting in both windows.
-
-No timeout or flush-bypass fallback is accepted before identifying the blocked storage scope.
+- The same-WebView route reaches `/?ew=true`, but the resulting page is blank.
+- The operator supplied valid Workbench configuration and authentication cookie, existing IndexedDB databases, and the `code/didLoadWorkbenchMain` mark.
+- `code/willStartWorkbench` and `.monaco-workbench` are absent, so Workbench construction has not yet occurred.
+- BrowserMain stage diagnostics, route tests and startup helper tests have been added; local validation and runtime retest are pending.
+- No workspace-navigation runtime PASS is claimed.
 
 ---
-
-## v0.0.78 Close Folder trace acceptance — 2026-12-27
-
-Latest operator report: File → Close Folder does not work in either the primary or secondary Tauri window. This supersedes the earlier v0.0.77 report where the secondary window alone passed.
-
-The source path has been traced from the native menu callback through MenuItemAction.run(), upstream CloseWorkspaceAction.run(), BrowserHostService.doOpenEmptyWindow(), expected-load state flush and the ew=true navigation. The previous direct host-route patch could not explain a no-op if the native click event never reaches it. v0.0.78 adds ordered logs at each handoff.
-
-- [x] Trace source entrypoints and option propagation in both menu and host layers.
-- [x] Add Rust native item/action-token and event-emission diagnostics.
-- [x] Add Workbench native-menu callback and action-serialization diagnostics.
-- [x] Add upstream CloseWorkspaceAction.run() and BrowserHostService route/flush/URL diagnostics.
-- [x] Add fixture assertions for trace markers and patcher idempotence.
-- [ ] Operator runs the updated static validator.
-- [ ] Operator rebuilds/restages the Web/REH package and launches a fresh Tauri app.
-- [ ] Capture the trace for Close Folder in both windows and identify the first missing stage.
-- [ ] Implement the root-cause correction based on that evidence; rerun same-window acceptance.
-
-No root cause, build result or runtime PASS is claimed yet.
-
----
-
-## v0.0.77 primary/secondary Close Folder differential — 2026-12-27
-
-Latest operator result:
-
-- [x] File → New Window — PASS; second Tauri app window opens.
-- [ ] File → Close Folder in the first-launched/primary window — FAIL.
-- [x] File → Close Folder in the New Window/secondary app — PASS; that folder returns to an empty workspace.
-
-The primary normally owns the shared REH server while the second process attaches to it. The JS host route is the same in both WebViews; this report alone does not prove a server-owner lifecycle fault. Before changing runtime ownership, close every existing Tauri process with Cmd+Q and repeat both cases against one fresh v0.0.77 Web/REH package, confirming both processes use the same REH origin/port. If the primary-only failure persists, gather the primary Workbench console and shared REH session logs and trace whether the native menu event reaches the upstream CloseWorkspaceAction and BrowserHostService route.
-
----
-## v0.0.77 interactive runtime report and Close Folder correction — 2026-12-27
-
-Operator-reported result:
-
-- [x] File → New Window opens a second Tauri window successfully.
-- [ ] File → Close Folder fails to transition to the empty workspace; this remains a runtime failure.
-- [ ] Shared REH origin/process, independent folders, close-one/quit-last and orphan-recovery behavior are not implied by the New Window smoke result.
-
-Corrective source path: the Tauri BrowserHostService now intercepts the upstream empty-window `forceReuseWindow` request, performs the expected `ShutdownReason.LOAD` transition, creates the token-preserving `ew=true` URL with `buildTauriWorkspaceNavigationUrl`, and navigates the current WKWebView directly. It preserves the Tauri New Window process-spawn branch and generic browser behavior.
-
-- [x] Add the dedicated host-route patcher, build integration and static fixture coverage.
-- [ ] Operator confirms the new fixture in `./tauri-shell/scripts/validate-overlay.sh`.
-- [ ] Rebuild/restage the Web/REH runtime and relaunch Tauri.
-- [ ] Confirm Close Folder from an initially empty app after a folder has been opened; then open another folder without restarting.
-- [ ] Confirm Close Folder does not create another Tauri process or REH server.
-
-Evidence boundary: no overlay-validator rerun, Web/REH build or macOS runtime retest has been supplied for the v0.0.77 correction.
-
----
-
-## v0.0.76 shared-origin New Window and Close Folder acceptance — 2026-12-27
-
-Source changes are implemented on `feat/tauri-shell-clean-start`. Operator-reported static and Rust unit-test evidence is now available; interactive macOS multi-window acceptance remains open.
-
-- [x] Keep the upstream `workbench.action.newWindow` action and launch a separate Tauri process through a Tauri-only host bridge.
-- [x] Share one REH server, persistent port/token and Workbench origin across application windows.
-- [x] Add per-window leases and registry-guarded last-window shutdown.
-- [x] Correct Close Folder's stale initial-workspace early return for Tauri empty-workspace transitions.
-- [x] Operator ran `./tauri-shell/scripts/validate-overlay.sh`; complete static validation passed on 2026-12-27.
-- [x] Operator ran `cargo test`; **53 passed, 0 failed, 0 ignored** on 2026-12-27. The staged package reported by the build was REH commit `9371a188d569b2781e36af5e4198c34323946884`, version `1.152.0`.
-- [x] The two formatting-only differences reported by `cargo fmt --check` were corrected in commits [620db55](https://github.com/kadirnacar/vscode/commit/620db55c7acbb5cf73cdcb8e726c8df9af101500) and [01332ed](https://github.com/kadirnacar/vscode/commit/01332ed6404807e106d5316b84ac0683f18ceec0).
-- [ ] Operator reruns `cargo fmt --check` and confirms no diff.
-- [ ] Rebuild/restage the Web/REH runtime after the Workbench adapters and launch `cargo tauri dev`.
-- [ ] Verify two or more independent native Tauri windows while sharing settings, theme, extensions, authentication and Workbench UI storage.
-- [ ] Verify each window can open/close different folders independently.
-- [ ] Verify quitting one app process leaves the other connected; quitting the last one stops the shared REH process group.
-- [ ] Verify Close Folder from a folder opened after an initially empty launch, then open a different folder without restarting.
-
-Detailed acceptance steps: `docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md`.
-
-## Multi-instance New Window acceptance — v0.0.74 — 2026-12-27
-
-Source implementation is present on `feat/tauri-multi-instance-new-window`; no local Cargo, Web/REH or macOS runtime result is claimed.
-
-- [x] Tauri Workbench New Window is routed through the scoped Rust `open_new_window` command.
-- [x] Every secondary application process receives a UUID and its own runtime lock, port, server-data, logs, token and managed REH process group.
-- [x] The primary instance retains the existing app-data layout.
-- [x] Durable user-data, installed extensions and Keychain-backed secrets remain shared app-wide.
-- [x] Sibling orphan recovery uses the existing verified process identity contract and skips active instance locks.
-- [ ] Verify two or more independent Tauri application windows can remain open with different folders.
-- [ ] Close either window and verify the other continues to operate; confirm the closed instance's REH process group exits.
-- [ ] Verify settings, extension installation and Keychain authentication are available in both windows.
-- [ ] Verify repeated New Window launches, Cmd+Q cleanup and controlled crash recovery.
-- [ ] Verify File → Close Folder still clears the current Workbench and allows another folder to be opened without restarting.
-
-The current shared-origin multi-window commands and acceptance matrix are in `docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md`.
 
 ## v0.0.72 Open VSX gallery acceptance — 2026-12-27
 

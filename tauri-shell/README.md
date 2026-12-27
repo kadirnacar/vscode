@@ -1,14 +1,14 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.76**
+**Overlay version: v0.0.83**
 
 ## Normal VS Code New Window behavior (v0.0.76)
 
 File → New Window keeps the upstream `workbench.action.newWindow` action and opens a separate Tauri application process with its own native window and WKWebView. All windows attach to one shared REH server, persistent localhost origin, connection token, `server-data`, `user-data` and installed extensions, preserving origin-scoped Workbench state instead of appearing as a reset profile. Each native process has an independent window lease; only the last application process to exit stops the shared REH server.
 
-File → Close Folder stays in the current WKWebView and returns to the authenticated empty-workspace route. The Tauri route bypasses a stale Workbench same-workspace shortcut because `WorkspaceProvider.workspace` is initialized from the first URL and does not track later folder transitions.
+Workspace empty-workspace navigation is a Tauri-only same-WebView transition and remains under runtime acceptance; see [WORKBENCH-WORKSPACE-NAVIGATION.md](docs/WORKBENCH-WORKSPACE-NAVIGATION.md).
 
-See `docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md` for the upgrade notes and complete macOS acceptance matrix. Source changes are implemented, but operator Cargo, Web/REH build and runtime acceptance remain pending.
+See `docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md` for the shared-origin multi-process design. Native runtime acceptance remains pending.
 
 ## Open VSX gallery package selection (v0.0.71)
 
