@@ -8,6 +8,7 @@ This document contains the current operator validation procedure and current evi
 - The operator also reports that File → New Window opens a second native Tauri window. The distinct-process, shared REH/origin, one-owner, owner-exit and last-window shutdown checks remain pending.
 - The earlier pre-rebuild trace stopped at `storage.applicationShared.cache.load`, but the successful rebuild/retest means this is not a current failure. No root cause beyond the rebuild has been established, and no IndexedDB cursor change or data reset was made.
 - Use `./tauri-shell/scripts/inspect-multi-instance-runtime.sh` to capture read-only lease, shared runtime, listener, origin and token-fingerprint evidence while both windows are open and after each quit transition. The script never prints the token.
+- The operator reports that Workbench Reload Window does nothing from the Command Palette or an extension. v0.0.100 adds a Tauri-only five-second bound around the storage shutdown flush, then reloads on timeout/rejection; the rebuilt runtime has not yet been tested.
 
 ## Historical pre-rebuild observations — 2026-12-27
 
@@ -28,6 +29,18 @@ Source inspection of pnpm 12.26.0 shows that this HookError::Execution message c
 The preceding STEP 18 corrections from v0.0.95 remain in the branch; its TypeScript typecheck has not yet been rerun successfully.
 
 The preceding STEP 18 corrections from v0.0.95 remain in the branch; its TypeScript typecheck has not yet been rerun successfully.
+
+## v0.0.100 Tauri Reload Window
+
+The original Workbench `workbench.action.reloadWindow` action is still the entry point. The Tauri build patch modifies only `BrowserHostService.reload()`: it waits for the normal storage flush for up to 5000 ms, logs a rejection or timeout and proceeds with `mainWindow.location.reload()`. The non-Tauri browser branch retains the original full awaited flush.
+
+After rebuilding Web/REH and relaunching the Tauri app, verify both call paths:
+
+1. Open a project folder, invoke **Developer: Reload Window** from the Command Palette, and confirm that the page actually reloads and restores the project.
+2. From an installed/test extension, call `vscode.commands.executeCommand('workbench.action.reloadWindow')` and confirm the same behavior.
+3. Confirm the Workbench reconnects to the same localhost origin and REH process, and inspect the console for the `[Code - OSS Tauri] Storage flush did not complete within 5000ms` warning or `Storage flush failed before Reload Window` error.
+
+A timeout deliberately permits reload before every pending storage write has necessarily reached IndexedDB; unsaved in-flight state may therefore be lost in that fallback case. A normal successful flush still completes before navigation. The timeout is not an IndexedDB repair and does not authorize clearing profiles, workspace databases, settings, extensions or Keychain data. The user must run the overlay integration validator and test the rebuilt app; no runtime PASS is claimed here.
 
 ## v0.0.99 multi-instance runtime inspector
 

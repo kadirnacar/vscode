@@ -66,3 +66,7 @@ Each native Tauri process has its own UUID and an independent window lease. The 
 File → Close Folder uses the upstream `workbench.action.closeFolder` command. In Tauri, an empty-workspace request navigates the existing WKWebView to the authenticated REH origin with `ew=true`. File → New Window remains a separate Tauri application process via the scoped `open_new_window` command. The authoritative behavior and runtime acceptance contract is [WORKBENCH-WORKSPACE-NAVIGATION.md](WORKBENCH-WORKSPACE-NAVIGATION.md).
 
 The Tauri-only BrowserMain startup-stage wrapper measures DOM readiness, IndexedDB, profile, workspace, storage and user-data initialization. It emits start/completion/failure records only when `__TAURI__` is present; the original asynchronous operations and errors are preserved.
+
+## Workbench Reload Window
+
+The upstream `workbench.action.reloadWindow` command remains the Workbench authority and calls `BrowserHostService.reload()`. In Tauri only, the build patcher bounds the awaited storage shutdown flush to five seconds with `raceTimeout`; a rejected flush is logged, and a still-pending flush produces a timeout warning before the current WKWebView is reloaded. The ordinary browser branch retains upstream behavior and waits for the complete flush. If the Tauri timeout fallback is used, an in-flight storage write may not have completed before navigation; this is a liveness fallback, not a durability guarantee or a storage-layer fix.

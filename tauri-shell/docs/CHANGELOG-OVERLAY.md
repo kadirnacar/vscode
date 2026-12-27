@@ -1,3 +1,13 @@
+## v0.0.100 — unblock Tauri Reload Window and repair runtime inspector expansion
+
+- Correct escaped shell variable expansions in the read-only multi-instance inspector so the configured app-data path, runtime owner metadata and process-group checks are evaluated by Bash.
+- Extend the isolated inspector fixture to assert the resolved app-data path and persisted runtime metadata fields, catching literal variable-expression output.
+- Extend the Tauri Workbench navigation patcher to bound the standard `BrowserHostService.reload()` storage flush to five seconds; on flush rejection or timeout, log the condition and continue with `mainWindow.location.reload()`.
+- Preserve the original awaited-flush path for non-Tauri browser sessions and retain the upstream `workbench.action.reloadWindow` action used by the Command Palette and extensions.
+- Extend clean-checkout integration fixtures to cover the Tauri reload branch, timeout/failure fallback, non-Tauri path and patcher idempotence.
+- Document that a forced reload after a five-second flush timeout may lose changes that had not yet reached the storage backend; no storage reset or persistence semantics change is introduced.
+- Runtime Reload Window acceptance, full overlay validation, Web/REH rebuild and macOS multi-instance lifecycle acceptance remain operator-pending.
+
 ## v0.0.99 — add read-only multi-instance runtime acceptance diagnostics
 
 - Record the operator-confirmed File → Close Folder pass after rebuilding and relaunching; mark the earlier white-screen/storage trace as pre-rebuild evidence, not a current failure.
