@@ -1,3 +1,12 @@
+## v0.0.77 — make Tauri Close Folder a direct same-WebView host transition
+
+- Record the operator's macOS runtime result: File → New Window opens a second Tauri window successfully; File → Close Folder still fails and remains unaccepted.
+- Add a Tauri-only BrowserHostService adapter for the upstream `forceReuseWindow` empty-window request. It completes the expected `ShutdownReason.LOAD` transition and navigates the active WKWebView directly to the `ew=true` route.
+- Reuse `buildTauriWorkspaceNavigationUrl` so the route retains the shared REH origin, connection token and unrelated query state while clearing folder/workspace/payload parameters.
+- Keep the upstream `workbench.action.closeFolder` action, New Window process-spawn path and all non-Tauri browser behavior unchanged.
+- Add a dedicated idempotent patcher and isolated fixture coverage for the direct route, including preservation of the New Window bridge.
+- Operator must rerun overlay validation, rebuild/restage the Web/REH package, relaunch the Tauri app and verify Close Folder from a folder opened after an initially empty launch. Do not mark Close Folder accepted until a folder can be opened again in the same window without restarting.
+
 ## v0.0.76 — restore Close Folder and upstream New Window behavior with shared Workbench state
 
 - Fix the Tauri Close Folder no-op caused by `WorkspaceProvider.workspace` retaining only the initial URL workspace. A Tauri empty-workspace request now bypasses the stale `isSame()` short-circuit, while ordinary browser behavior and non-empty reuse semantics remain unchanged.
