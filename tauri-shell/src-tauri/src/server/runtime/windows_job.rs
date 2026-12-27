@@ -52,11 +52,9 @@ impl WindowsRuntimeJob {
         if raw.is_null() {
             return Err(io::Error::last_os_error());
         }
-        let job = Self {
+        Ok(Self {
             handle: unsafe { OwnedHandle::from_raw_handle(raw) },
-        };
-        job.set_kill_on_close()?;
-        Ok(job)
+        })
     }
 
     pub(crate) fn open(runtime_lock_path: &Path) -> io::Result<Self> {
@@ -70,9 +68,29 @@ impl WindowsRuntimeJob {
         })
     }
 
-    fn set_kill_on_close(&self) -> io::Result<()> {
+    /// Toggles kill-on-final-handle-close while preserving any other job limits.
+    ///
+    /// Do not enable this when merely opening an existing job for recovery:
+    /// first verify that the recorded REH session actually belongs to the job.
+    pub(crate) fn set_kill_on_close(&self, enabled: bool) -> io::Result<()> {
         let mut limits: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = unsafe { zeroed() };
-        limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        let queried = unsafe {
+            QueryInformationJobObject(
+                self.raw(),
+                JobObjectExtendedLimitInformation,
+                (&mut limits as *mut JOBOBJECT_EXTENDED_LIMIT_INFORMATION).cast(),
+                size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+                ptr::null_mut(),
+            )
+        };
+        if queried == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        if enabled {
+            limits.BasicLimitInformation.LimitFlags |= JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        } else {
+            limits.BasicLimitInformation.LimitFlags &= !JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        }
         let result = unsafe {
             SetInformationJobObject(
                 self.raw(),
@@ -90,6 +108,10 @@ impl WindowsRuntimeJob {
     /// Adds a suspended child to this shared job before it can create descendants,
     /// then resumes its sole initial thread.
     pub(crate) fn assign_and_resume(&self, child: &Child) -> io::Result<()> {
+        // Enable the final-handle lifetime only when a new, suspended REH
+        // process is about to join this job. Recovery opens the job without
+        // changing this flag until the existing process identity is verified.
+        self.set_kill_on_close(true)?;
         let process = child.as_handle().as_raw_handle() as HANDLE;
         let assigned = unsafe { AssignProcessToJobObject(self.raw(), process) };
         if assigned == 0 {
