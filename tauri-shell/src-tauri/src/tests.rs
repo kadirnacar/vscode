@@ -125,7 +125,7 @@ fn folder_url_preserves_token_and_encodes_special_path_characters() {
     let folder = std::env::temp_dir().join("Project Folder").join("çalışma");
     fs::create_dir_all(&folder).unwrap();
     let base = Url::parse("http://127.0.0.1:43127/?tkn=secret-token").unwrap();
-    let target = build_open_target_url(&base, &[folder.clone()]).unwrap();
+    let target = build_open_target_url(&base, &std::slice::from_ref(&folder)).unwrap();
     let query: std::collections::HashMap<String, String> = target
         .query_pairs()
         .map(|(key, value)| (key.into(), value.into()))
@@ -151,7 +151,7 @@ fn folder_query_uses_absolute_remote_path_not_file_uri() {
     fs::create_dir_all(&folder).unwrap();
     let canonical = fs::canonicalize(&folder).unwrap();
     let base = Url::parse("http://127.0.0.1:43127/?tkn=secret-token").unwrap();
-    let target = build_open_target_url(&base, &[folder.clone()]).unwrap();
+    let target = build_open_target_url(&base, &std::slice::from_ref(&folder)).unwrap();
     let query: std::collections::HashMap<String, String> = target
         .query_pairs()
         .map(|(key, value)| (key.into(), value.into()))
@@ -177,7 +177,7 @@ fn file_url_uses_workbench_payload_and_preserves_token() {
     let file = parent.join("hello world.ts");
     fs::write(&file, "export const value = 1;\n").unwrap();
     let base = Url::parse("http://127.0.0.1:43127/?tkn=secret-token").unwrap();
-    let target = build_open_target_url(&base, &[file.clone()]).unwrap();
+    let target = build_open_target_url(&base, &std::slice::from_ref(&file)).unwrap();
     let query: std::collections::HashMap<String, String> = target
         .query_pairs()
         .map(|(key, value)| (key.into(), value.into()))
@@ -210,7 +210,7 @@ fn workspace_url_preserves_token_and_uses_workspace_query() {
     let workspace = root.join("sample Project.code-workspace");
     fs::write(&workspace, r#"{"folders":[]}"#).unwrap();
     let base = Url::parse("http://127.0.0.1:43127/?tkn=secret-token").unwrap();
-    let target = build_open_target_url(&base, &[workspace.clone()]).unwrap();
+    let target = build_open_target_url(&base, &std::slice::from_ref(&workspace)).unwrap();
     let query: std::collections::HashMap<String, String> = target
         .query_pairs()
         .map(|(key, value)| (key.into(), value.into()))
