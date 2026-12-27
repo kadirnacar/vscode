@@ -1,3 +1,8 @@
+## v0.0.93 — remove needless borrows from single-path test slices
+
+- Pass `std::slice::from_ref(...)` directly to `build_open_target_url`; do not add a second reference around its slice result.
+- Keep the multi-path Finder tests unchanged because they intentionally construct slices from multiple owned paths.
+
 ## v0.0.92 — apply rustfmt layout to process-group shutdown
 
 - Match rustfmt's single-line layout for the final process-group wait after SIGKILL.
