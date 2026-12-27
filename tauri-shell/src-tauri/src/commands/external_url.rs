@@ -1,12 +1,12 @@
 use crate::server::ServerProcess;
-use std::process::Command;
 use tauri::Manager;
+use tauri_plugin_opener::OpenerExt;
 use url::Url;
 
-/// Opens a validated external URL with the macOS default application.
+/// Opens a validated external URL with the operating system's default application.
 ///
 /// This command is intentionally narrow: only HTTP, HTTPS and mailto are
-/// accepted. The active local Workbench origin is never handed to macOS.
+/// accepted. The active local Workbench origin is never handed to the OS.
 #[tauri::command]
 pub(crate) fn open_external_url(app: tauri::AppHandle, target: String) -> Result<(), String> {
     let url = Url::parse(&target).map_err(|error| format!("invalid external URL: {error}"))?;
@@ -36,18 +36,7 @@ pub(crate) fn open_external_url(app: tauri::AppHandle, target: String) -> Result
         }
     }
 
-    #[cfg(target_os = "macos")]
-    {
-        Command::new("/usr/bin/open")
-            .arg(url.as_str())
-            .spawn()
-            .map(|_| ())
-            .map_err(|error| format!("could not open external URL: {error}"))
-    }
-
-    #[cfg(not(target_os = "macos"))]
-    {
-        let _ = url;
-        Err("external URL opening is currently implemented for macOS only".to_string())
-    }
+    app.opener()
+        .open_url(url.as_str(), None::<&str>)
+        .map_err(|error| format!("could not open external URL: {error}"))
 }
