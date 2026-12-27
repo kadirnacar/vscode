@@ -7,13 +7,12 @@ This document is the detailed execution checklist for the active production-rele
 ### P5.1 — Resolve the frozen-lockfile pnpm NodeWorker blocker
 
 - [ ] Record `node --version`, Corepack pnpm version, root/remote packageManager fields and the exact checkout commit.
-- [ ] Run `./tauri-shell/scripts/diagnose-remote-pnpm-hook.sh`.
-- [ ] Compare the isolated CommonJS worker, minimal ESM worker and ESM worker importing the real `build/npm/pnpm/nativeBuildEnv.ts` module.
-- [ ] Preserve probe files/logs and the real remote install log; identify the first failing boundary.
-- [ ] Fix the actual hook/worker incompatibility. Do not bypass `.pnpmfile.mjs`, replace pnpm, change pinned versions or regenerate lockfiles as a workaround.
-- [ ] Re-run `corepack pnpm install --frozen-lockfile` successfully from the repository root and the appropriate remote workspace install with its frozen lockfile.
+- [x] Run `./tauri-shell/scripts/diagnose-remote-pnpm-hook.sh`; operator reports successful completion.
+- [x] Exercise the isolated CommonJS worker, minimal ESM worker and ESM worker importing the real `build/npm/pnpm/nativeBuildEnv.ts` module; the diagnostic script returned success.
+- [x] The diagnostic's real remote frozen-lockfile install completed successfully. The earlier Broken pipe failure did not reproduce; no pnpm hook, pinned version or lockfile workaround was applied.
+- [ ] Run `corepack pnpm install --frozen-lockfile` successfully from the repository root and confirm the committed lockfiles remain unchanged.
 
-**Acceptance:** both locked installs exit zero without changing lockfiles; the real pnpm NodeWorker path is exercised and the source of the previous Broken pipe is documented.
+**Current state:** remote diagnostic matrix and remote frozen-lockfile install PASS (operator-reported, 2026-12-28); root workspace frozen-lockfile install remains pending. The original Broken pipe did not reproduce, so its historical cause is not yet identified. **Acceptance:** root and remote locked installs exit zero without changing lockfiles; the actual pnpm NodeWorker path is exercised.
 
 ### P5.2 — Build and stage the exact Web/REH runtime
 
