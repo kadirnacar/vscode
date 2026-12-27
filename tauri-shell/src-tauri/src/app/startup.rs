@@ -58,6 +58,7 @@ struct StartupContext {
     server_mode: ServerMode,
     instance_lease: InstanceLease,
     initial_payload: Option<Vec<(String, String)>>,
+    initial_open_paths: Vec<PathBuf>,
 }
 
 pub(super) fn initialize(app: &mut App) -> SetupResult<()> {
@@ -187,6 +188,7 @@ impl StartupContext {
         );
 
         let initial_payload = load_initial_payload()?;
+        let initial_open_paths = collect_initial_open_paths();
         let token_file = app_data_dir.join("connection-token");
 
         // Every Tauri process first tries to own or attach to the one shared
@@ -274,6 +276,7 @@ impl StartupContext {
             server_mode,
             instance_lease,
             initial_payload,
+            initial_open_paths,
         })))
     }
 
@@ -291,6 +294,7 @@ impl StartupContext {
             server_mode,
             instance_lease,
             initial_payload,
+            initial_open_paths,
         } = self;
 
         // Keep this lease for the full lifetime of the native Tauri process.
@@ -298,7 +302,12 @@ impl StartupContext {
 
         match server_mode {
             ServerMode::Attached { runtime_lock, runtime_attachment } => {
-                let url = build_workbench_url(server_port, &token, initial_payload.as_deref())?;
+                let url = build_workbench_url(
+                    server_port,
+                    &token,
+                    initial_payload.as_deref(),
+                    &initial_open_paths,
+                )?;
                 let state = ServerProcess::attached(url.clone(), runtime_lock, runtime_attachment);
                 let pending = state.publish_workbench_url(url.clone())?;
                 app.manage(state);
@@ -406,6 +415,7 @@ impl StartupContext {
                             server_port,
                             &token,
                             initial_payload.as_deref(),
+                            &initial_open_paths,
                         ) {
                             Ok(url) => {
                                 let pending = if let Some(state) =
@@ -536,16 +546,77 @@ fn wait_for_shared_server(
     }
 }
 
+/// Collects paths supplied by Linux desktop launchers and Windows file
+/// association commands. macOS continues to use Launch Services RunEvent::Opened.
+#[cfg(not(target_os = "macos"))]
+fn collect_initial_open_paths() -> Vec<PathBuf> {
+    collect_existing_open_paths(std::env::args_os().skip(1))
+}
+
+#[cfg(not(target_os = "macos"))]
+fn collect_existing_open_paths<I>(arguments: I) -> Vec<PathBuf>
+where
+    I: IntoIterator<Item = std::ffi::OsString>,
+{
+    let mut paths = Vec::new();
+    for argument in arguments {
+        // Tauri and Chromium command-line switches are not filesystem paths.
+        // Stop at the first switch so its following values are not mistaken
+        // for documents to open.
+        if argument.to_string_lossy().starts_with('-') {
+            break;
+        }
+        let path = PathBuf::from(argument);
+        if path.is_file() || path.is_dir() {
+            paths.push(path);
+        }
+    }
+    paths
+}
+
+#[cfg(target_os = "macos")]
+fn collect_initial_open_paths() -> Vec<PathBuf> {
+    Vec::new()
+}
+
 fn build_workbench_url(
     port: u16,
     token: &str,
     initial_payload: Option<&[(String, String)]>,
+    initial_open_paths: &[PathBuf],
 ) -> io::Result<Url> {
     let target = format!("http://127.0.0.1:{port}/?tkn={token}");
     let mut url =
         Url::parse(&target).map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
-    if let Some(payload) = initial_payload {
-        let serialized = serde_json::to_string(payload)
+
+    // New Tauri window/debug metadata and native OS file-open paths share the
+    // Workbench's single payload query parameter. Merge entries rather than
+    // appending duplicate payload parameters.
+    let mut payload = initial_payload.unwrap_or_default().to_vec();
+    if !initial_open_paths.is_empty() {
+        let open_target = build_open_target_url(&url, initial_open_paths)?;
+        for (key, value) in open_target.query_pairs() {
+            match key.as_ref() {
+                "folder" | "workspace" => {
+                    url.query_pairs_mut().append_pair(key.as_ref(), value.as_ref());
+                }
+                "payload" => {
+                    let open_payload: Vec<(String, String)> =
+                        serde_json::from_str(value.as_ref()).map_err(|error| {
+                            io::Error::new(
+                                io::ErrorKind::InvalidData,
+                                format!("invalid native file-open payload: {error}"),
+                            )
+                        })?;
+                    payload.extend(open_payload);
+                }
+                _ => {}
+            }
+        }
+    }
+
+    if !payload.is_empty() {
+        let serialized = serde_json::to_string(&payload)
             .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
         url.query_pairs_mut().append_pair("payload", &serialized);
     }
@@ -567,5 +638,32 @@ fn navigate_to_workbench(window: WebviewWindow, url: Url, pending_requests: Vec<
     };
     if let Err(error) = window.navigate(target) {
         eprintln!("Could not navigate to VS Code workbench: {error}");
+    }
+}
+
+#[cfg(test)]
+mod startup_path_tests {
+    use super::collect_existing_open_paths;
+    use std::ffi::OsString;
+    use std::fs;
+
+    #[test]
+    fn collects_existing_paths_and_stops_at_command_switches() {
+        let root = std::env::temp_dir().join(format!(
+            "tauri-startup-open-paths-{}",
+            uuid::Uuid::new_v4().simple()
+        ));
+        fs::create_dir_all(&root).unwrap();
+        let file = root.join("sample.code-workspace");
+        fs::write(&file, "{}").unwrap();
+
+        let paths = collect_existing_open_paths([
+            OsString::from(file.as_os_str()),
+            OsString::from("--profile"),
+            OsString::from("not-a-path-to-open"),
+        ]);
+        assert_eq!(paths, vec![file]);
+
+        let _ = fs::remove_dir_all(root);
     }
 }
