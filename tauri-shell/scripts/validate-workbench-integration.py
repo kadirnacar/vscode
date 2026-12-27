@@ -332,7 +332,7 @@ class WorkspaceProvider {
 """, encoding="utf-8")
 
     host_source = root / "src/vs/workbench/services/host/browser/browserHostService.ts"
-    host_source.parent.mkdir(parents=True)
+    host_source.parent.mkdir(parents=True, exist_ok=True)
     host_source.write_text(
         """import { showBrowserToast } from './toasts.js';
 class BrowserHostService {
