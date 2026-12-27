@@ -1,3 +1,11 @@
+## v0.0.96 — serialize native dependency installs in strict macOS validation
+
+- Run the locked workspace install with the existing `VSCODE_SEQUENTIAL_NATIVE_INSTALLS=1` postinstall option.
+- Install the `build` and `remote` native dependency roots one at a time, avoiding simultaneous pnpmfile hook workers after the operator observed `ERR_PNPM_PNPMFILE_FAIL` with a broken pipe during the parallel install.
+- Keep the normal upstream postinstall default unchanged; serialization is scoped to the strict Tauri validation runner.
+- Document the exact manual serialized-install command and the diagnostic decision path.
+- Do not change pnpm versions, lockfiles, native build settings, or the remote pnpmfile hook.
+
 ## v0.0.95 — restore strict VS Code client TypeScript typecheck
 
 - Make both Tauri-intercepted external URL paths return `true`, satisfying the `IExternalOpener.openExternal(): Promise<boolean>` contract without changing ordinary browser fallback behavior.
