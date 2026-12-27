@@ -286,17 +286,30 @@ mod tests {
     use std::path::Path;
 
     #[test]
-    fn development_server_candidates_match_staging_precedence() {
+    fn development_server_candidates_match_target_staging_precedence() {
         let repository_root = Path::new("/workspace/vscode");
         let build_root = Path::new("/workspace");
+
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        const TARGET: &str = "darwin-arm64";
+        #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
+        const TARGET: &str = "darwin-x64";
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        const TARGET: &str = "linux-x64";
+        #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
+        const TARGET: &str = "linux-arm64";
+        #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+        const TARGET: &str = "win32-x64";
+        #[cfg(all(target_os = "windows", target_arch = "aarch64"))]
+        const TARGET: &str = "win32-arm64";
 
         assert_eq!(
             development_server_candidates(repository_root),
             vec![
-                build_root.join("vscode-reh-web-darwin-arm64"),
-                build_root.join("vscode-server-darwin-arm64-web"),
-                repository_root.join("vscode-reh-web-darwin-arm64"),
-                repository_root.join("vscode-server-darwin-arm64-web"),
+                build_root.join(format!("vscode-reh-web-{TARGET}")),
+                build_root.join(format!("vscode-server-{TARGET}-web")),
+                repository_root.join(format!("vscode-reh-web-{TARGET}")),
+                repository_root.join(format!("vscode-server-{TARGET}-web")),
             ]
         );
     }
