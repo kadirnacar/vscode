@@ -206,3 +206,13 @@ After generating and verifying the local Ad-Hoc `.app` and `.dmg`, the operator 
 The operator explicitly reports: **macOS application runtime acceptance PASS**. This closes the local development-Mac runtime smoke test for the generated Ad-Hoc build. The supplied confirmation does not include OS version, app launch logs, or a new app/source hash; those are not inferred.
 
 This runtime PASS does not establish clean-machine installation, update/upgrade, downgrade/rollback, uninstall/data-retention behavior, Developer ID distribution signing, notarization or Gatekeeper acceptance. Those remain separate acceptance gates.
+## Phase 5.4 scope decision — clean-Mac test skipped (2026-12-28)
+
+The operator explicitly directed that the separate clean Apple Silicon Mac installation test be skipped for the current local Ad-Hoc package. It is recorded as **SKIPPED by operator decision**, not PASS. This does not change the development-Mac runtime PASS already recorded and does not waive clean-machine acceptance for a future notarized public-production release.
+
+The next active acceptance task is same-Mac upgrade, app-binary rollback and app-only uninstall/reinstall while preserving app-owned user data and Keychain-backed extension secrets. Verified data locations:
+
+- `~/Library/Application Support/com.kadirnacar.code-tauri/` contains `user-data`, `extensions`, `server-data`, logs, persistent connection token/port and runtime/window lease state.
+- macOS Keychain service `com.kadirnacar.code-tauri.vscode-secrets` stores extension secrets outside Application Support; account `__vscode_secret_storage_index_v1__` indexes the service's entries.
+
+A dedicated safe runbook was added at `docs/MACOS-UPGRADE-ROLLBACK-ACCEPTANCE.md`. Its first action is the read-only `bash ./tauri-shell/scripts/reset-macos-first-run.sh` dry run after Cmd+Q; do not use `--execute`. Upgrade/rollback/app-only uninstall must preserve the Application Support directory and dedicated Keychain entries. Full purge is a separate destructive operation, not part of this acceptance.
