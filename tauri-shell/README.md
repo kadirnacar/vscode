@@ -1,10 +1,35 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.116**
+**Overlay version: v0.0.117**
 
-## Phase 5 production packaging — signing prerequisite blocked (2026-12-28)
+## Local macOS Ad-Hoc app and DMG build (2026-12-28)
 
-The local signing-identity check found only an `Apple Development` certificate; no `Developer ID Application` identity is installed. The notarized production `.app`/`.dmg` pipeline must wait until the required Developer ID Application certificate is installed and selected. The notarization credential tuple also remains unverified. See `docs/VALIDATION.md` and `docs/STRICT-MACOS-VALIDATION.md` for the exact setup and next command.
+The operator selected a local `.app`/`.dmg` build that does not use an Apple Developer account, Developer ID certificate, App Store Connect API key or notarization. Use Tauri's Ad-Hoc signing override; this does not change the tracked Tauri configuration:
+
+```bash
+cd tauri-shell/src-tauri
+env \
+  -u APPLE_SIGNING_IDENTITY \
+  -u APPLE_CERTIFICATE \
+  -u APPLE_CERTIFICATE_PASSWORD \
+  -u APPLE_ID \
+  -u APPLE_PASSWORD \
+  -u APPLE_TEAM_ID \
+  -u APPLE_API_KEY \
+  -u APPLE_API_ISSUER \
+  -u APPLE_API_KEY_PATH \
+  -u APPLE_PROVIDER_SHORT_NAME \
+  cargo tauri build \
+    --target aarch64-apple-darwin \
+    --bundles app,dmg \
+    --config '{"bundle":{"macOS":{"signingIdentity":"-"}}}'
+```
+
+The first build attempt exposed a Rust compile error: `open_external_url` needed `ServerProcess::current_workbench_url()`, but the accessor was compiled only for tests. Commit `11e4efd32a58d12aab49e48fc74346a954936cdb` makes the accessor available to application builds. Re-run the command from the updated checkout; no successful `.app`/`.dmg` result is claimed yet.
+
+After a successful build, run `../scripts/verify-release-bundle.sh "$APP" resources/vscode-server-web` from `tauri-shell/src-tauri`, verify the app signature with `codesign --verify --deep --strict`, and verify the disk image with `hdiutil verify`. Ad-Hoc artifacts are local/test outputs: they are not Developer ID signed or notarized and do not provide broad Gatekeeper acceptance.
+
+The stricter `validate-all-macos-no-skip.sh` workflow is reserved for an optional future notarized production release; it still requires Developer ID and notarization credentials.
 
 ## Normal VS Code New Window behavior (v0.0.76)
 
