@@ -1,3 +1,9 @@
+## v0.0.85 — align workspace-navigation validation with tracked sources
+
+- Update the navigation patcher and integration fixture to use the helper already tracked under `src/vs/workbench/services/host/browser/`.
+- Stop looking for a duplicate helper under the removed `tauri-shell/workbench/` path.
+- Correct the workspace-navigation idempotence check to hash the helper and generated test files actually used by the patcher.
+
 ## v0.0.84 — strict full validation and clean first-run reset scripts
 
 - Add a fail-fast macOS Apple Silicon validation pipeline covering overlay checks, Web/REH build and staging, package identity, Rust/TypeScript checks, all configured VS Code test suites, and production app-bundle integrity.
