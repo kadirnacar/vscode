@@ -1,3 +1,9 @@
+## v0.0.89 — read workspace-navigation tests from the overlay source
+
+- Point the final route-coverage check at `tauri-shell/workbench/tests/tauriWorkspaceNavigation.test.ts`, which exists in a clean checkout.
+- Do not read the generated `src/vs/workbench/services/host/test/browser/tauriWorkspaceNavigation.test.ts` from the real repository during static validation; that path is created only inside the isolated patcher fixture and later by the actual build adapter.
+- Keep fixture validation responsible for proving that the patcher installs the source test at the correct Workbench test destination.
+
 ## v0.0.88 — validate the installed workspace-navigation test
 
 - Point the final workspace-route coverage check at the Tauri-specific test file installed by the preceding Workbench integration validator.
