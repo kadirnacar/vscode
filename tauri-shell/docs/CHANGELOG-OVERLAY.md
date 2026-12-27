@@ -1,3 +1,11 @@
+## v0.0.127 — shared cross-platform file-lock primitive
+
+- Add `server/file_lock.rs` around Rust's standard `File::lock`, `File::try_lock` and `File::unlock` APIs.
+- Move instance registry, per-window lease and profile migration locking to the shared primitive so Windows no longer silently skips these inter-process locks.
+- Reuse the same lock helper in the existing Unix runtime-owner lock without changing its process-group recovery behavior.
+- Keep Windows REH startup disabled until its Job Object process ownership and runtime recovery are implemented; the file-lock change alone is not a complete Windows port.
+- Update platform port notes and Rust module architecture to reflect the new boundary.
+
 ## v0.0.126 — activate Linux and Windows porting
 
 - Move Phase 6 implementation into active work by operator direction; remaining macOS public-distribution tasks continue separately and do not block platform engineering.
