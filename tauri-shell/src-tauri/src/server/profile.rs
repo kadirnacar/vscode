@@ -149,6 +149,7 @@ pub(crate) fn restore_tauri_chat_features(user_data_dir: &Path) -> io::Result<()
     let migration_lock_path = user_data_dir.join(".tauri-profile-migration.lock");
     let migration_lock = OpenOptions::new()
         .create(true)
+        .truncate(false)
         .read(true)
         .write(true)
         .open(&migration_lock_path)?;
