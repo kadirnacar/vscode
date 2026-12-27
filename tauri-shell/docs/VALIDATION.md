@@ -79,3 +79,12 @@ A blank page fails acceptance even when the URL changes or the Tauri/REH process
 - **WEB/REH BUILD PASS:** package compilation, staging and identity checks passed.
 - **RUNTIME PASS:** the complete macOS acceptance matrix passed on the identified package/runtime.
 - A higher gate is not implied by a lower one.
+
+## Strict no-skip validation and first-run reset
+
+The two operator scripts and their behavior are documented in STRICT-MACOS-VALIDATION.md.
+
+- scripts/validate-all-macos-no-skip.sh performs the full macOS Apple Silicon validation/build/test sequence. Cargo ignored tests are passed to the runner with --include-ignored; inherited VSCODE_SKIP_* flags are cleared; non-zero pending/skipped/ignored/todo summaries fail the corresponding test stage. The pipeline stops at the first failure and records all output in .build/tauri-full-validation/.
+- scripts/reset-macos-first-run.sh defaults to a dry run. --execute plus an exact typed confirmation removes only com.kadirnacar.code-tauri app-owned files, caches, installed app bundles and indexed Keychain secrets. It refuses to clean while the Tauri shell or its managed REH process is active.
+
+A test run is a complete PASS only when every listed stage succeeds and no test runner reports skipped/pending/ignored tests. The reset script is intentionally separate from validation and is never invoked automatically by the build/test pipeline.
