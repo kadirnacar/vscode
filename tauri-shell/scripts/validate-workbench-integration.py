@@ -15,6 +15,8 @@ MARKETPLACE_AUTH_PATCHER = SCRIPTS / "apply-server-distro-marketplace-auth-refre
 WORKBENCH_NAVIGATION_PATCHER = SCRIPTS / "apply-tauri-workbench-navigation.py"
 WORKBENCH_STARTUP_PATCHER = SCRIPTS / "apply-tauri-workbench-startup-diagnostics.py"
 KEYCHAIN_SECRET_STORAGE_PATCHER = SCRIPTS / "apply-tauri-keychain-secret-storage.py"
+REMOTE_AGENT_HOST_SOURCE = ROOT / "src/vs/workbench/contrib/chat/browser/remoteAgentHost/remoteAgentHostChatContribution.ts"
+MARKETPLACE_INSTALL_PROVIDER_TEST = ROOT / "src/vs/workbench/contrib/chat/test/browser/agentSessions/agentHost/agentHostCustomizationMarketplaceInstallProvider.test.ts"
 DEFAULT_ACCOUNT_SOURCE = ROOT / "src/vs/workbench/services/accounts/browser/defaultAccount.ts"
 MENU_SOURCE = SHELL / "workbench" / "tauriNativeMenu.ts"
 SERVER_WEB_CLIENT = ROOT / "src/vs/server/node/webClientServer.ts"
@@ -70,6 +72,23 @@ external_anchor = re.compile(r"openExternal: async \(href: string\) => \{\r?\n[ 
 check("external URL bridge is either patchable or already applied",
       len(external_anchor.findall(window_ts)) == 1
       or ("TAURI_EXTERNAL_URL_BRIDGE_V0_0_13" in window_ts and "open_external_url" in window_ts))
+if "TAURI_EXTERNAL_URL_BRIDGE_V0_0_13" in window_ts:
+    bridge_start = window_ts.index("TAURI_EXTERNAL_URL_BRIDGE_V0_0_13")
+    bridge_end = window_ts.index("let isAllowedOpener = false;", bridge_start)
+    external_url_bridge = window_ts[bridge_start:bridge_end]
+    opener_boolean_contract = external_url_bridge.count("return true;") == 2
+else:
+    opener_boolean_contract = True
+check("Tauri external URL bridge returns handled status for both intercepted URL paths",
+      opener_boolean_contract)
+
+remote_agent_host_source = REMOTE_AGENT_HOST_SOURCE.read_text(encoding="utf-8")
+check("Remote Agent Host Marketplace provider supplies the optional authentication-change argument",
+      "\t\t\t\t\t},\n\t\t\t\t\tundefined,\n\t\t\t\t))" in remote_agent_host_source)
+marketplace_install_provider_test = MARKETPLACE_INSTALL_PROVIDER_TEST.read_text(encoding="utf-8")
+check("Marketplace provider constructor test supplies the optional authentication-change argument",
+      "options.target,\n\t\tundefined,\n\t\tagentHostService," in marketplace_install_provider_test)
+
 check("native MenuRegistry import anchor remains available",
       web_entry.count("import './services/url/browser/urlService.js';") == 1
       and web_entry.count("import './browser/tauriNativeMenu.js';") <= 1)
@@ -155,9 +174,11 @@ private setupOpenHandlers(): void {
           "TAURI_NATIVE_DIALOG_BRIDGE_V0_0_13" in patched[0]
           and "pickNativeResources" in patched[0]
           and "protected readonly pathService" in patched[1])
-    check("external URL fixture receives validated native command bridge",
+    external_bridge = patched[2].split("TAURI_EXTERNAL_URL_BRIDGE_V0_0_13", 1)[1].split("let isAllowedOpener = false;", 1)[0]
+    check("external URL fixture receives validated native command bridge and boolean handled results",
           "TAURI_EXTERNAL_URL_BRIDGE_V0_0_13" in patched[2]
-          and "open_external_url" in patched[2])
+          and "open_external_url" in patched[2]
+          and external_bridge.count("return true;") == 2)
     check("notification Web API remains owned by Tauri plugin",
           "TAURI_NATIVE_NOTIFICATION_BRIDGE_V0_0_15" not in patched[2]
           and "TauriWorkbenchNotification" not in patched[2])
