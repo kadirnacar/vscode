@@ -139,3 +139,8 @@ The operator confirms successful macOS app launch and PASS for all three request
 ## Same-Mac baseline bundle installation — operator PASS (2026-12-28)
 
 After backing up Application Support and the generated app bundle, the operator reran the read-only `reset-macos-first-run.sh` preflight. It now discovers `~/Applications/Code - OSS (Tauri).app` and `~/Code-Tauri-lifecycle-backup-20261228-020321/AdHoc-Baseline.app`. The first path is the intended per-user baseline installation; the second is the preserved backup copy, not another active installation. This confirms the app bundle is present at its intended location. The same dry run still reports no dedicated app-specific Keychain secret index. It does not, by itself, prove that the app has been launched successfully or that settings, workspaces, extensions and GitHub sign-in remain usable; those UI/runtime checks are the next acceptance step.
+
+
+## Non-empty Keychain SecretStorage baseline — operator PASS (2026-12-28)
+
+After the baseline app had been launched, the operator reran the read-only `reset-macos-first-run.sh` dry run. It reported **2 app-specific indexed Keychain entries plus the index item** for `com.kadirnacar.code-tauri.vscode-secrets`. This establishes a non-empty secret-store baseline. The dry run changed no files, bundles or Keychain items, and no secret values were revealed. Do not mark continuity PASS yet: the entries must remain present after app-only uninstall/reinstall, and the app must demonstrate that it can still use the relevant secret-backed feature.
