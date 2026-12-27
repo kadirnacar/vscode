@@ -6,6 +6,8 @@
 import { BroadcastDataChannel } from '../../../../base/browser/broadcast.js';
 import { isSafari } from '../../../../base/browser/browser.js';
 import { getActiveWindow } from '../../../../base/browser/dom.js';
+import { mainWindow } from '../../../../base/browser/window.js';
+import { runWorkbenchStartupStage } from '../../../browser/tauriWorkbenchStartup.js';
 import { IndexedDB } from '../../../../base/browser/indexedDB.js';
 import { DeferredPromise, Promises } from '../../../../base/common/async.js';
 import { toErrorMessage } from '../../../../base/common/errorMessage.js';
@@ -82,26 +84,35 @@ export class BrowserStorageService extends AbstractStorageService {
 		this._register(this.userDataProfileService.onDidChangeCurrentProfile(e => e.join(this.switchToProfile(e.profile))));
 	}
 
+	// TAURI_WORKBENCH_STORAGE_STARTUP_DIAGNOSTICS_V1
+	private runTauriStorageStage<T>(name: string, operation: () => Promise<T>): Promise<T> {
+		const enabled = !!(mainWindow as Window & { __TAURI__?: unknown }).__TAURI__;
+		return runWorkbenchStartupStage(name, operation, enabled, {
+			info: (message, details) => console.info(message, details),
+			error: (message, details) => console.error(message, details)
+		});
+	}
+
 	protected async doInitialize(): Promise<void> {
 
 		// Init storages
 		await Promises.settled([
-			this.createApplicationStorage(),
-			this.createApplicationSharedStorage(),
-			this.createProfileStorage(this.profileStorageProfile),
-			this.createWorkspaceStorage()
+			this.runTauriStorageStage('storage.application.initialize', () => this.createApplicationStorage()),
+			this.runTauriStorageStage('storage.applicationShared.initialize', () => this.createApplicationSharedStorage()),
+			this.runTauriStorageStage('storage.profile.initialize', () => this.createProfileStorage(this.profileStorageProfile)),
+			this.runTauriStorageStage('storage.workspace.initialize', () => this.createWorkspaceStorage())
 		]);
 	}
 
 	private async createApplicationStorage(): Promise<void> {
-		const applicationStorageIndexedDB = await IndexedDBStorageDatabase.createApplicationStorage(this.logService);
+		const applicationStorageIndexedDB = await this.runTauriStorageStage('storage.application.database.open', () => IndexedDBStorageDatabase.createApplicationStorage(this.logService));
 
 		this.applicationStorageDatabase = this._register(applicationStorageIndexedDB);
 		this.applicationStorage = this._register(new Storage(this.applicationStorageDatabase));
 
 		this._register(this.applicationStorage.onDidChangeStorage(e => this.emitDidChangeValue(StorageScope.APPLICATION, e)));
 
-		await this.applicationStorage.init();
+		await this.runTauriStorageStage('storage.application.cache.load', () => this.applicationStorage!.init());
 
 		this.updateIsNew(this.applicationStorage);
 
@@ -109,14 +120,14 @@ export class BrowserStorageService extends AbstractStorageService {
 	}
 
 	private async createApplicationSharedStorage(): Promise<void> {
-		const applicationSharedStorageIndexedDB = await IndexedDBStorageDatabase.createApplicationSharedStorage(this.logService);
+		const applicationSharedStorageIndexedDB = await this.runTauriStorageStage('storage.applicationShared.database.open', () => IndexedDBStorageDatabase.createApplicationSharedStorage(this.logService));
 
 		this.applicationSharedStorageDatabase = this._register(applicationSharedStorageIndexedDB);
 		this.applicationSharedStorage = this._register(new Storage(this.applicationSharedStorageDatabase));
 
 		this._register(this.applicationSharedStorage.onDidChangeStorage(e => this.emitDidChangeValue(StorageScope.APPLICATION_SHARED, e)));
 
-		await this.applicationSharedStorage.init();
+		await this.runTauriStorageStage('storage.applicationShared.cache.load', () => this.applicationSharedStorage!.init());
 
 		this.updateIsNew(this.applicationSharedStorage);
 	}
@@ -136,35 +147,35 @@ export class BrowserStorageService extends AbstractStorageService {
 			// avoid creating the storage library a second time on
 			// the same DB.
 
-			const { indexedDb: applicationStorageIndexedDB, storage: applicationStorage } = await this.applicationStoragePromise.p;
+			const { indexedDb: applicationStorageIndexedDB, storage: applicationStorage } = await this.runTauriStorageStage('storage.profile.waitForApplicationStorage', () => this.applicationStoragePromise.p);
 
 			this.profileStorageDatabase = applicationStorageIndexedDB;
 			this.profileStorage = applicationStorage;
 
 			this.profileStorageDisposables.add(this.profileStorage.onDidChangeStorage(e => this.emitDidChangeValue(StorageScope.PROFILE, e)));
 		} else {
-			const profileStorageIndexedDB = await IndexedDBStorageDatabase.createProfileStorage(this.profileStorageProfile, this.logService);
+			const profileStorageIndexedDB = await this.runTauriStorageStage('storage.profile.database.open', () => IndexedDBStorageDatabase.createProfileStorage(this.profileStorageProfile, this.logService));
 
 			this.profileStorageDatabase = this.profileStorageDisposables.add(profileStorageIndexedDB);
 			this.profileStorage = this.profileStorageDisposables.add(new Storage(this.profileStorageDatabase));
 
 			this.profileStorageDisposables.add(this.profileStorage.onDidChangeStorage(e => this.emitDidChangeValue(StorageScope.PROFILE, e)));
 
-			await this.profileStorage.init();
+			await this.runTauriStorageStage('storage.profile.cache.load', () => this.profileStorage!.init());
 
 			this.updateIsNew(this.profileStorage);
 		}
 	}
 
 	private async createWorkspaceStorage(): Promise<void> {
-		const workspaceStorageIndexedDB = await IndexedDBStorageDatabase.createWorkspaceStorage(this.workspace.id, this.logService);
+		const workspaceStorageIndexedDB = await this.runTauriStorageStage('storage.workspace.database.open', () => IndexedDBStorageDatabase.createWorkspaceStorage(this.workspace.id, this.logService));
 
 		this.workspaceStorageDatabase = this._register(workspaceStorageIndexedDB);
 		this.workspaceStorage = this._register(new Storage(this.workspaceStorageDatabase));
 
 		this._register(this.workspaceStorage.onDidChangeStorage(e => this.emitDidChangeValue(StorageScope.WORKSPACE, e)));
 
-		await this.workspaceStorage.init();
+		await this.runTauriStorageStage('storage.workspace.cache.load', () => this.workspaceStorage!.init());
 
 		this.updateIsNew(this.workspaceStorage);
 	}
