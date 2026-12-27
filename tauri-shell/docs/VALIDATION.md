@@ -173,3 +173,27 @@ Root cause: `ServerProcess::current_workbench_url()` existed in `src/server/runt
 **Next operator action:** pull the branch update, then rerun the same Ad-Hoc build command documented in `docs/IMPLEMENTATION-PLAN.md`. If it succeeds, run the app-bundle verifier, `codesign --verify --deep --strict`, `hdiutil verify`, and record both artifact paths and SHA-256 hashes. The `.app`/`.dmg` result remains **pending**; no build, signature or artifact PASS is inferred from the source edit.
 
 Ad-Hoc signing deliberately does not satisfy the separate Developer ID/notarized public-production release gate. The strict `validate-all-macos-no-skip.sh` runner remains for that optional future distribution path and must not be used for the current no-Apple-credentials request.
+## Local Ad-Hoc macOS `.app` and `.dmg` — operator PASS (2026-12-28)
+
+After pulling the source correction that made `ServerProcess::current_workbench_url()` available to normal application builds, the operator reran the Ad-Hoc Tauri packaging command for `aarch64-apple-darwin` with `signingIdentity: "-"` and all Apple signing/notarization environment variables unset. The Rust release build completed and Tauri produced both bundles:
+
+- App: `tauri-shell/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Code - OSS (Tauri).app` — 631.97 MiB.
+- DMG: `tauri-shell/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/Code - OSS (Tauri)_0.1.0_aarch64.dmg` — 213.47 MiB.
+
+The app bundle verifier reported **PASS** for:
+
+- Tauri app executable architecture `arm64`.
+- Embedded REH Node runtime architecture `arm64`.
+- Packaged REH identity matching the staged source: commit `bb6ed63043820c08c9860949e8ee234c83681cec`, version `1.152.0`.
+- Required executable launcher `bin/code-server-oss` and `node`, server file `out/server-main.js`, and `node_modules`/`extensions` directories.
+- All 20 declared browser extension entrypoints and both required TypeScript browser assets.
+
+The operator then reported:
+
+- `codesign --verify --deep --strict --verbose=2 "$APP"`: **PASS**, app valid on disk and satisfies its Designated Requirement.
+- `hdiutil verify "$DMG"`: **PASS**, checksum VALID.
+- DMG SHA-256: `eb0ce4c3c5c1189563b682d08bad987a31dcb2c7944c404a3023086961d3bf21`.
+
+Tauri printed `Warn skipping app notarization` because no Apple ID/API notarization variables were configured. This is expected and consistent with the operator's explicit request. The result is accepted as a local Ad-Hoc app/DMG build and bundle-integrity PASS only; no Developer ID signing, notarization, Gatekeeper distribution acceptance, or public production-release PASS is claimed.
+
+The operator did not provide the exact source checkout SHA, app-bundle SHA-256, Node/pnpm/Rust/Tauri version details, or a launch/runtime smoke-test result. Those values and the remaining runtime/clean-machine lifecycle checks are not inferred.
