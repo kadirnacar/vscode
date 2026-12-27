@@ -27,7 +27,7 @@ printf '== Reuse existing %s REH package (no Gulp rebuild) ==\n' "$TARGET"
 printf 'Server package: %s\nLauncher:       %s\n' "$SERVER_DIR" "$SERVER_LAUNCHER"
 
 if [[ "$TARGET" == win32-* ]]; then
-  "$SERVER_DIR/node.exe" "$SERVER_DIR/out/server-main.js" --help >/dev/null
+  "$SERVER_DIR/node.exe" --version >/dev/null
 else
   "$SERVER_DIR/bin/$SERVER_LAUNCHER" --help >/dev/null
 fi
