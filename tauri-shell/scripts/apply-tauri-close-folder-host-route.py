@@ -90,6 +90,14 @@ def main() -> int:
             # Migrate old marker-tagged source. The marker alone is not proof that
             # the direct-navigation implementation is present.
             source = source[:route_start] + DIRECT_ROUTE_BODY + source[route_end:]
+            source = source.replace(
+                "\t\t// Complete the normal expected-load shutdown, then navigate this\n"
+                "\t\t// WKWebView directly; do not depend on WorkspaceProvider's cached\n"
+                "\t\t// initial URL workspace to decide whether the transition is needed.",
+                "\t\t// Replace the active WKWebView directly; do not await the shutdown storage flush.\n"
+                "\t\t// The token-preserving URL helper retains the current REH origin and connection token.",
+                1,
+            )
             target.write_text(source, encoding="utf-8")
             print(f"[PASS] Migrated legacy {MARKER} route; removed the awaited LOAD storage flush.")
         else:
