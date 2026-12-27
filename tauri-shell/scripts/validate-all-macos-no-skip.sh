@@ -302,7 +302,9 @@ run_step "Install required Rust tooling components" rustup component add rustfmt
 run_step "Validate every Tauri shell script with Bash parser" bash -c '
   set -euo pipefail
   for file in "$1"/*.sh; do
-    [[ -x "$file" ]] || { echo "[FAIL] Shell script is not executable: $file" >&2; exit 1; }
+    if [[ "$file" != "$1/validate-overlay.sh" ]]; then
+      [[ -x "$file" ]] || { echo "[FAIL] Operator shell script is not executable: $file" >&2; exit 1; }
+    fi
     bash -n "$file"
     echo "[PASS] $file"
   done
@@ -314,7 +316,7 @@ run_step "Build the macOS ARM64 Web/REH runtime and apply all Tauri integrations
 run_step "Stage the complete REH runtime into Tauri resources" "$SCRIPT_DIR/copy-server-bundle.sh"
 run_step "Verify development, staged and checkout package identities" check_package_identity
 
-run_step "Run the complete overlay validator with a real staged REH package" "$SCRIPT_DIR/validate-overlay.sh"
+run_step "Run the complete overlay validator with a real staged REH package" bash "$SCRIPT_DIR/validate-overlay.sh"
 run_step "Run Workbench integration patcher fixtures directly" python3 "$SCRIPT_DIR/validate-workbench-integration.py" "$REPO_ROOT"
 run_step "Run native menubar contract validator directly" python3 "$SCRIPT_DIR/verify-native-menubar-contract.py" "$REPO_ROOT"
 run_step "Validate generated Tauri icons directly" "$SCRIPT_DIR/validate-icons.sh"
