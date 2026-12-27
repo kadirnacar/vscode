@@ -2,7 +2,7 @@
 
 **Authoritative plan:** this file defines the active development phases, technical scope and execution sequence. Historical implementation and operator evidence are retained in the linked architecture, changelog and validation documents; they are not an active pre-release backlog.
 
-**Roadmap revision:** 0.0.135  
+**Roadmap revision:** 0.0.136  
 **Branch:** `feat/tauri-shell-clean-start`  
 **Repository:** https://github.com/kadirnacar/vscode  
 **Target sequence:** macOS local implementation → Linux/Windows ports (active now) → platform release packaging and GitHub publication  
