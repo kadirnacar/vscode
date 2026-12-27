@@ -1,6 +1,6 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.118**
+**Overlay version: v0.0.119**
 
 ## Local macOS Ad-Hoc app and DMG build (2026-12-28)
 
@@ -37,6 +37,10 @@ The embedded REH identity matches the staged package (`bb6ed63043820c08c9860949e
 After a successful build, run `../scripts/verify-release-bundle.sh "$APP" resources/vscode-server-web` from `tauri-shell/src-tauri`, verify the app signature with `codesign --verify --deep --strict`, and verify the disk image with `hdiutil verify`. Ad-Hoc artifacts are local/test outputs: they are not Developer ID signed or notarized and do not provide broad Gatekeeper acceptance.
 
 The stricter `validate-all-macos-no-skip.sh` workflow is reserved for an optional future notarized production release; it still requires Developer ID and notarization credentials.
+
+## Local macOS Ad-Hoc runtime acceptance (2026-12-28)
+
+The operator confirms successful launch of the generated app and PASS for all three runtime checks: Workbench load/REH startup; use of the embedded `Contents/Resources/resources/vscode-server-web/` runtime; and folder opening plus editor/terminal workflow. Local runtime acceptance is PASS for the development Mac. Clean-machine installation, upgrade/rollback and uninstall/data-preservation checks remain separate pending Phase 5.4 acceptance items.
 
 ## Normal VS Code New Window behavior (v0.0.76)
 
