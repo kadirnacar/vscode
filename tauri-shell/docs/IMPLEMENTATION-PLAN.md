@@ -53,7 +53,7 @@ env \
     --config '{"bundle":{"macOS":{"signingIdentity":"-"}}}'
 ```
 
-The first operator attempt reached Rust compilation but failed with E0599 because `open_external_url` called `ServerProcess::current_workbench_url()`, while that accessor was hidden behind `#[cfg(test)]`. The accessor is now available in production builds in commit `11e4efd32a58d12aab49e48fc74346a954936cdb`. This is a source-level correction only; a successful local Tauri build is still pending.
+The first operator attempt reached Rust compilation but failed with E0599 because `open_external_url` called `ServerProcess::current_workbench_url()`, while that accessor was hidden behind `#[cfg(test)]`. The accessor is now available in production builds in commit `11e4efd32a58d12aab49e48fc74346a954936cdb`. The operator subsequently reran the Ad-Hoc build successfully: both bundles were produced and the app/DMG integrity checks passed; see the operator PASS entry below.
 
 After the build succeeds, verify the generated app and DMG from `tauri-shell/src-tauri`:
 
