@@ -1,20 +1,57 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 BUILD_ROOT="$(cd "$REPO_ROOT/.." && pwd)"
 DEST_DIR="$REPO_ROOT/tauri-shell/src-tauri/resources/vscode-server-web"
-SERVER_APP="$(cd "$REPO_ROOT" && node -p "require('./product.json').serverApplicationName || 'code-server-oss'")"
-
-CANDIDATES=(
-  "$BUILD_ROOT/vscode-reh-web-darwin-arm64"
-  "$BUILD_ROOT/vscode-server-darwin-arm64-web"
-  "$REPO_ROOT/vscode-reh-web-darwin-arm64"
-  "$REPO_ROOT/vscode-server-darwin-arm64-web"
-)
 
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 2; }
+
+detect_target() {
+  case "$(uname -s)" in
+    Darwin) printf 'darwin-arm64\n' ;;
+    Linux)
+      case "$(uname -m)" in
+        x86_64|amd64) printf 'linux-x64\n' ;;
+        aarch64|arm64) printf 'linux-arm64\n' ;;
+        *) fail "Unsupported Linux architecture: $(uname -m)" ;;
+      esac
+      ;;
+    MINGW*|MSYS*|CYGWIN*)
+      case "$(uname -m)" in
+        x86_64|amd64) printf 'win32-x64\n' ;;
+        *) fail "Unsupported Windows architecture: $(uname -m)" ;;
+      esac
+      ;;
+    *) fail "Set VSCODE_TAURI_TARGET explicitly for host $(uname -s)." ;;
+  esac
+}
+
+TARGET="$(printenv VSCODE_TAURI_TARGET || true)"
+if [[ -z "$TARGET" ]]; then TARGET="$(detect_target)"; fi
+case "$TARGET" in
+  darwin-arm64|linux-x64|linux-arm64|win32-x64) ;;
+  *) fail "Unsupported target '$TARGET'." ;;
+esac
+
+SERVER_APP="$(cd "$REPO_ROOT" && node -p "require('./product.json').serverApplicationName || 'code-server-oss'")"
+SERVER_LAUNCHER="$SERVER_APP"
+if [[ "$TARGET" == win32-* && "$SERVER_LAUNCHER" != *.cmd ]]; then SERVER_LAUNCHER="$SERVER_LAUNCHER.cmd"; fi
+
+SOURCE_DIR="$(printenv VSCODE_TAURI_SERVER_DIR || true)"
+if [[ -z "$SOURCE_DIR" ]]; then
+  for candidate in \
+    "$BUILD_ROOT/vscode-reh-web-$TARGET" \
+    "$BUILD_ROOT/vscode-server-$TARGET-web" \
+    "$REPO_ROOT/vscode-reh-web-$TARGET" \
+    "$REPO_ROOT/vscode-server-$TARGET-web"; do
+    if [[ -f "$candidate/bin/$SERVER_LAUNCHER" ]]; then SOURCE_DIR="$candidate"; break; fi
+  done
+fi
+
+[[ -n "$SOURCE_DIR" && -f "$SOURCE_DIR/bin/$SERVER_LAUNCHER" ]] || fail "Server launcher not found: bin/$SERVER_LAUNCHER"
+[[ -f "$SOURCE_DIR/product.json" ]] || fail "Server package has no product.json: $SOURCE_DIR"
 
 read_product_field() {
   node -e '
@@ -24,66 +61,40 @@ read_product_field() {
     const product = JSON.parse(fs.readFileSync(file, "utf8"));
     const value = product[key];
     if (typeof value !== "string" || value.trim().length === 0) {
-      process.stderr.write(`Missing string product.json field: ${key} (${file})\\n`);
+      process.stderr.write("Missing string product.json field: " + key + " (" + file + ")\n");
       process.exit(3);
     }
     process.stdout.write(value);
   ' "$1" "$2"
 }
 
-if [[ -n "${VSCODE_TAURI_SERVER_DIR:-}" ]]; then
-  SOURCE_DIR="$VSCODE_TAURI_SERVER_DIR"
-else
-  SOURCE_DIR=""
-  for candidate in "${CANDIDATES[@]}"; do
-    if [[ -x "$candidate/bin/$SERVER_APP" ]]; then
-      SOURCE_DIR="$candidate"
-      break
-    fi
-  done
-fi
-
-if [[ -z "$SOURCE_DIR" || ! -x "$SOURCE_DIR/bin/$SERVER_APP" ]]; then
-  printf 'ERROR: VS Code server launcher missing or not executable.\n' >&2
-  printf 'Expected launcher: bin/%s\n' "$SERVER_APP" >&2
-  printf 'Checked directories:\n' >&2
-  printf '  %s\n' "${CANDIDATES[@]}" >&2
-  printf '\nRun: ./tauri-shell/scripts/inspect-server-output.sh\n' >&2
-  printf 'Or set VSCODE_TAURI_SERVER_DIR to the package directory.\n' >&2
-  exit 2
-fi
-
-[[ -f "$SOURCE_DIR/product.json" ]] || fail "Server package has no product.json: $SOURCE_DIR"
-command -v rsync >/dev/null 2>&1 || fail 'rsync is required.'
-command -v node >/dev/null 2>&1 || fail 'node is required to verify package identity.'
-
 SOURCE_COMMIT="$(read_product_field "$SOURCE_DIR/product.json" commit)" || fail 'Could not read source product.json commit.'
 SOURCE_VERSION="$(read_product_field "$SOURCE_DIR/product.json" version)" || fail 'Could not read source product.json version.'
 
-# The Tauri REH package has its own Open VSX gallery configuration. Keep the
-# upstream repository product.json untouched and patch only this build output.
 python3 "$SCRIPT_DIR/configure-open-vsx-gallery.py" "$SOURCE_DIR"
+python3 - "$SOURCE_DIR" "$DEST_DIR" <<'PY'
+import pathlib
+import shutil
+import sys
 
-mkdir -p "$DEST_DIR"
-# rsync's default quick-check compares size and mtime. A rebuilt product.json
-# can retain both while its commit changes, so checksum comparison is required.
-# --itemize-changes also makes refreshed files visible in operator output.
-rsync -a --delete --checksum --itemize-changes "$SOURCE_DIR/" "$DEST_DIR/"
-test -x "$DEST_DIR/bin/$SERVER_APP"
-"$SCRIPT_DIR/verify-packaged-web-extensions.sh" "$DEST_DIR"
+source = pathlib.Path(sys.argv[1])
+destination = pathlib.Path(sys.argv[2])
+if destination.exists():
+    shutil.rmtree(destination)
+destination.parent.mkdir(parents=True, exist_ok=True)
+shutil.copytree(source, destination, copy_function=shutil.copy2)
+PY
 
 DEST_COMMIT="$(read_product_field "$DEST_DIR/product.json" commit)" || fail 'Could not read staged product.json commit.'
 DEST_VERSION="$(read_product_field "$DEST_DIR/product.json" version)" || fail 'Could not read staged product.json version.'
-if [[ "$SOURCE_COMMIT" != "$DEST_COMMIT" || "$SOURCE_VERSION" != "$DEST_VERSION" ]]; then
-  printf 'ERROR: staged server identity does not match its source.\n' >&2
-  printf 'Source:      commit=%s version=%s\n' "$SOURCE_COMMIT" "$SOURCE_VERSION" >&2
-  printf 'Destination: commit=%s version=%s\n' "$DEST_COMMIT" "$DEST_VERSION" >&2
-  exit 2
-fi
+[[ "$SOURCE_COMMIT" == "$DEST_COMMIT" && "$SOURCE_VERSION" == "$DEST_VERSION" ]] || fail "Staged server identity mismatch."
 
-printf 'Copied and identity-verified complete server package.\nSource:      %s\nDestination: %s\n' "$SOURCE_DIR" "$DEST_DIR"
-printf 'Identity:    commit=%s version=%s\n' "$DEST_COMMIT" "$DEST_VERSION"
-printf 'Launcher:    %s/bin/%s\n' "$DEST_DIR" "$SERVER_APP"
+[[ -f "$DEST_DIR/node.exe" || -f "$DEST_DIR/node" ]] || fail "Packaged Node runtime is missing from $DEST_DIR."
+[[ -f "$DEST_DIR/out/server-main.js" ]] || fail "Packaged REH entrypoint missing from $DEST_DIR."
+"$SCRIPT_DIR/verify-packaged-web-extensions.sh" "$DEST_DIR"
+
+printf 'Copied platform package %s and verified identity.\nSource:      %s\nDestination: %s\n' "$TARGET" "$SOURCE_DIR" "$DEST_DIR"
+printf 'Identity:    commit=%s version=%s\nLauncher:    bin/%s\n' "$DEST_COMMIT" "$DEST_VERSION" "$SERVER_LAUNCHER"
 printf 'Files copied: '
 find "$DEST_DIR" -type f | wc -l | tr -d ' '
 printf '\n'
