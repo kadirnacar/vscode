@@ -78,7 +78,7 @@ printf 'APP: %s\nDMG: %s\n' "$APP" "$DMG"
 - [x] Verify app bundle resources, embedded REH identity (`bb6ed63043820c08c9860949e8ee234c83681cec`, `1.152.0`) and app/Node arm64 architecture. The supplied verifier output does not independently report bundle ID/version values.
 - [x] Verify the Ad-Hoc app signature with `codesign --verify --deep --strict` (valid on disk; Designated Requirement satisfied) and the DMG with `hdiutil verify` (checksum VALID).
 - [x] Record REH commit/version, artifact paths and DMG SHA-256. Operator output did not include exact source checkout SHA or app-bundle SHA-256.
-- [ ] Run the app locally and confirm it starts from the embedded `Contents/Resources/resources/vscode-server-web/` package without a checkout/sibling REH fallback (not yet reported).
+- [x] Local runtime acceptance — operator PASS (2026-12-28): app launch, Workbench/REH startup, embedded REH package use and folder/editor/terminal workflow all confirmed successful.
 
  **Operator result (2026-12-28): PASS.**
 
@@ -99,14 +99,14 @@ printf 'APP: %s\nDMG: %s\n' "$APP" "$DMG"
 **Acceptance:** local Ad-Hoc artifacts pass the checks above for the immediate request. A separate notarized public release remains unaccepted until its optional production-distribution gates are completed.
 ### P5.4 — Clean-machine and data-preservation acceptance
 
-- [ ] Install and launch the app on the development machine and a clean Apple Silicon Mac without the source checkout or sibling REH build output.
+- [x] Install/launch and exercise the app on the development Mac — operator runtime PASS (2026-12-28). [ ] Repeat installation and launch on a clean Apple Silicon Mac without the source checkout or sibling REH build output.
 - [ ] Verify the app starts solely from `Contents/Resources/resources/vscode-server-web/`.
 - [ ] Exercise Finder/Launch Services, native menu/dialog actions, normal editor/terminal workflow, Dock/window behavior and Cmd+Q cleanup.
 - [ ] Upgrade from the previous accepted build; verify settings, workspaces, extensions, GitHub session and Keychain-backed secrets remain available.
 - [ ] Test downgrade/rollback and uninstall. Record the expected retention/removal of app-owned settings and user data; never delete workspace files or unrelated VS Code profiles.
 - [ ] Retain OS version, hardware, artifact SHA-256, source/REH identity, logs and acceptance result.
 
-**Acceptance:** a clean Mac installs and runs without development files; upgrade, rollback and uninstall behavior is documented and does not unexpectedly destroy user data.
+**Acceptance:** development-Mac runtime acceptance is PASS. Clean-machine installation without development files, upgrade/rollback and uninstall behavior remain pending and must not be inferred from the local runtime PASS.
 
 ### P5.5 — Release notes and maintenance handoff
 
@@ -118,6 +118,10 @@ printf 'APP: %s\nDMG: %s\n' "$APP" "$DMG"
 **Phase 5 exit:** P5.1–P5.5 acceptance evidence is complete. A successful compile or a development-machine launch alone is insufficient.
 
 ---
+
+## Local runtime acceptance — operator PASS (2026-12-28)
+
+The operator confirms successful macOS app launch and PASS for all three requested checks: the Workbench loaded and REH started; the app used the embedded `Contents/Resources/resources/vscode-server-web/` package; and folder opening plus editor/terminal use succeeded. This closes local runtime acceptance for the Ad-Hoc app on the development Mac only. Clean-machine installation and upgrade/rollback/uninstall data-preservation acceptance remain open.
 
 ## Not active in this plan
 
