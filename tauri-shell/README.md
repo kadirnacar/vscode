@@ -154,7 +154,7 @@ After applying v0.0.24, rebuild the VS Code Web/REH runtime and restage the serv
 - VS Code server package produced from the same checkout/commit as the UI shell.
 - Tauri v2 + Rust; server process is launched and supervised by Rust.
 
-Intel macOS and Windows/Linux are future targets. Do not copy an arm64 server build into another architecture's application bundle.
+Intel macOS remains a later target. Linux and Windows ports are now active Phase 6 work; each must use its own target-specific REH/Node package and native platform services rather than copying the macOS arm64 bundle.
 
 
 ## macOS shell compatibility note (v0.0.10)
@@ -496,6 +496,6 @@ The TypeScript Workbench bridge sends `actionToken` in camelCase. The Rust nativ
 
 ## Current development phase — Phase 5 production packaging and release (v0.0.113)
 
-The active sequence is Phase 5 production packaging/release, Phase 6 Linux/Windows ports, then Phase 7 GitHub Release publication. Phase 4 security/privacy review is cancelled and removed, not deferred. Existing Tauri permission, token, process-ownership, Keychain and user-data boundaries remain technical implementation invariants.
+The active work includes the separate Phase 5 macOS public-distribution path and Phase 6 Linux/Windows ports, which are now active in parallel by operator direction; Phase 7 GitHub Release publication follows later. Phase 4 security/privacy review is cancelled and removed, not deferred. Existing Tauri permission, token, process-ownership, Keychain and user-data boundaries remain technical implementation invariants.
 
 The remote pnpm diagnostic, remote frozen-lockfile install and subsequent root frozen-lockfile install all report PASS. The operator confirms a subsequent latest-checkout REH build/staging PASS; the strict pipeline now rechecks exact source identity and runs all production release gates before `.app`/`.dmg` acceptance. The release pipeline builds, signs, notarizes and verifies both the Apple Silicon `.app` and `.dmg`, then runs clean-machine and data-preservation acceptance. See `ROADMAP.md`, `docs/IMPLEMENTATION-PLAN.md` and `docs/VALIDATION.md`.
