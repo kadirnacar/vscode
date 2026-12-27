@@ -374,9 +374,9 @@ class BrowserHostService {
     check("New Window still invokes a separate Tauri application process",
           "tauri.core.invoke<void>('open_new_window'" in patched_host
           and "this.preservePayload(true /* empty window */, options)" in patched_host)
-    check("old Close Folder action-only tracing is removed",
+    check("Workspace action retains the upstream empty-workspace command",
           "TAURI_CLOSE_FOLDER_ACTION_TRACE" not in patched_action
-          and "[Code - OSS Tauri][Close Folder]" not in patched_action)
+          and "return hostService.openWindow({ forceReuseWindow: true" in patched_action)
     before = [hashlib.sha256(p.read_bytes()).hexdigest() for p in (workspace_source, host_source, action_source)]
     run_patcher(nav_script, root)
     after = [hashlib.sha256(p.read_bytes()).hexdigest() for p in (workspace_source, host_source, action_source)]
@@ -576,11 +576,9 @@ check("Keychain secret-storage permission is limited to four commands and the ma
       and all(f'"{name}"' in secret_permission for name in (
           "secret_storage_get", "secret_storage_set", "secret_storage_delete", "secret_storage_keys"))
       and "core:default" not in permissions)
-check("Tauri build applies Close Folder, multi-instance New Window and Keychain patchers",
-      "apply-tauri-single-webview-close-folder.py" in (SCRIPTS / "build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8")
-      and "apply-tauri-multi-instance-new-window.py" in (SCRIPTS / "build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8")
-      and "apply-tauri-close-folder-host-route.py" in (SCRIPTS / "build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8")
-      and "apply-tauri-close-folder-tracing.py" in (SCRIPTS / "build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8")
+check("Tauri build applies workspace navigation, startup diagnostics and Keychain patchers",
+      "apply-tauri-workbench-navigation.py" in (SCRIPTS / "build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8")
+      and "apply-tauri-workbench-startup-diagnostics.py" in (SCRIPTS / "build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8")
       and "apply-tauri-keychain-secret-storage.py" in (SCRIPTS / "build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8"))
 
 print("[PASS] Tauri Workbench integration validation complete")

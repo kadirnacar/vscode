@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Install the single-WebView workspace route and separate-process New Window bridge."""
 from __future__ import annotations
-import re, shutil, sys
+import shutil, sys
 from pathlib import Path
 WORKBENCH_PATH = Path("src/vs/code/browser/workbench/workbench.ts")
 HOST_PATH = Path("src/vs/workbench/services/host/browser/browserHostService.ts")
-ACTION_PATH = Path("src/vs/workbench/browser/actions/workspaceActions.ts")
 NAVIGATION_SOURCE = Path("tauri-shell/workbench/tauriWorkspaceNavigation.ts")
 NAVIGATION_TARGET = Path("src/vs/workbench/services/host/browser/tauriWorkspaceNavigation.ts")
 WORKBENCH_METHOD = """\tasync open(workspace: IWorkspace, options?: { reuse?: boolean; payload?: object }): Promise<boolean> {
@@ -81,10 +80,5 @@ def main():
     h=ensure_import(h,"import { buildTauriWorkspaceNavigationUrl } from './tauriWorkspaceNavigation.js';","import { showBrowserToast } from './toasts.js';","BrowserHostService")
     h=replace_method(h,"\tprivate async doOpenEmptyWindow(options?: IOpenEmptyWindowOptions): Promise<void> {","\tprivate async doOpen(workspace: IWorkspace",HOST_METHOD,"BrowserHostService.doOpenEmptyWindow")
     hp.write_text(h,encoding="utf-8"); print("[PASS] Applied empty-workspace and New Window host routing.")
-    ap=root/ACTION_PATH
-    if ap.is_file():
-        a=ap.read_text(encoding="utf-8")
-        a,n=re.subn(r"\n\t\t// TAURI_CLOSE_FOLDER_ACTION_TRACE_V0_0_78\n\t\tif \(\(globalThis as typeof globalThis & \{ __TAURI__\?: unknown \}\)\.__TAURI__\) \{\n\t\t\tconsole\.info\('\[Code - OSS Tauri\]\[Close Folder\]\[action\] CloseWorkspaceAction\.run entered'\);\n\t\t\}\n","",a,count=1)
-        if n: ap.write_text(a,encoding="utf-8"); print("[PASS] Removed legacy action trace.")
     return 0
 if __name__=="__main__": raise SystemExit(main())

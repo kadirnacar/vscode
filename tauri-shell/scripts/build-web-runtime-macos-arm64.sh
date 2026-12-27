@@ -36,7 +36,7 @@ python3 "$SCRIPT_DIR/apply-server-distro-marketplace-auth-refresh.py" "$REPO_ROO
 python3 "$SCRIPT_DIR/apply-tauri-workbench-navigation.py" "$REPO_ROOT"
 python3 "$SCRIPT_DIR/apply-tauri-workbench-startup-diagnostics.py" "$REPO_ROOT"
 python3 "$SCRIPT_DIR/apply-tauri-keychain-secret-storage.py" "$REPO_ROOT"
-printf '[PASS] Native dialogs, external URL, MenuRegistry, Tauri REH IPC CSP, server-distro authentication, post-auth Marketplace refresh, direct same-WebView Close Folder host route with route-stage diagnostics, independent-process New Window, canonical File-menu Close Folder and macOS Keychain secret-storage bridges are applied. Review git diff before committing source changes.\n'
+printf '[PASS] Native dialogs, external URL, MenuRegistry, Tauri REH IPC CSP, server-distro authentication, post-auth Marketplace refresh, consolidated same-WebView empty-workspace navigation, BrowserMain startup-stage diagnostics, separate-process New Window and macOS Keychain secret-storage bridges are applied. Review git diff before committing source changes.\n'
 
 printf 'Running the official compile-web Gulp task. This builds every extensions/**/esbuild.browser.mts target and browser typechecks.\n'
 corepack pnpm run compile-web

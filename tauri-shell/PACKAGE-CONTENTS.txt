@@ -42,6 +42,7 @@ Tauri shell files (146):
   tauri-shell/docs/TECHNICAL-REVIEW.md
   tauri-shell/docs/UPSTREAM-BASELINE.md
   tauri-shell/docs/VALIDATION.md
+  tauri-shell/docs/WORKBENCH-WORKSPACE-NAVIGATION.md
   tauri-shell/docs/WORKBENCH-ORIGIN-PERSISTENCE-V0.0.14.md
   tauri-shell/scripts/build-server-macos-arm64.sh
   tauri-shell/scripts/apply-menubar-integration.py

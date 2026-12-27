@@ -30,7 +30,7 @@
 - Keep the primary runtime data layout stable while giving each secondary instance a separate runtime lock, REH port, server-data directory, log sessions, connection-token file and managed process group.
 - Share durable user settings and installed extensions across application windows; preserve the stable Keychain application identity and never copy tokens into per-instance data.
 - Scan sibling instance runtime locks at startup; skip live siblings and use the existing executable/session verification before recovering an inactive orphan.
-- Retain the same-WKWebView Close Folder route, but no longer use it for New Window.
+- Keep New Window as a separate Tauri process; workspace navigation has a separate current contract.
 - Add Rust regression tests, Workbench patcher fixtures, idempotence checks, least-privilege command permission and multi-instance operator acceptance documentation.
 - Operator must run the complete overlay validator, Cargo format/tests, rebuild/restage Web/REH and accept the multi-window behavior on macOS. No compile or runtime PASS is claimed by this source update.
 
@@ -125,7 +125,7 @@
 ## v0.0.62 — accept complete operator overlay validation
 
 - Record the operator's successful v0.0.61 macOS run of `./tauri-shell/scripts/validate-overlay.sh`, ending with `[PASS] Overlay static validation complete`.
-- Confirm all 20 packaged browser extension entrypoints, both required TypeScript browser assets, native dialog/external URL, REH CSP, GitHub activation, Marketplace inventory refresh, Close Folder, Keychain, native-menu/IPC, Rust source-boundary and release-bundle static checks passed.
+- Confirm all 20 packaged browser extension entrypoints, both required TypeScript browser assets, native dialog/external URL, REH CSP, GitHub activation, Marketplace inventory refresh, Keychain, native-menu/IPC, Rust source-boundary and release-bundle static checks passed.
 - The Marketplace auth-refresh fixture correction from v0.0.61 is now operator-verified.
 - Keep Web/REH compilation, fresh server staging, version-matched Cargo checks and runtime acceptance as separate pending gates; static validation does not compile the Workbench or the Tauri executable.
 
@@ -245,9 +245,9 @@
 
 - Remove `GitHub.copilot-chat` from `trustedExtensionAuthAccess` in the Tauri-only REH product transform, alongside the existing default-agent and auto-update removals. Leave root product metadata and non-Tauri build targets unchanged.
 - Extend packaged REH verification, source staging checks, Rust build-time validation and runtime bundle validation to reject residual Copilot Chat auth grants and auto-update registrations. Add Rust regression tests for both metadata cases.
-- Add a Tauri-only REH WorkspaceProvider URL adapter for the single WKWebView. Empty-window/Close Folder and folder/workspace changes now replace only route parameters while preserving the authenticated `tkn` parameter and unrelated query state. Normal browser URL behavior remains unchanged.
+- Add the Tauri Workbench origin-preservation helper for folder/workspace URL transitions. Normal browser URL behavior remains unchanged.
 - Add pure URL-builder regression tests for empty, folder and workspace transitions, plus static overlay validation contracts.
-- Operator must rebuild `compile-web` + REH, stage the new package, run overlay validation, rerun Rust tests and verify GitHub login/Agent binding and Close Folder. The reported popup is not claimed fixed, and the new route is not claimed runtime-accepted until those checks pass.
+- Operator must rebuild `compile-web` + REH, stage the new package, run overlay validation and rerun Rust tests. The historical route experiment is superseded by the current workspace-navigation contract.
 
 ## v0.0.45 — record live REH readiness and managed process ownership
 

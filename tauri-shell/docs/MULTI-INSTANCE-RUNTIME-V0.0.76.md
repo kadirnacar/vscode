@@ -7,7 +7,6 @@
 - Every Tauri process owns one independent native app window and WKWebView. Each opens an empty workspace, leaving the originating project untouched.
 - All Tauri windows share one REH server, loopback port, connection token, server-data, logs, user-data, extension installation directory and Workbench origin.
 - Reusing the same Workbench origin preserves browser-side IndexedDB/localStorage state; a different port would make a new WebView appear to have a fresh profile.
-- File → Close Folder remains a same-WebView transition to the empty-workspace route. Its Tauri route bypasses the stale initial-workspace early return because `WorkspaceProvider.workspace` is initialized from the original page URL rather than tracking later folder changes.
 
 ## Data layout
 
@@ -61,43 +60,32 @@ Before the first v0.0.76 run, quit all Tauri processes built from the earlier pe
 
 Workspace empty-route behavior is specified separately in [WORKBENCH-WORKSPACE-NAVIGATION.md](WORKBENCH-WORKSPACE-NAVIGATION.md).
 
+Workspace empty-route behavior is specified separately in [WORKBENCH-WORKSPACE-NAVIGATION.md](WORKBENCH-WORKSPACE-NAVIGATION.md).
+
 ## Operator validation
 
-From the VS Code repository root:
-
-```bash
-./tauri-shell/scripts/validate-overlay.sh
-cd tauri-shell/src-tauri
-cargo fmt --check
-cargo test
-cd ../..
-./tauri-shell/scripts/build-web-runtime-macos-arm64.sh
-./tauri-shell/scripts/copy-server-bundle.sh
-cd tauri-shell
-cargo tauri dev
-```
+From the VS Code repository root, run the standard static validator, Rust format/tests, Web/REH build and staging commands.
 
 Acceptance matrix:
 
-3. Open Folder A, use File → New Window, and verify a second native Tauri application process opens an empty workbench while the original remains on Folder A.
-4. Verify both processes report the exact same Workbench origin/port and connection-token path; verify the second does not launch a second REH process.
-5. Change theme, an editor setting and Workbench layout in one window. Verify the other window sees the same settings/UI persistence; verify installed extensions and Keychain authentication in both.
-6. Open different folders in the two windows and confirm navigation is independent while settings/storage are shared.
-7. Quit one Tauri application process. The other window and its REH connection must remain usable.
-8. Quit the last Tauri application process. Verify the shared REH process group stops and no Extension Host/PTY Host descendants remain.
-8. Run New Window more than twice; then test owner-crash recovery with exact instance IDs, root lock record, server PID/PGID, port and logs.
+1. Open a project in the primary instance, then use File → New Window. A second native Tauri process/window must appear while the original remains on its project.
+2. Confirm both processes use the exact same Workbench origin/port and connection-token path and the second process does not start a second REH server.
+3. Change a user setting and install an extension in one window; verify shared settings and extensions in the other window.
+4. Confirm GitHub authentication resolves through the existing Keychain integration in each window.
+5. Quit the secondary process. The primary window and shared REH connection must remain usable; repeat in the opposite direction.
+6. Quit the last Tauri process and verify the shared REH process group stops and all descendants are reaped.
+7. Run New Window repeatedly, then perform controlled owner-crash recovery and verify instance IDs, root lock record, server PID/PGID, port and logs.
 
-Record the REH package commit/version, Tauri instance UUIDs, shared port/token path, owner PID/PGID, exact command output and runtime results. No Cargo, Web/REH build or macOS runtime PASS is claimed for v0.0.76 until the operator supplies the results.
+Record the REH package commit/version, Tauri instance UUIDs, shared port/token path, owner PID/PGID and exact command/test results. No Cargo, Web/REH build or macOS runtime PASS is claimed until the operator supplies the results.
 
 ## Suggested Git commit
 
 ```text
-fix(tauri): restore Close Folder and shared New Window state semantics
+feat(tauri): retain shared-origin New Window process lifecycle
 
-- preserve the upstream VS Code New Window command and use a Tauri process bridge
-- attach every native app window to one shared REH origin and profile
-- coordinate per-window leases and last-window shared-server shutdown
-- persist the Workbench connection token and file-back shared REH logs
-- add runtime ownership, token, lease and Workbench patcher regression coverage
-- update the roadmap, architecture and macOS acceptance procedure
+- keep New Window as a separate Tauri application process
+- share one REH server, origin, user data and extension installation
+- coordinate window leases and last-window shutdown
+- validate process identity and orphan recovery
+- update the shared-origin runtime acceptance procedure
 ```

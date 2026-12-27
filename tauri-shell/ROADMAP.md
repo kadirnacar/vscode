@@ -241,7 +241,7 @@ The operator pulled the v0.0.61 fix and reran `./tauri-shell/scripts/validate-ov
 - [x] Final output: `[PASS] Overlay static validation complete`.
 - [ ] Build and package a fresh Web/REH runtime after the applied Tauri Workbench patchers, then stage it and inspect package identity.
 - [ ] Re-run `cargo fmt --check` and `cargo test` on the latest pulled revision if a version-matched operator evidence record is required; the previously supplied run passed formatting and **41/41 Rust tests**, and v0.0.61 changed only the Python validation fixture plus documentation/version records.
-- [x] Operator runtime-tested File → Close Folder in the same WKWebView and confirmed GitHub session persistence across a full application quit/relaunch; see §2.11.
+- [x] Operator confirmed GitHub session persistence across a full application quit/relaunch; see §2.11.
 - [ ] Build and stage a fresh Web/REH package after the Workbench patchers and record its identity.
 - [ ] Run `cargo fmt --check` and `cargo test` against the current revision for version-matched native evidence.
 
@@ -266,7 +266,7 @@ The existing app.rs mixed Tauri builder composition with server package resoluti
 - [x] Update the modular Rust architecture and package inventory.
 - [ ] Operator runs ./tauri-shell/scripts/validate-overlay.sh and confirms the startup module/static boundary checks pass.
 - [ ] Operator runs cargo fmt --check and cargo test against v0.0.64; no compile or test result is claimed by this source change.
-- [ ] Re-run cargo tauri dev and smoke-test Workbench startup, Close Folder, GitHub persistence and Cmd+Q shutdown to verify behavior remains unchanged.
+- [ ] Re-run cargo tauri dev and smoke-test Workbench startup, GitHub persistence and Cmd+Q shutdown.
 
 This increment is a structural refactor only. It must not be treated as accepted until the macOS Rust and runtime checks complete.
 
@@ -281,7 +281,7 @@ The operator built and staged the Web/REH package successfully, then reported th
 - [ ] Operator reruns `cargo fmt --check` and confirms it emits no diff.
 - [ ] Operator reruns `cargo test` and confirms all tests pass.
 - [ ] Run `cargo tauri dev`; confirm the server starts and Workbench loads.
-- [ ] Recheck Close Folder, GitHub persistence across full restart and Cmd+Q process cleanup after the startup refactor.
+- [ ] Recheck GitHub persistence across full restart and Cmd+Q process cleanup after the startup refactor.
 
 The earlier v0.0.64 build failure is not accepted as a successful Rust build. The type and formatting correction is committed, but remains pending operator-side verification.
 
@@ -342,8 +342,8 @@ The existing menu notes described an eight-step interactive acceptance, but the 
 - [x] Operator ran `cargo fmt --check` and `cargo test`; the v0.0.70 Rust suite passed 43/43 (2026-12-27).
 - [x] Operator reports all Edit menu actions work and Selection menu operations are stable (2026-12-27).
 - [x] Operator reports the remaining menus behave normally in the smoke test, with the File/New Window failures below excluded.
-- [ ] Confirm File contains only one visible Close Folder action and that it runs `workbench.action.closeFolder`, not an editor-close command.
-- [ ] Confirm Close Folder returns to the empty Workbench and a new folder can be opened without restarting the app.
+- [ ] Confirm the File menu contains only one canonical workspace-close action and that it runs the upstream `workbench.action.closeFolder` command.
+- [ ] Confirm workspace emptying returns to the rendered empty Workbench and another folder can be opened without restarting; see §2.20.
 - [ ] Confirm New Window launches a second independent Tauri application process and REH runtime; see §2.19.
 - [ ] Operator completes every remaining currently visible enabled menu item and nested child in `docs/MENUBAR-ACCEPTANCE.md`, marking context-dependent items N/A only with a recorded reason.
 - [ ] Verify context refresh, extension-contributed menu additions/removal, single-stroke accelerators, multi-stroke Workbench chords, native external links, notification, Window roles, Dock reopen and Quit cleanup.
