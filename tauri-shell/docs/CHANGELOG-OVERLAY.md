@@ -1,3 +1,12 @@
+## v0.0.110 — reset the active plan to production release phases
+
+- Replace the legacy multi-phase implementation backlog with the active Phase 5 production packaging/release, Phase 6 Linux/Windows ports and Phase 7 GitHub Release sequence.
+- Explicitly cancel and remove the Phase 4 security/privacy review; it is neither deferred nor a release prerequisite.
+- Retain current permission, token, process ownership, Keychain and profile rules as existing implementation invariants.
+- Retire the old M0–M6 prototype checklist and align validation, historical acceptance, README and release documents.
+- Define separate app and DMG signing/notarization/stapling, Gatekeeper, DMG integrity, manifest/checksum and clean-machine/data-preservation acceptance.
+- Add fail-closed Developer ID/notarization preflight and production app+DMG verification automation; operator Mac build/sign/notarization/runtime results are not inferred by this source update.
+
 ## v0.0.109 — make production/test visibility assertions attribute-tolerant
 
 - Fix false-negative static checks for the `ServerBundleIdentity` and `RuntimeRecord` test-only crate facades when Rust attributes such as `#[derive(...)]` appear between `#[cfg(test)]` and the struct declaration.
