@@ -14,7 +14,9 @@ The operator confirmed during the v0.0.83 investigation:
 
 The evidence localizes the unresolved blank screen to the asynchronous `BrowserMain.open()/initServices()` boundary before Workbench construction. The exact pending operation is not yet known. No successful workspace-navigation runtime acceptance is claimed.
 
-The latest strict macOS validation output supplied on 2026-12-27 stopped at STEP 18 (VS Code client TypeScript typecheck) with three errors: the Tauri external opener returned `undefined` on intercepted branches, and two Remote Agent Host Marketplace provider call sites had not been updated for the optional authentication-change constructor parameter. Overlay v0.0.95 contains source and static-validator corrections for those errors. The client typecheck and later strict stages remain pending operator rerun.
+A subsequent strict macOS validation attempt stopped at the locked workspace dependency installation. The root postinstall started its two native pnpm install roots in parallel; the `remote/.pnpmfile.mjs` worker then reported `ERR_PNPM_PNPMFILE_FAIL` with `Broken pipe (os error 32)`. Overlay v0.0.96 scopes the existing `VSCODE_SEQUENTIAL_NATIVE_INSTALLS=1` option to the strict runner and documents a separate direct-hook diagnostic. This reduces concurrency but is not yet an operator-verified fix; the dependency-install stage must be rerun.
+
+The preceding STEP 18 corrections from v0.0.95 remain in the branch; its TypeScript typecheck has not yet been rerun successfully.
 
 ## v0.0.83 implementation
 
