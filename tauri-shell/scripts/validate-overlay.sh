@@ -619,7 +619,7 @@ if failed:
     raise SystemExit(1)
 PY
 
-python3 "$SCRIPT_DIR/verify-release-workflow-contract.py" "$SCRIPT_DIR/verify-macos-release-artifacts.py" "$SCRIPT_DIR/notarize-macos-release-dmg.py" "$SCRIPT_DIR/validate-all-macos-no-skip.sh"
+python3 "$SCRIPT_DIR/verify-release-workflow-contract.py" "$SCRIPT_DIR/verify-macos-release-artifacts.py" "$SCRIPT_DIR/notarize-macos-release-dmg.py" "$SCRIPT_DIR/validate-all-macos-no-skip.sh" "$SCRIPT_DIR/validate-overlay.sh"
 
 pass 'Overlay static validation complete'
 echo 'NOTE: This does not compile Rust or the VS Code TypeScript bundle. Run the operator acceptance steps on macOS.'
