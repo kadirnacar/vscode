@@ -213,9 +213,8 @@ impl RuntimeLock {
 #[cfg(unix)]
 impl Drop for RuntimeLock {
     fn drop(&mut self) {
-        // Explicitly unlock before closing. A descriptor may briefly have been
-        // inherited by a child between fork and exec despite FD_CLOEXEC; LOCK_UN
-        // releases the shared flock state for every descriptor alias.
+        // Explicitly unlock before closing. The lock helper maps to the native
+        // exclusive file-lock primitive for the current Unix target.
         if let Err(error) = unlock_exclusive(&self.file) {
             eprintln!("Could not explicitly release runtime lock: {error}");
         }
