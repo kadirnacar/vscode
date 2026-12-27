@@ -4,11 +4,14 @@ This document contains the current operator validation procedure and current evi
 
 ## Latest operator runtime update — 2026-12-27
 
-- The operator rebuilt and relaunched the app, then confirmed that File → Close Folder now renders the empty Workbench instead of a white screen. This is an initial primary-window runtime PASS; repeated navigation in the secondary window remains pending.
-- The operator also reports that File → New Window opens a second native Tauri window. The distinct-process, shared REH/origin, one-owner, owner-exit and last-window shutdown checks remain pending.
-- The earlier pre-rebuild trace stopped at `storage.applicationShared.cache.load`, but the successful rebuild/retest means this is not a current failure. No root cause beyond the rebuild has been established, and no IndexedDB cursor change or data reset was made.
-- Use `./tauri-shell/scripts/inspect-multi-instance-runtime.sh` to capture read-only lease, shared runtime, listener, origin and token-fingerprint evidence while both windows are open and after each quit transition. The script never prints the token.
-- The operator reports that Workbench Reload Window now works in the Tauri app (PASS, 2026-12-27). v0.0.100 adds a Tauri-only five-second bound around the storage shutdown flush, then reloads on timeout/rejection. The supplied result does not distinguish whether Command Palette and extension invocation were each tested separately.
+- File → Close Folder renders the empty Workbench after rebuilding and relaunching; this is an initial primary-window runtime PASS. Repeated navigation in both windows remains pending.
+- Reload Window works in the running Tauri app (operator-reported runtime PASS). The supplied result does not distinguish Command Palette and extension invocation paths.
+- **Shared-origin multi-instance process lifecycle is now USER-VERIFIED PASS.** Read-only inspector snapshots confirmed two distinct Tauri processes and active primary/secondary leases sharing one REH process group, one listener on `127.0.0.1:59211`, one Workbench origin and a stable token-file fingerprint.
+- Both shutdown directions passed: secondary-first exit preserved the primary and shared REH; owner/primary-first exit released the primary lease and `runtime.lock` while the same REH PID/PGID/session and listener remained usable by the active secondary window. Closing the final secondary released all leases, stopped REH and removed the listener.
+- The earlier pre-rebuild trace stopped at `storage.applicationShared.cache.load`; the successful rebuild/retest means this is not a current failure. No root cause beyond the rebuild has been established, and no IndexedDB cursor change or data reset was made.
+- The inspector is read-only: the supplied runs report no process signals and no file or lock modifications. It fingerprints the token file without printing the token value.
+- Cross-window settings/theme/extension/authentication visibility and independent folder workflows were not established by process snapshots and remain pending.
+
 
 ## v0.0.101 operator validation results — 2026-12-27
 
@@ -16,7 +19,23 @@ This document contains the current operator validation procedure and current evi
 - The static run covered shell syntax and permissions, Bash 3.2 diagnostics, startup diagnostic smoke tests, the two-window inspector fixture (active leases, common origin, token redaction and no state mutation), icons, browser extension assets, Rust-source structural contracts, native menu integration, workspace navigation, the Tauri reload timeout/failure fallback, and patcher idempotence.
 - The operator reports Reload Window works in the running Tauri app (runtime PASS). The exact invocation source was not specified, so separate Command Palette and extension-call acceptance remains to be recorded.
 - The validator itself explicitly does not compile Rust or the VS Code TypeScript bundle. No `cargo fmt --check`, `cargo test`, or exact staged Web/REH package identity was included in the supplied output.
-- Shared-origin multi-window macOS process ownership, owner-detach and last-window shutdown acceptance remain pending.
+- Shared-origin lifecycle acceptance was still pending when this v0.0.101 static validation was recorded; the subsequent operator runtime evidence is captured below.
+
+## v0.0.102 multi-instance runtime lifecycle — 2026-12-27
+
+The operator supplied four sequential read-only snapshots across two lifecycle runs:
+
+1. **Both windows open:** primary and secondary UUID `42d94814a0a94fe88aee891ac6b2facc` were `ACTIVE`; separate Tauri app PIDs `66621` and `66807` were visible. One REH owner PID/PGID `57247`, one `server-main` listener PID `57253`, and shared origin `http://127.0.0.1:59211/` were present.
+2. **Secondary exits first:** the secondary lease became `FREE` while primary stayed `ACTIVE`; the same REH owner/listener/origin/token fingerprint remained. This confirms a non-owner window can close without stopping the shared server.
+3. **Primary/REH owner exits first in a second run:** primary and secondary UUID `90cb6831d3644d1caff7ed352275e07f` were initially `ACTIVE`; primary Tauri PID `68919`, secondary Tauri PID `69959`, REH PID/PGID `68977`, and `server-main` listener PID `68983` were observed on port `59211`. After primary exit, its lease was `FREE` and the secondary lease remained `ACTIVE`; the same REH PID/PGID/session `0dfbcffd6fce4654a7af9bcb2b9b1466`, listener, origin and token fingerprint survived. `runtime.lock` was `FREE`, consistent with the original owner detaching while the surviving window kept the server alive.
+4. **Final secondary exits:** all leases became `FREE`, REH reported `stopped`, PID/PGID were `0`, `runtime.lock` was `FREE`, and no listener or REH/Tauri process remained.
+
+Across the runs, `shared_origin` remained `http://127.0.0.1:59211/` and the connection-token SHA-256 fingerprint remained `b0180fd699c3b01ccac8a44e4b195c6c366885e0e8ac99056c7a08d11892ee06`. The token value was not displayed. Every inspector result stated that no process was signalled and no file or lock was modified.
+
+**Accepted:** separate Tauri processes/leases, one shared REH/origin/listener/token identity, secondary-first shutdown, owner-first detachment with a surviving secondary, and final-window REH cleanup.
+
+**Still pending:** cross-window settings/theme/extensions/authentication visibility; independent folder workflows; repeated Close Folder/open-folder navigation in both windows; current-source Cargo checks; and exact Web/REH package identity. This runtime result does not imply those separate gates.
+
 
 ## Historical pre-rebuild observations — 2026-12-27
 

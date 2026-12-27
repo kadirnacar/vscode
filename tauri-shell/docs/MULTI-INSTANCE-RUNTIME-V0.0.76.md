@@ -92,7 +92,31 @@ Acceptance matrix:
 6. Quit the last Tauri process and verify the shared REH process group stops and all descendants are reaped.
 7. Run New Window repeatedly, then perform controlled owner-crash recovery and verify instance IDs, root lock record, server PID/PGID, port and logs.
 
-Record the REH package commit/version, Tauri instance UUIDs, shared port/token path, owner PID/PGID and exact command/test results. No Cargo, Web/REH build or macOS runtime PASS is claimed until the operator supplies the results.
+Record the REH package commit/version, Tauri instance UUIDs, shared port/token path, owner PID/PGID and exact command/test results. The operator-supplied runtime lifecycle evidence is recorded below; it does not imply Cargo, Web/REH build, cross-window data-sharing or workspace-navigation acceptance.
+
+## Operator-verified shared-runtime lifecycle — 2026-12-27
+
+The operator ran `./tauri-shell/scripts/inspect-multi-instance-runtime.sh` at each transition. The script reported read-only completion and did not signal processes or modify files/locks.
+
+**Run A — secondary exits before primary:**
+
+- Both windows held active leases (`primary` and secondary UUID `42d94814a0a94fe88aee891ac6b2facc`). Distinct Tauri app processes `66621` and `66807` were visible.
+- Exactly one shared REH owner was recorded (PID/PGID `57247`); one `server-main` listener (PID `57253`) served `http://127.0.0.1:59211/`.
+- After the secondary lease became `FREE`, primary remained `ACTIVE` and the same REH owner/listener/origin/token identity remained.
+- After the final primary exited, all leases were `FREE`, REH was `stopped`, `runtime.lock` was `FREE`, and the listener/processes were gone.
+
+**Run B — REH owner/primary exits before secondary:**
+
+- Both leases were initially `ACTIVE` (secondary UUID `90cb6831d3644d1caff7ed352275e07f`). Primary Tauri PID `68919` owned the REH launcher PID/PGID `68977`; secondary Tauri PID `69959` was a distinct process.
+- Shared origin was `http://127.0.0.1:59211/`, with one listener PID `68983`. The token-file SHA-256 fingerprint was `b0180fd699c3b01ccac8a44e4b195c6c366885e0e8ac99056c7a08d11892ee06`.
+- After primary/owner exit, primary lease became `FREE`, secondary remained `ACTIVE`, and the same REH PID/PGID/session `0dfbcffd6fce4654a7af9bcb2b9b1466`, listener, port, origin and token fingerprint remained. `runtime.lock` was `FREE` after owner detachment; the surviving secondary retained the shared server.
+- A subsequent secondary-only snapshot confirmed the REH server and listener remained alive.
+- After the final secondary exited, all leases were `FREE`, REH was `stopped`, PID/PGID were `0`, `runtime.lock` was `FREE`, and no listener or Tauri/REH process remained.
+
+**Accepted lifecycle scope:** two processes/leases share one REH server/origin/token; secondary-first and owner-first exits both preserve the shared server for the surviving window; the last window stops the shared server cleanly.
+
+**Not covered by these snapshots:** new-window empty-workspace presentation, cross-window settings/theme/extensions/authentication visibility, independent folder workflows, repeated Close Folder/open-folder navigation, Cargo checks and exact Web/REH package identity. Track these separately in [ROADMAP.md](../ROADMAP.md) §2.19–§2.20 and [VALIDATION.md](VALIDATION.md).
+
 
 ## Suggested Git commit
 

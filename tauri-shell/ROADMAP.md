@@ -2,7 +2,7 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.101  
+**Roadmap revision:** 0.0.102  
 **Baseline branch:** feat/tauri-shell-clean-start  
 **Latest operator-verified source baseline before v0.0.65:** 767205387302580d0c20d8ec740b91298736f197  
 **Audit date:** 2026-12-27  
@@ -10,9 +10,12 @@
 
 ---
 
-## Current focus — shared-origin multi-process runtime acceptance (v0.0.101)
+## Current focus — Phase 1 native-shell acceptance (v0.0.102)
 
-The operator reports that File → Close Folder renders the empty Workbench after rebuilding and relaunching, and File → New Window opens a second native Tauri window. Reload Window now also has an operator-reported runtime PASS. The complete `validate-overlay.sh` static gate passed, including the corrected multi-instance inspector fixture and the bounded Tauri reload patcher/idempotence checks. The next acceptance priority is still proving distinct Tauri processes sharing one REH owner, origin, port, token file and data directories, then verifying owner exit and last-window shutdown; repeat Close Folder/open-folder navigation in both windows as well. See [MULTI-INSTANCE-RUNTIME-V0.0.76.md](docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md), §2.20 and §2.21.
+The shared-origin multi-instance process lifecycle in §2.19 is now **USER-VERIFIED PASS (2026-12-27)**. Operator snapshots proved two distinct Tauri processes holding separate window leases against one REH process, one localhost origin/listener and one stable connection-token fingerprint. Both shutdown orders were exercised: closing the secondary while the primary remained, and closing the REH-owner/primary first while the secondary remained. In both cases the shared REH stayed available to the surviving window; quitting the final window released all leases, stopped the REH process group and removed the listener. See [MULTI-INSTANCE-RUNTIME-V0.0.76.md](docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md) and [VALIDATION.md](docs/VALIDATION.md).
+
+The next runtime priority is repeated File → Close Folder / open-folder navigation in both primary and secondary windows (§2.20), followed by the remaining interactive native-menubar acceptance (§2.16). Cross-window settings/theme/extension/authentication visibility and independent folder workflows have not been demonstrated by the supplied process snapshots and remain separate acceptance items.
+
 
 The strict macOS dependency-install failure persists after serializing the build and remote native pnpm roots. The direct Node smoke test of remote/.pnpmfile.mjs and hooks.updateConfig({}) passes, but the actual pnpm install still fails with ERR_PNPM_PNPMFILE_FAIL / Broken pipe (os error 32). pnpm 12.26.0 source shows that a broken pipe may arise while the CLI writes a request to its NodeWorker stdin; this indicates that the worker closed before accepting the request, rather than proving the hook body threw. v0.0.97 restores normal postinstall scheduling and adds minimal CommonJS, ESM, and real-TypeScript-import NodeWorker probes to diagnose-remote-pnpm-hook.sh. The operator must run the expanded diagnostic and share its probe matrix before a hook bypass or environment change is considered. The v0.0.95 STEP 18 source corrections remain in place and await operator validation.
 
@@ -382,9 +385,11 @@ The Rust secret-storage provider uses the macOS login Keychain. Keychain generic
 
 ## 2.19 New Window follows upstream VS Code behavior with a shared Workbench origin (v0.0.76)
 
-**Status: NEW WINDOW action and secondary-window launch USER-VERIFIED PASS; shared-origin/process lifecycle acceptance remains pending.**
+**Status: SHARED-ORIGIN MULTI-PROCESS AND OWNER/FINAL-WINDOW LIFECYCLE USER-VERIFIED PASS (2026-12-27); cross-window content/profile behavior remains pending.**
 
-The original upstream `workbench.action.newWindow` Action2 and its MenuRegistry entry remain authoritative. It calls `hostService.openWindow({ remoteAuthority: null })`. The Tauri-only BrowserHostService adapter translates that original host request into the scoped Rust `open_new_window` command; it does not replace the menu action or route New Window through the current WKWebView. The operator confirmed that File → New Window opens a second native Tauri window (2026-12-27); distinct process identity and shared-server attachment still need direct runtime evidence.
+The original upstream `workbench.action.newWindow` Action2 and its MenuRegistry entry remain authoritative. It calls `hostService.openWindow({ remoteAuthority: null })`. The Tauri-only BrowserHostService adapter translates that original host request into the scoped Rust `open_new_window` command; it does not replace the menu action or route New Window through the current WKWebView.
+
+Implementation contract and source-side checks:
 
 - [x] Preserve the original VS Code `workbench.action.newWindow` command, File menu contribution and `MenuItemAction.run()` dispatch.
 - [x] Open a separate Tauri application process with its own native window and WKWebView; start it with an empty workspace and leave the originating project/window unchanged.
@@ -397,21 +402,30 @@ The original upstream `workbench.action.newWindow` Action2 and its MenuRegistry 
 - [x] Detach a closing server-owner process while sibling windows remain; only the last live window may stop/recover the shared process group after executable/session verification.
 - [x] Keep REH stdout/stderr file-backed so the shared backend does not depend on the original Tauri process's pipe readers.
 - [x] Reap child Tauri processes launched by New Window.
-- [x] Operator ran `./tauri-shell/scripts/validate-overlay.sh`; the complete static validator passed on 2026-12-27.
-- [x] Operator ran `cargo test`; **53 passed, 0 failed, 0 ignored** on 2026-12-27. The build reported staged REH package commit `9371a188d569b2781e36af5e4198c34323946884`, version `1.152.0`.
-- [x] The two formatting-only differences reported by `cargo fmt --check` were corrected in [620db55](https://github.com/kadirnacar/vscode/commit/620db55c7acbb5cf73cdcb8e726c8df9af101500) and [01332ed](https://github.com/kadirnacar/vscode/commit/01332ed6404807e106d5316b84ac0683f18ceec0).
-- [ ] Operator reruns `cargo fmt --check` and confirms it emits no diff.
-- [ ] Rebuild/restage Web/REH and launch `cargo tauri dev`.
-- [x] Add `inspect-multi-instance-runtime.sh`, a read-only snapshot of per-window flock leases, shared runtime lock, port listener and token fingerprint; validator fixture confirms token redaction and no file mutation.
-- [x] Operator reports File → New Window successfully opens a second Tauri window (2026-12-27).
-- [ ] With both windows open, capture `inspect-multi-instance-runtime.sh`; verify two active window leases, two Tauri application PIDs, one shared runtime owner/process group, one listener/origin and matching token-file fingerprint.
-- [ ] Verify that the second window is a distinct Tauri process/WKWebView attached to the same shared REH server, origin, port and token; confirm no second REH server starts.
-- [ ] Verify the new window opens empty, original project window remains unchanged, and settings/theme/extensions/authentication/UI state are shared.
+- [x] The operator's v0.0.101 `validate-overlay.sh` run completed with `[PASS] Overlay static validation complete`; its isolated inspector fixture passed. This is a static result, not a Cargo or Web/REH compile claim.
+
+Operator runtime evidence from read-only `inspect-multi-instance-runtime.sh` snapshots (2026-12-27):
+
+- [x] Both windows open: primary and secondary lease `42d94814a0a94fe88aee891ac6b2facc` were `ACTIVE`; distinct Tauri app processes `66621` and `66807` were visible; one REH owner (`57247`), one server listener (`57253`) and one shared origin (`http://127.0.0.1:59211/`) were present. The token-file SHA-256 fingerprint was `b0180fd699c3b01ccac8a44e4b195c6c366885e0e8ac99056c7a08d11892ee06`.
+- [x] Secondary-first shutdown: the secondary lease became `FREE` while `primary` remained `ACTIVE`; the same REH owner, listener, origin and token fingerprint remained.
+- [x] Last-window shutdown in that run: all leases became `FREE`, REH state was `stopped`, `runtime.lock` was `FREE`, and no listener or REH/Tauri process remained.
+- [x] Owner-first shutdown in a second run: primary and secondary lease `90cb6831d3644d1caff7ed352275e07f` were initially `ACTIVE`; the primary Tauri process was `68919`, the secondary Tauri process was `69959`, and the shared REH owner was `68977` (PGID `68977`, session `0dfbcffd6fce4654a7af9bcb2b9b1466`). The shared listener was `68983` on port `59211`.
+- [x] After the owner/primary exited first: primary lease became `FREE`, secondary lease remained `ACTIVE`, and the same REH PID/PGID/session, listener, origin and token fingerprint remained. `runtime.lock` became `FREE` after owner detachment; the REH launcher continued under PID 1 and the surviving window retained access.
+- [x] A subsequent secondary-only snapshot confirmed the REH server/listener remained alive with the same identity.
+- [x] After the final secondary exited: all leases were `FREE`, REH state was `stopped`, PID/PGID were `0`, `runtime.lock` was `FREE`, and no listener or Tauri/REH process remained.
+- [x] All supplied inspector runs reported read-only completion: no processes were signalled and no files or locks were modified.
+
+Remaining operator acceptance (not established by these process snapshots):
+
+- [ ] Verify the new window visibly starts empty while the originating project window remains unchanged.
+- [ ] Verify settings, theme, installed extensions and GitHub authentication are visible/usable from both windows.
 - [ ] Verify different folders can be opened and closed independently while the shared origin/backend remains usable.
-- [ ] Quit the current REH-owner app process with Cmd+Q while the secondary is open; verify its lease is released, the secondary stays usable and the existing server/listener survives.
-- [ ] Quit the last app process with Cmd+Q; verify no window lease remains, the shared REH process group is stopped/reaped and the listener is gone.
+- [ ] Repeat the empty-workspace/open-folder navigation matrix in primary and secondary windows; see §2.20.
+- [ ] Re-run `cargo fmt --check` and `cargo test` on the exact current source revision before making a current Rust-gate claim.
+- [ ] Record the exact staged Web/REH package commit/version for the runtime session before making a package-identity claim.
 
 **Architecture policy:** every New Window is a separate Tauri application process with one native window/WKWebView and one window lease. The REH server and browser origin are app-wide, not process-local. Do not create per-window server ports or origins: they split the Workbench's origin-scoped browser state.
+
 
 ---
 
@@ -821,18 +835,19 @@ The user runs local Git/build/test commands in the Mac checkout unless they expl
 
 ## 7. Current execution queue
 
-Continue Phase 1. The immediate native-shell acceptance priorities are shared-origin multi-process New Window lifecycle acceptance in §2.19 and repeated empty-workspace navigation in §2.20. Reload Window has an operator-reported runtime PASS and the static overlay gate is green; retain the focused entrypoint/reconnect checks in §2.21.
+Continue Phase 1. The shared-origin New Window process lifecycle is now USER-VERIFIED PASS in §2.19. The immediate runtime priority is repeated empty-workspace navigation in both windows (§2.20), followed by completion of the interactive native-menubar matrix (§2.16). Reload Window retains its operator-reported runtime PASS and the v0.0.101 static overlay gate remains green.
 
-1. **Rust foundation — historical operator PASS:** earlier formatting/test results exist, but v0.0.83 does not change Rust sources. Use fresh output for any current release claim.
-2. **Shared-origin New Window — IMPLEMENTED; RUNTIME ACCEPTANCE NEXT:** the operator confirms a second native window opens, but process identity, shared origin/server, owner detachment and last-window shutdown remain unverified. Use `inspect-multi-instance-runtime.sh` for read-only snapshots before and after each lifecycle transition.
-3. **Empty-workspace navigation — INITIAL PRIMARY-WINDOW PASS after rebuild:** File → Close Folder renders the empty Workbench. Repeat the open/close matrix in primary and secondary windows; the prior storage-stage stall is treated as pre-rebuild evidence, not a confirmed current defect. See §2.20 and [WORKBENCH-WORKSPACE-NAVIGATION.md](docs/WORKBENCH-WORKSPACE-NAVIGATION.md).
-4. **Tauri Reload Window — OPERATOR-REPORTED RUNTIME PASS; STATIC VALIDATION PASS:** the five-second Tauri flush fallback is active; verify each invocation path and REH reconnection separately.
-5. **Workbench startup diagnostics — IMPLEMENTED in v0.0.83:** stage instrumentation and helper tests have been added; local static validation and runtime logs are pending.
-6. **GitHub Authentication persistence — USER-VERIFIED PASS:** the operator reported persistence through a full application restart with the Keychain-backed provider.
+1. **Rust foundation — historical operator PASS:** earlier formatting/test results exist, but they are not a fresh validation of the current source revision. Obtain current `cargo fmt --check` and `cargo test` output before a current Rust-gate claim.
+2. **Shared-origin New Window — MULTI-PROCESS LIFECYCLE USER-VERIFIED PASS:** two distinct Tauri processes share one REH server/origin/token; secondary-first and owner-first exit both preserve the shared server for the surviving window; the last exit stops it. Cross-window settings/theme/extensions/authentication and independent folder workflows remain pending.
+3. **Empty-workspace navigation — INITIAL PRIMARY-WINDOW PASS after rebuild:** File → Close Folder renders the empty Workbench. Repeat open/close navigation with another folder in primary and secondary windows; the earlier storage-stage stall remains pre-rebuild evidence, not a confirmed current defect. See §2.20 and [WORKBENCH-WORKSPACE-NAVIGATION.md](docs/WORKBENCH-WORKSPACE-NAVIGATION.md).
+4. **Tauri Reload Window — OPERATOR-REPORTED RUNTIME PASS; STATIC VALIDATION PASS:** the five-second Tauri flush fallback is active; Command Palette versus extension invocation and REH reconnection remain separate focused checks.
+5. **Workbench startup diagnostics — IMPLEMENTED in v0.0.83:** stage instrumentation and helper tests exist; fresh logs from repeated Close Folder/open-folder cycles are pending.
+6. **GitHub Authentication persistence — USER-VERIFIED PASS:** the operator reported persistence through a full application restart with the Keychain-backed provider; per-window visibility is still part of the §2.19 sharing matrix.
 7. **Native menubar — PARTIAL USER-VERIFIED SMOKE:** preserve upstream actions, canonical File menu entries, action-token transport and standard action callback execution. Continue per-item macOS acceptance.
 8. **Platform expansion — ANALYSIS DOCUMENTED, IMPLEMENTATION PENDING:** Linux x86_64 is the first additional candidate; Windows x86_64/MSVC requires its own process and credential-store implementation.
 
-For v0.0.100, source and clean-checkout static regression fixtures now cover inspector Bash variable expansion and the bounded Tauri Reload Window path. The complete local overlay validator, Web/REH build, Cargo checks and interactive macOS acceptance have not been run for this revision and remain operator-pending.
+Overlay v0.0.101's full static validator ended with `[PASS] Overlay static validation complete`. That validator explicitly does not compile Rust or the VS Code TypeScript bundle. The v0.0.102 update is documentation-only; it does not change runtime code and does not add fresh Cargo or Web/REH build evidence.
+
 
 ## 8. Key project documentation
 

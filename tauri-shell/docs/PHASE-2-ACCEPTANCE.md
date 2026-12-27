@@ -2,15 +2,19 @@
 
 The current empty-workspace navigation and blank Workbench startup acceptance is maintained in [WORKBENCH-WORKSPACE-NAVIGATION.md](WORKBENCH-WORKSPACE-NAVIGATION.md). Superseded route patcher experiments and old contradictory workspace-navigation PASS/FAIL history have been removed from this acceptance file.
 
-## Current status — v0.0.101
+## Current status — v0.0.102 (2026-12-27)
 
-- Operator reports that after rebuilding and relaunching, File → Close Folder now renders the empty Workbench. Initial primary-window route acceptance is PASS.
-- Operator also reports that File → New Window opens a second native Tauri window.
-- Still pending: prove the windows are distinct Tauri processes sharing one REH server, port, token file, origin and user-data directories; repeat folder open/close in both windows; verify owner detachment and last-window process-group shutdown.
-- v0.0.99 added a read-only multi-instance runtime inspector; the operator's v0.0.101 `validate-overlay.sh` run confirms its two-lease/shared-origin/token-redaction fixture passes.
-- Operator reports Reload Window runtime PASS after the Tauri five-second storage-flush fallback was applied.
-- The v0.0.101 overlay static validator completed with `[PASS] Overlay static validation complete`.
-- No full multi-window process-lifecycle runtime PASS, current Cargo test result or exact Web/REH package identity is claimed.
+- File → Close Folder renders the empty Workbench after rebuild/relaunch; initial primary-window navigation is PASS. Repeated open/close cycles in both windows remain pending.
+- Reload Window has an operator-reported runtime PASS after the Tauri five-second storage-flush bound. The supplied evidence does not identify whether Command Palette and extension invocation were each tested.
+- **Shared-origin multi-instance process lifecycle: FULL PASS.** Two distinct Tauri application processes held independent window leases while sharing one REH server, one localhost origin/listener and one connection-token fingerprint.
+- Secondary-first shutdown passed: the secondary lease was released while the primary and the same REH server/listener remained active.
+- Owner-first shutdown passed: after the primary/REH-owning Tauri process exited, its lease and `runtime.lock` were released while the secondary lease remained active and the same REH PID/PGID/session, listener, origin and token fingerprint remained available.
+- Final-window shutdown passed: all leases were released, REH reported `stopped`, `runtime.lock` was free, and no listener or Tauri/REH process remained.
+- The v0.0.101 `validate-overlay.sh` run completed with `[PASS] Overlay static validation complete`. This is a static PASS and does not compile Rust or the VS Code TypeScript bundle.
+- Still pending: cross-window settings/theme/extensions/authentication visibility, independent folder workflows, repeated empty-workspace navigation in both windows, fresh current-source Cargo results and exact staged Web/REH package identity.
+
+See [MULTI-INSTANCE-RUNTIME-V0.0.76.md](MULTI-INSTANCE-RUNTIME-V0.0.76.md) and [VALIDATION.md](VALIDATION.md) for the process evidence.
+
 
 ---
 

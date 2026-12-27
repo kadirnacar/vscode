@@ -1,3 +1,12 @@
+## v0.0.102 — record full shared-origin multi-instance lifecycle runtime PASS
+
+- Record operator-supplied read-only runtime snapshots proving two distinct Tauri processes hold independent window leases while sharing one REH owner, localhost origin/listener and stable connection-token fingerprint.
+- Record both shutdown orderings: closing the secondary first leaves the primary and shared REH alive; closing the REH-owner/primary first leaves the secondary and the same REH process/listener alive after owner detachment.
+- Record last-window cleanup: all window leases released, REH process group stopped, `runtime.lock` free and no listener or Tauri/REH process remaining.
+- Update §2.19, the multi-instance operator procedure, current validation evidence, Phase 2 acceptance status and the Tauri shell overview.
+- Keep cross-window settings/theme/extensions/authentication visibility, independent folder workflows, repeated empty-workspace navigation, current Cargo checks and exact Web/REH package identity as separate pending acceptance items.
+- Documentation-only update; no Rust, Workbench or runtime source changes and no new compile/test result are claimed.
+
 ## v0.0.101 — record Reload Window runtime and full static-validation passes
 
 - Record operator-reported Reload Window runtime PASS after the Tauri-only five-second storage-flush bound.
