@@ -2,10 +2,10 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::net::TcpListener;
 #[cfg(unix)]
-use std::os::fd::AsRawFd;
-#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
+
+use super::file_lock::lock_exclusive;
 const SERVER_PORT_FILE: &str = "server-port";
 const CONNECTION_TOKEN_FILE: &str = "connection-token";
 const CHAT_FEATURES_RESTORED_MARKER: &str = "chat-features-restored-v1";
@@ -154,10 +154,7 @@ pub(crate) fn restore_tauri_chat_features(user_data_dir: &Path) -> io::Result<()
         .write(true)
         .open(&migration_lock_path)?;
     set_file_permissions_private(&migration_lock_path)?;
-    #[cfg(unix)]
-    if unsafe { libc::flock(migration_lock.as_raw_fd(), libc::LOCK_EX) } == -1 {
-        return Err(io::Error::last_os_error());
-    }
+    lock_exclusive(&migration_lock)?;
     let _migration_lock = migration_lock;
 
     let marker_path = user_data_dir.join(CHAT_FEATURES_RESTORED_MARKER);
