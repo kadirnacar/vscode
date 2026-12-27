@@ -14,6 +14,8 @@ The operator confirmed during the v0.0.83 investigation:
 
 The evidence localizes the unresolved blank screen to the asynchronous `BrowserMain.open()/initServices()` boundary before Workbench construction. The exact pending operation is not yet known. No successful workspace-navigation runtime acceptance is claimed.
 
+The latest strict macOS validation output supplied on 2026-12-27 stopped at STEP 18 (VS Code client TypeScript typecheck) with three errors: the Tauri external opener returned `undefined` on intercepted branches, and two Remote Agent Host Marketplace provider call sites had not been updated for the optional authentication-change constructor parameter. Overlay v0.0.95 contains source and static-validator corrections for those errors. The client typecheck and later strict stages remain pending operator rerun.
+
 ## v0.0.83 implementation
 
 - Consolidated workspace routing into `apply-tauri-workbench-navigation.py`; removed the four superseded versioned route/tracing patchers.
