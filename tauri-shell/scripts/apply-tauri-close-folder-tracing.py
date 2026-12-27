@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Instrument the Tauri Close Folder path from the native menu to WKWebView navigation."""
+"""Trace the Tauri Close Folder action, host route and expected-shutdown storage flush."""
 from __future__ import annotations
 import sys
 from pathlib import Path
@@ -7,8 +7,14 @@ from pathlib import Path
 ACTION_MARKER = "TAURI_CLOSE_FOLDER_ACTION_TRACE_V0_0_78"
 HOST_ENTRY_MARKER = "TAURI_CLOSE_FOLDER_HOST_ENTRY_TRACE_V0_0_78"
 HOST_ROUTE_MARKER = "TAURI_CLOSE_FOLDER_HOST_ROUTE_TRACE_V0_0_78"
+LIFECYCLE_MARKER = "TAURI_CLOSE_FOLDER_LIFECYCLE_TRACE_V0_0_79"
+STORAGE_EVENT_MARKER = "TAURI_CLOSE_FOLDER_STORAGE_EVENT_TRACE_V0_0_79"
+STORAGE_SCOPE_MARKER = "TAURI_CLOSE_FOLDER_STORAGE_SCOPE_TRACE_V0_0_79"
+
 ACTION_PATH = Path("src/vs/workbench/browser/actions/workspaceActions.ts")
 HOST_PATH = Path("src/vs/workbench/services/host/browser/browserHostService.ts")
+LIFECYCLE_PATH = Path("src/vs/workbench/services/lifecycle/browser/lifecycleService.ts")
+STORAGE_PATH = Path("src/vs/platform/storage/common/storage.ts")
 
 ACTION_ANCHOR = (
     "\t\tconst environmentService = accessor.get(IWorkbenchEnvironmentService);\n\n"
@@ -23,9 +29,8 @@ ACTION_REPLACEMENT = (
     "\n"
     "\t\treturn hostService.openWindow({ forceReuseWindow: true, remoteAuthority: environmentService.remoteAuthority });"
 )
-HOST_ENTRY_ANCHOR = (
-    "\tprivate async doOpenEmptyWindow(options?: IOpenEmptyWindowOptions): Promise<void> {"
-)
+
+HOST_ENTRY_ANCHOR = "\tprivate async doOpenEmptyWindow(options?: IOpenEmptyWindowOptions): Promise<void> {"
 HOST_ENTRY_REPLACEMENT = (
     "\tprivate async doOpenEmptyWindow(options?: IOpenEmptyWindowOptions): Promise<void> {\n"
     f"\t\t// {HOST_ENTRY_MARKER}\n"
@@ -33,6 +38,7 @@ HOST_ENTRY_REPLACEMENT = (
     "\t\t\tconsole.info('[Code - OSS Tauri][Close Folder][host-entry] doOpenEmptyWindow entered', { forceReuseWindow: !!options?.forceReuseWindow });\n"
     "\t\t}\n"
 )
+
 HOST_ROUTE_ANCHOR = (
     "\t\tif (tauri?.core?.invoke && options?.forceReuseWindow) {\n"
     "\t\t\tawait this.handleExpectedShutdown(ShutdownReason.LOAD);\n"
@@ -72,6 +78,83 @@ HOST_ROUTE_REPLACEMENT = (
     "\t\tif (tauri?.core?.invoke && !options?.forceReuseWindow) {"
 )
 
+LIFECYCLE_ANCHOR = "\t\t\treturn this.storageService.flush(WillSaveStateReason.SHUTDOWN);"
+LIFECYCLE_REPLACEMENT = (
+    "\t\t\t// " + LIFECYCLE_MARKER + "\n"
+    "\t\t\tconst isTauriCloseFolderTrace = !!(globalThis as typeof globalThis & { __TAURI__?: unknown }).__TAURI__;\n"
+    "\t\t\tif (isTauriCloseFolderTrace) {\n"
+    "\t\t\t\tconsole.info('[Code - OSS Tauri][Close Folder][lifecycle] expected shutdown requested; starting storage flush', { reason });\n"
+    "\t\t\t}\n"
+    "\t\t\tconst shutdownFlush = this.storageService.flush(WillSaveStateReason.SHUTDOWN);\n"
+    "\t\t\tif (!isTauriCloseFolderTrace) {\n"
+    "\t\t\t\treturn shutdownFlush;\n"
+    "\t\t\t}\n"
+    "\t\t\treturn shutdownFlush.then(() => {\n"
+    "\t\t\t\tconsole.info('[Code - OSS Tauri][Close Folder][lifecycle] storage flush resolved');\n"
+    "\t\t\t}).catch(error => {\n"
+    "\t\t\t\tconsole.error('[Code - OSS Tauri][Close Folder][lifecycle] storage flush rejected', error);\n"
+    "\t\t\t\tthrow error;\n"
+    "\t\t\t});"
+)
+
+STORAGE_EVENT_ANCHOR = (
+    "\t\t// Signal event to collect changes\n"
+    "\t\tthis._onWillSaveState.fire({ reason });"
+)
+STORAGE_EVENT_REPLACEMENT = (
+    "\t\t// " + STORAGE_EVENT_MARKER + "\n"
+    "\t\tconst isTauriCloseFolderTrace = !!(globalThis as typeof globalThis & { __TAURI__?: unknown }).__TAURI__;\n"
+    "\t\tif (isTauriCloseFolderTrace) {\n"
+    "\t\t\tconsole.info('[Code - OSS Tauri][Close Folder][storage] flush entered', { reason });\n"
+    "\t\t}\n"
+    "\t\t// Signal event to collect changes\n"
+    "\t\tthis._onWillSaveState.fire({ reason });\n"
+    "\t\tif (isTauriCloseFolderTrace) {\n"
+    "\t\t\tconsole.info('[Code - OSS Tauri][Close Folder][storage] will-save-state event completed', { reason });\n"
+    "\t\t}"
+)
+
+STORAGE_SCOPE_ANCHOR = (
+    "\t\t\tcase WillSaveStateReason.SHUTDOWN:\n"
+    "\t\t\t\tawait Promises.settled([\n"
+    "\t\t\t\t\tapplicationStorage?.flush(0) ?? Promise.resolve(),\n"
+    "\t\t\t\t\tapplicationSharedStorage?.flush(0) ?? Promise.resolve(),\n"
+    "\t\t\t\t\tprofileStorage?.flush(0) ?? Promise.resolve(),\n"
+    "\t\t\t\t\tworkspaceStorage?.flush(0) ?? Promise.resolve()\n"
+    "\t\t\t\t]);\n"
+    "\t\t\t\tbreak;"
+)
+STORAGE_SCOPE_REPLACEMENT = (
+    "\t\t\tcase WillSaveStateReason.SHUTDOWN:\n"
+    "\t\t\t\t// " + STORAGE_SCOPE_MARKER + "\n"
+    "\t\t\t\tif (!isTauriCloseFolderTrace) {\n"
+    "\t\t\t\t\tawait Promises.settled([\n"
+    "\t\t\t\t\t\tapplicationStorage?.flush(0) ?? Promise.resolve(),\n"
+    "\t\t\t\t\t\tapplicationSharedStorage?.flush(0) ?? Promise.resolve(),\n"
+    "\t\t\t\t\t\tprofileStorage?.flush(0) ?? Promise.resolve(),\n"
+    "\t\t\t\t\t\tworkspaceStorage?.flush(0) ?? Promise.resolve()\n"
+    "\t\t\t\t\t]);\n"
+    "\t\t\t\t} else {\n"
+    "\t\t\t\t\tconst flushScope = (name: string, storage: IStorage | undefined): Promise<void> => {\n"
+    "\t\t\t\t\t\tconst startedAt = Date.now();\n"
+    "\t\t\t\t\t\tconsole.info('[Code - OSS Tauri][Close Folder][storage] scope flush started', { scope: name });\n"
+    "\t\t\t\t\t\treturn (storage?.flush(0) ?? Promise.resolve()).then(() => {\n"
+    "\t\t\t\t\t\t\tconsole.info('[Code - OSS Tauri][Close Folder][storage] scope flush completed', { scope: name, elapsedMs: Date.now() - startedAt });\n"
+    "\t\t\t\t\t\t}).catch(error => {\n"
+    "\t\t\t\t\t\t\tconsole.error('[Code - OSS Tauri][Close Folder][storage] scope flush rejected', { scope: name, elapsedMs: Date.now() - startedAt, error });\n"
+    "\t\t\t\t\t\t\tthrow error;\n"
+    "\t\t\t\t\t\t});\n"
+    "\t\t\t\t\t};\n"
+    "\t\t\t\t\tawait Promises.settled([\n"
+    "\t\t\t\t\t\tflushScope('application', applicationStorage),\n"
+    "\t\t\t\t\t\tflushScope('application-shared', applicationSharedStorage),\n"
+    "\t\t\t\t\t\tflushScope('profile', profileStorage),\n"
+    "\t\t\t\t\t\tflushScope('workspace', workspaceStorage)\n"
+    "\t\t\t\t\t]);\n"
+    "\t\t\t\t}\n"
+    "\t\t\t\tbreak;"
+)
+
 def apply(root: Path, target: Path, marker: str, anchor: str, replacement: str,
           expected: tuple[str, ...]) -> None:
     path = root / target
@@ -105,6 +188,14 @@ def main() -> int:
           ("forceReuseWindow route entered", "expected LOAD shutdown/state flush completed",
            "assigning empty-workspace URL", "route failed before navigation",
            "tauri.core.invoke<void>('open_new_window'"))
+    apply(root, LIFECYCLE_PATH, LIFECYCLE_MARKER, LIFECYCLE_ANCHOR, LIFECYCLE_REPLACEMENT,
+          ("expected shutdown requested; starting storage flush", "storage flush resolved",
+           "storage flush rejected"))
+    apply(root, STORAGE_PATH, STORAGE_EVENT_MARKER, STORAGE_EVENT_ANCHOR, STORAGE_EVENT_REPLACEMENT,
+          ("storage] flush entered", "will-save-state event completed"))
+    apply(root, STORAGE_PATH, STORAGE_SCOPE_MARKER, STORAGE_SCOPE_ANCHOR, STORAGE_SCOPE_REPLACEMENT,
+          ("scope flush started", "scope flush completed", "scope flush rejected",
+           "flushScope('application-shared'", "flushScope('workspace'"))
     return 0
 
 if __name__ == "__main__":

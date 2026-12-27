@@ -353,6 +353,40 @@ with tempfile.TemporaryDirectory(prefix="tauri-close-folder-and-multi-instance-f
 \t}
 }
 """, encoding="utf-8")
+    lifecycle_service = root / "src/vs/workbench/services/lifecycle/browser/lifecycleService.ts"
+    lifecycle_service.parent.mkdir(parents=True)
+    lifecycle_service.write_text("""class BrowserLifecycleService {
+\twithExpectedShutdown(reason: ShutdownReason): Promise<void> {
+\t\tif (typeof reason === 'number') {
+\t\t\tthis.shutdownReason = reason;
+\t\t\treturn this.storageService.flush(WillSaveStateReason.SHUTDOWN);
+\t\t}
+\t}
+}
+""", encoding="utf-8")
+    storage_common = root / "src/vs/platform/storage/common/storage.ts"
+    storage_common.parent.mkdir(parents=True)
+    storage_common.write_text("""class AbstractStorageService {
+\tasync flush(reason = WillSaveStateReason.NONE): Promise<void> {
+\t\t// Signal event to collect changes
+\t\tthis._onWillSaveState.fire({ reason });
+\t\tconst applicationStorage = this.getStorage(StorageScope.APPLICATION);
+\t\tconst applicationSharedStorage = this.getStorage(StorageScope.APPLICATION_SHARED);
+\t\tconst profileStorage = this.getStorage(StorageScope.PROFILE);
+\t\tconst workspaceStorage = this.getStorage(StorageScope.WORKSPACE);
+\t\tswitch (reason) {
+\t\t\tcase WillSaveStateReason.SHUTDOWN:
+\t\t\t\tawait Promises.settled([
+\t\t\t\t\tapplicationStorage?.flush(0) ?? Promise.resolve(),
+\t\t\t\t\tapplicationSharedStorage?.flush(0) ?? Promise.resolve(),
+\t\t\t\t\tprofileStorage?.flush(0) ?? Promise.resolve(),
+\t\t\t\t\tworkspaceStorage?.flush(0) ?? Promise.resolve()
+\t\t\t\t]);
+\t\t\t\tbreak;
+\t\t}
+\t}
+}
+""", encoding="utf-8")
     navigation = root / "src/vs/workbench/services/host/browser/tauriWorkspaceNavigation.ts"
     navigation.write_text("export function buildTauriWorkspaceNavigationUrl(current: URL, route: undefined, payload?: object): URL { return current; }\n", encoding="utf-8")
     host_service.write_text(
@@ -405,6 +439,8 @@ class BrowserHostService {
           and "new URL(mainWindow.location.href)" in host_patched
           and "mainWindow.location.href = targetUrl.toString();" in host_patched
           and "return this.doOpen(undefined, {" in host_patched)
+    lifecycle_patched = lifecycle_service.read_text(encoding="utf-8")
+    storage_patched = storage_common.read_text(encoding="utf-8")
     check("Close Folder trace covers the upstream action and HostService routing",
           "TAURI_CLOSE_FOLDER_ACTION_TRACE_V0_0_78" in action_patched
           and "CloseWorkspaceAction.run entered" in action_patched
@@ -413,12 +449,21 @@ class BrowserHostService {
           and "TAURI_CLOSE_FOLDER_HOST_ROUTE_TRACE_V0_0_78" in host_patched
           and "expected LOAD shutdown/state flush completed" in host_patched
           and "assigning empty-workspace URL" in host_patched)
-    first_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in (source, host_service, workspace_actions, navigation)]
+    check("Close Folder traces BrowserLifecycleService expected shutdown and storage flush",
+          "TAURI_CLOSE_FOLDER_LIFECYCLE_TRACE_V0_0_79" in lifecycle_patched
+          and "expected shutdown requested; starting storage flush" in lifecycle_patched
+          and "storage flush resolved" in lifecycle_patched)
+    check("Close Folder traces storage event dispatch and each shutdown storage scope",
+          "TAURI_CLOSE_FOLDER_STORAGE_EVENT_TRACE_V0_0_79" in storage_patched
+          and "will-save-state event completed" in storage_patched
+          and "TAURI_CLOSE_FOLDER_STORAGE_SCOPE_TRACE_V0_0_79" in storage_patched
+          and all(f"flushScope('{scope}'" in storage_patched for scope in ("application", "application-shared", "profile", "workspace")))
+    first_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in (source, host_service, workspace_actions, navigation, lifecycle_service, storage_common)]
     run_patcher(CLOSE_FOLDER_PATCHER, root)
     run_patcher(MULTI_INSTANCE_NEW_WINDOW_PATCHER, root)
     run_patcher(CLOSE_FOLDER_HOST_PATCHER, root)
     run_patcher(CLOSE_FOLDER_TRACE_PATCHER, root)
-    second_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in (source, host_service, workspace_actions, navigation)]
+    second_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in (source, host_service, workspace_actions, navigation, lifecycle_service, storage_common)]
     check("Close Folder and multi-instance New Window adapters are idempotent",
           first_hashes == second_hashes)
 

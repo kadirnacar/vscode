@@ -289,12 +289,12 @@ class TauriNativeMenuContribution extends Disposable implements IWorkbenchContri
 			serialization.callbacks.set(actionToken, () => {
 				if (isCloseFolderAction) {
 					console.info('[Code - OSS Tauri][Close Folder][native-menu] callback invoked; calling MenuItemAction.run()', { actionToken });
-				}
-				void action.run().then(() => {
-					if (isCloseFolderAction) {
+					void action.run().then(() => {
 						console.info('[Code - OSS Tauri][Close Folder][native-menu] MenuItemAction.run() resolved');
-					}
-				}).catch(error => console.error(`[Code - OSS Tauri] Menu command '${action.id}' failed:`, error));
+					}).catch(error => console.error(`[Code - OSS Tauri] Menu command '${action.id}' failed:`, error));
+				} else {
+					void action.run().catch(error => console.error(`[Code - OSS Tauri] Menu command '${action.id}' failed:`, error));
+				}
 			});
 			// ResolvedKeybinding exposes getElectronMenuAccelerator() for native
 			// menu items. The earlier accelerator method name is not present in
