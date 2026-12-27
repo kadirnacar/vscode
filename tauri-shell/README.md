@@ -1,6 +1,16 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.111**
+**Overlay version: v0.0.112**
+
+## Phase 5 current dependency gate (2026-12-28)
+
+The standalone remote pnpm NodeWorker diagnostic and remote frozen-lockfile install passed, but the root `corepack pnpm install --frozen-lockfile` attempt failed in `postinstall.ts`: the parallel `build` install completed and the nested `remote/.pnpmfile.mjs` hook failed. Root installation is not accepted yet. The next controlled retry runs native installs sequentially and explicitly propagates frozen-lockfile mode:
+
+```bash
+VSCODE_SEQUENTIAL_NATIVE_INSTALLS=1 PNPM_CONFIG_FROZEN_LOCKFILE=true corepack pnpm install --frozen-lockfile
+```
+
+Keep the pinned pnpm version at `12.26.0`; the availability notice for a newer pnpm release is not a project toolchain update.
 
 ## Normal VS Code New Window behavior (v0.0.76)
 
