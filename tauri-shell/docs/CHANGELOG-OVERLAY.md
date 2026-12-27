@@ -1,3 +1,12 @@
+## v0.0.97 — isolate pnpm NodeWorker broken-pipe failures
+
+- Expand the remote pnpm diagnostic with three isolated pnpm 12.26.0 worker probes: CommonJS, minimal ESM, and ESM importing the real nativeBuildEnv.ts module.
+- Run probes outside the VS Code workspace but on the checkout's filesystem, using lockfile-only installs with lifecycle scripts disabled.
+- Preserve probe logs and the full remote-install log so worker startup/IPC failure can be separated from repository-specific resolution behavior.
+- Record that direct Node invocation of hooks.updateConfig({}) passes while the pnpm worker path fails with a broken pipe.
+- Remove the serialized-native-install workaround from the strict runner because it did not change the failure; restore the upstream postinstall scheduling behavior.
+- Do not alter Node/pnpm versions, hooks, native-build environment values, or lockfiles before the worker probe identifies the failing boundary.
+
 ## v0.0.96 — serialize native dependency installs in strict macOS validation
 
 - Run the locked workspace install with the existing `VSCODE_SEQUENTIAL_NATIVE_INSTALLS=1` postinstall option.
