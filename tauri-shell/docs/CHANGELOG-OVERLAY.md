@@ -1,3 +1,10 @@
+## v0.0.120 — skip clean-Mac test and advance lifecycle acceptance
+
+- Record the operator's explicit decision to skip separate clean-Apple-Silicon-Mac installation testing for the current local Ad-Hoc package; it is skipped, not passed.
+- Advance the active Phase 5.4 task to same-Mac upgrade, app-binary rollback and app-only uninstall/reinstall with preservation of Application Support and the app-specific Keychain service.
+- Add `MACOS-UPGRADE-ROLLBACK-ACCEPTANCE.md` with verified data locations, safe backup/preflight steps, upgrade checks, rollback steps and uninstall semantics.
+- Explicitly keep the destructive first-run reset (`reset-macos-first-run.sh --execute`) outside upgrade/rollback/app-only uninstall testing.
+
 ## v0.0.119 — local macOS Ad-Hoc runtime acceptance passed
 
 - Record operator-confirmed successful launch of the generated macOS Ad-Hoc app.
