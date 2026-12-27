@@ -2,18 +2,18 @@
 
 This file distinguishes verified source checks from build, signing, notarization and runtime acceptance. A PASS is never inferred from a later phase or from a successful compile alone.
 
-## App-only uninstall/reinstall — operator PASS with UI checks pending (2026-12-28)
+## App-only uninstall/reinstall — operator FULL PASS (2026-12-28)
 
-The operator reported:
+The operator explicitly confirms the complete app-only uninstall/reinstall acceptance step passed, including post-reinstall profile/application behavior and use of the existing secret-backed functionality. Command-level evidence:
 
 - Fresh Application Support snapshot: `~/Code-Tauri-app-only-20261228-020910`.
-- Pre-removal dry run: both the installed baseline and archived baseline backup were discovered; Keychain reported **2 indexed entries plus the index item**.
-- Removed only `~/Applications/Code - OSS (Tauri).app`; the shell assertion confirmed that exact app bundle no longer existed.
+- Pre-removal dry run: installed baseline and archived backup discovered; Keychain reported **2 indexed entries plus the index item**.
+- Removed only `~/Applications/Code - OSS (Tauri).app`; shell assertion confirmed the exact bundle path no longer existed.
 - Reinstalled from `~/Code-Tauri-lifecycle-backup-20261228-020321/AdHoc-Baseline.app` using `ditto`.
 - `codesign --verify --deep --strict --verbose=2` PASS: app valid on disk and satisfies its Designated Requirement.
-- Post-reinstall dry run: installed app and backup remain discoverable; Keychain still reports **2 indexed entries plus the index item**.
+- Post-reinstall dry run: installed app and backup remained discoverable; Keychain again reported **2 indexed entries plus the index item**.
 
-No destructive reset was run. The dry runs changed no files or Keychain items, and no secret values were exposed. This is PASS for app-bundle removal/reinstall, signature integrity and unchanged Keychain inventory count. It is not yet proof of exact Keychain item identity or secret retrieval. The operator invoked `open` on the reinstalled app but has not reported UI results for settings/theme, workspaces, extensions, REH, GitHub sign-in or a secret-backed feature; those remain pending.
+No destructive reset was run and no secret values were exposed. App-only uninstall/reinstall, signature verification, Keychain inventory continuity and operator-confirmed post-reinstall application/profile/secret-backed behavior are accepted as FULL PASS. A distinguishable later app build is still required for true version upgrade/rollback.
 
 ## Same-Mac baseline app-bundle installation — operator PASS (2026-12-28)
 
