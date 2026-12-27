@@ -23,9 +23,9 @@ Each platform needs its own Web/REH/Node runtime package. The existing macOS arm
 | `commands/secret_storage.rs`, `Cargo.toml` | The same `keyring` 3.6.3 account/index implementation is now configured with `apple-native` on macOS, `windows-native` on Windows and `linux-native-sync-persistent` plus `crypto-rust` on Linux | Keep the existing service/account names. macOS uses Keychain Services, Windows uses Credential Manager and Linux uses the session Secret Service; unavailable native stores surface errors and never fall back to plaintext. |
 | `commands/external_url.rs` | URL scheme, user-info and active-Workbench-origin validation is common; URL opening now uses Tauri's cross-platform opener plugin | Keep the narrow HTTP/HTTPS/mailto validation and active-origin refusal common; the Tauri opener delegates to the default application on macOS, Linux and Windows. |
 | `commands/window.rs` | New Window launches the current executable with a unique instance ID and optional validated payload on macOS, Linux and Windows | Preserve one independent Tauri process/window lease per invocation while each window attaches to the same app-wide REH runtime. The Windows job-handle attachment now follows that window's runtime lease. |
-| `app/lifecycle.rs` | Finder Open and Dock Reopen are macOS-specific; drag/drop and final-exit lease handling are shared | Map supported file-open, reopen, close and exit behavior to Linux desktop and Windows shell events without changing lease ownership. |
+| `app/startup.rs`, `app/lifecycle.rs` | Linux/Windows collect existing positional file/folder paths at process startup; macOS continues using Launch Services `RunEvent::Opened`. Drag/drop and final-exit lease handling are shared; Dock Reopen is macOS-specific. | Keep path normalization and Workbench URL creation shared; add native open/reopen handling only where the platform event model needs more than process arguments. |
 | `commands/native_menu.rs` / `app.rs` | macOS Application/Services/Hide menu conventions are isolated behind macOS configuration; Linux/Windows use a separate File/Edit/View/Window/Help menu layout and the same dynamic Workbench action-token bridge | Keep macOS system menu conventions separate; retain shared menu action-token mapping and per-platform native menu layout. |
-| Bundle configuration and scripts | Shared Tauri config carries macOS-oriented file type metadata; helper scripts are macOS-specific | Add Linux/Windows config overlays and target-specific runtime staging/package scripts. Keep common resource identity and app-data contracts consistent. |
+| Bundle configuration and scripts | `tauri.linux.conf.json` selects Debian/AppImage, `tauri.windows.conf.json` selects per-user NSIS; Web/REH build, copy and staging scripts accept macOS ARM64, Linux x64 and Windows x64 targets | Refine target-native build host dependencies, file associations and installer integration without reusing the macOS arm64 REH package. |
 
 ## Shared runtime model
 
@@ -48,20 +48,14 @@ The first named Job Object implementation is present in `server/runtime/windows_
 
 Runtime and instance locks use Windows-native cross-process file locking. Credentials use Windows Credential Manager. URL opening, New Window and a separate File/Edit/View/Window/Help menu layout are now shared or platform-configured. Windows profile ACLs, startup/lifecycle adaptation, REH/Node staging and installer configuration remain to be integrated. Packaging uses the MSVC toolchain and WebView2.
 
-## First code area
+## Current implementation focus
 
-Start at the runtime ownership boundary:
-- separate the platform-neutral runtime record and state transitions from OS lock/process operations;
-- retain the existing Unix backend for Linux and macOS;
-- introduce a Windows backend for lock ownership, child-tree tracking, health verification and shutdown;
-- then connect profile/instance locks and credential storage to the same platform boundary.
-
-No per-platform acceptance-criteria checklist is maintained for this work.
+Shared file locks, native credential stores, URL opening, independent New Window processes, desktop-specific menu layouts, Windows Job Object supervision, Windows user-scoped ACLs, target-specific REH build/staging and Linux/Windows startup path routing are represented in the source. Current development continues with native-host build details, lifecycle behavior and desktop integration refinements. No formal acceptance-criteria checklist is maintained.
 
 
 ## Initial shared file-lock implementation
 
-The native code now has `server/file_lock.rs`. It centralizes blocking and non-blocking exclusive locks through Rust's stable `std::fs::File` locking API. The standard library currently maps these calls to `flock` on Unix and `LockFileEx` on Windows. `server/instance.rs` uses the common lock operations for the registry and per-window leases; `server/profile.rs` uses them for profile-migration serialization. The Unix runtime-owner lock now shares the same helper while retaining its Unix-specific process-group recovery path. This removes the previous no-lock behavior for instance leases and profile migration on non-Unix builds; it does not yet make Windows REH startup available because Windows process-tree ownership and runtime recovery are separate work.
+The native code now has `server/file_lock.rs`. It centralizes blocking and non-blocking exclusive locks through Rust's stable `std::fs::File` locking API. The standard library currently maps these calls to `flock` on Unix and `LockFileEx` on Windows. `server/instance.rs` uses the common lock operations for the registry and per-window leases; `server/profile.rs` uses them for profile-migration serialization. The Unix runtime-owner lock now shares the same helper while retaining its Unix-specific process-group recovery path. This removes the previous no-lock behavior for instance leases and profile migration on Windows. The Windows REH startup path is now wired to the Job Object backend; native Windows compilation and runtime work still remain.
 
 
 ## Native credential-store integration
@@ -73,7 +67,7 @@ The target-specific dependencies have been added to `Cargo.toml`; `Cargo.lock` s
 
 ## Cross-platform desktop command integration
 
-The Rust `open_external_url` command now uses Tauri's opener plugin after retaining the common URL validation and local-Workbench-origin guard. The plugin resolves the URL through the operating system's default application on macOS, Linux and Windows. `commands/window.rs` now uses `current_exe()` and a per-window instance UUID on all three desktop targets; it retains the optional validated Workbench payload and reaps the spawned Tauri process from a waiter thread. This makes the commands platform-neutral, while process-tree ownership, app lifecycle events, filesystem permissions and native menu conventions remain platform-specific work.
+The Rust `open_external_url` command now uses Tauri's opener plugin after retaining the common URL validation and local-Workbench-origin guard. The plugin resolves the URL through the operating system's default application on macOS, Linux and Windows. `commands/window.rs` now uses `current_exe()` and a per-window instance UUID on all three desktop targets; it retains the optional validated Workbench payload and reaps the spawned Tauri process from a waiter thread. This makes the commands platform-neutral. Windows Job Object ownership, user-scoped profile ACLs, and separate Linux/Windows menu layouts are now represented in the code; native lifecycle and platform package behavior continue as platform-specific work.
 
 
 ## Windows runtime ownership implementation
@@ -81,3 +75,8 @@ The Rust `open_external_url` command now uses Tauri's opener plugin after retain
 A per-profile named Job Object is created with the current user's default object security descriptor and `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`. The process launcher is created suspended, assigned to the job before it can launch descendants, then resumed. The runtime owner keeps one job handle; every Tauri window that attaches to the shared Workbench opens a separate job handle. Owner exit releases only its own handle, so the REH process tree remains alive while another Tauri window still holds a lease/handle. The final window releases the last handle and Windows terminates the job's remaining processes. Crash recovery checks the recorded runtime state and verifies that a process in the named job has the expected REH launcher or bundled Node image before terminating the job. The Windows branch uses the Job Object process list rather than scanning/terminating by process name.
 
 Windows app-data directories now apply an ACL restricted to the current user's SID using the system `whoami` and `icacls` utilities. Target-aware build and staging entry points cover `darwin-arm64`, `linux-x64` and `win32-x64`; Windows validation and launch use `bin/code-server-oss.cmd` metadata but start the bundled `node.exe` directly with `out/server-main.js`. The Linux and Windows Tauri configuration overlays select their respective package formats. `Cargo.lock` still requires a Cargo refresh after adding the target-specific credential/Windows API dependencies and Tauri opener plugin.
+
+
+## Linux/Windows startup file and folder opening
+
+On Linux and Windows, `app/startup.rs` collects existing file and directory paths from positional process arguments. Command-line switches are not treated as paths; path collection stops at the first switch so its following values are not mistaken for documents. The paths are converted by the existing `build_open_target_url` helper, preserving `.code-workspace`, folder and multi-file Workbench navigation. Startup metadata (such as New Window profile/debug payload) and file-open entries are merged into a single Workbench `payload` parameter. macOS continues to receive file opens through Launch Services `RunEvent::Opened`.
