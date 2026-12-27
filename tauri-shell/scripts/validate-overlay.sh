@@ -421,7 +421,7 @@ pass 'macOS Launch Services registration helper present'
 python3 "$SCRIPT_DIR/validate-workbench-integration.py" "$REPO_ROOT"
 python3 "$SCRIPT_DIR/verify-native-menubar-contract.py" "$REPO_ROOT"
 
-python3 - "$REPO_ROOT/build/gulpfile.reh.ts" "$SCRIPT_DIR/build-web-runtime-macos-arm64.sh" "$SCRIPT_DIR/verify-packaged-web-extensions.sh" "$SCRIPT_DIR/copy-server-bundle.sh" "$SHELL_ROOT/docs/ARCHITECTURE-MODULAR-RUST.md" "$REPO_ROOT/src/vs/workbench/contrib/chat/browser/chatSetup/chatSetupContributions.ts" "$REPO_ROOT/src/vs/base/common/product.ts" "$REPO_ROOT/src/vs/code/browser/workbench/workbench.ts" "$REPO_ROOT/src/vs/workbench/services/host/browser/tauriWorkspaceNavigation.ts" "$REPO_ROOT/src/vs/workbench/services/host/test/browser/tauriWorkspaceNavigation.test.ts" <<'PY'
+python3 - "$REPO_ROOT/build/gulpfile.reh.ts" "$SCRIPT_DIR/build-web-runtime-macos-arm64.sh" "$SCRIPT_DIR/verify-packaged-web-extensions.sh" "$SCRIPT_DIR/copy-server-bundle.sh" "$SHELL_ROOT/docs/ARCHITECTURE-MODULAR-RUST.md" "$REPO_ROOT/src/vs/workbench/contrib/chat/browser/chatSetup/chatSetupContributions.ts" "$REPO_ROOT/src/vs/base/common/product.ts" "$REPO_ROOT/src/vs/code/browser/workbench/workbench.ts" "$REPO_ROOT/src/vs/workbench/services/host/browser/tauriWorkspaceNavigation.ts" "$SHELL_ROOT/workbench/tests/tauriWorkspaceNavigation.test.ts" <<'PY'
 from pathlib import Path
 import sys
 
