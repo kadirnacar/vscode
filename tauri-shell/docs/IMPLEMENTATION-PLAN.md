@@ -18,11 +18,10 @@ This document is the detailed execution checklist for the active production-rele
 ### P5.2 — Build and stage the exact Web/REH runtime
 
 - [ ] Run overlay/static validation and the Rust format/unit-test checks.
-- [ ] Run `./tauri-shell/scripts/build-web-runtime-macos-arm64.sh`; inspect the Workbench patcher changes in `git diff`.
-- [ ] Confirm `compile-web` and the `vscode-reh-web-darwin-arm64-min` package task complete in the required order.
-- [ ] Confirm packaged TypeScript browser `extension.js` and `typescript/tsserver.web.js` are present.
-- [ ] Confirm the REH launcher `--help` smoke test and package verifier pass.
-- [ ] Run `./tauri-shell/scripts/copy-server-bundle.sh`; verify source/staged `product.json` commit/version, launcher, Node runtime, `server-main.js`, `node_modules`, `extensions` and executable bits.
+- [x] Operator ran `./tauri-shell/scripts/build-web-runtime-macos-arm64.sh`; supplied output verifies 20 browser entrypoints and both required TypeScript web assets. The excerpt omits the `compile-web`/Gulp completion summaries and explicit launcher `--help` PASS line; retain the complete log to close those individual assertions.
+- [x] Operator ran `./tauri-shell/scripts/copy-server-bundle.sh`; 4,354 files were staged into Tauri resources and source/destination `product.json` identity matched at commit `4c4de530fa87e6f7391c3e7e89d96ed4446bbfaa`, version `1.152.0`. The staged `bin/code-server-oss` launcher is present and executable.
+- [ ] Inspect and record the Tauri Workbench patcher changes in `git diff`.
+- [ ] After pulling the latest overlay documentation commit, rebuild/restage and verify the REH commit identity equals the exact checkout HEAD for the final release input.
 - [ ] Record exact repository commit, REH commit/version, Node/pnpm versions and complete build logs.
 
 **Acceptance:** the staged REH server is built from the exact checkout commit, complete and identity-matched; no stale sibling package is selected.
