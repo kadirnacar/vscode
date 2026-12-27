@@ -6,7 +6,7 @@ const MAX_SECRET_KEY_BYTES: usize = 512;
 
 #[derive(Default)]
 pub(crate) struct SecretStorageState {
-    /// Serializes Keychain access and the shared secret-key index.
+    /// Serializes access to the native credential store and the shared secret-key index.
     operations: Mutex<()>,
 }
 
@@ -68,7 +68,7 @@ pub(crate) fn secret_storage_keys(
     platform::keys()
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
 mod platform {
     use keyring::{Entry, Error as KeyringError};
 
@@ -78,7 +78,7 @@ mod platform {
 
     fn entry(account: &str) -> Result<Entry, String> {
         Entry::new(SERVICE, account)
-            .map_err(|error| format!("Could not access the macOS Keychain entry: {error}"))
+            .map_err(|error| format!("Could not access the native credential-store entry: {error}"))
     }
 
     fn secret_account(key: &str) -> String {
@@ -89,7 +89,7 @@ mod platform {
         match entry(INDEX_ACCOUNT)?.get_password() {
             Ok(value) => {
                 let keys: Vec<String> = serde_json::from_str(&value)
-                    .map_err(|_| "The macOS Keychain secret index is invalid.".to_string())?;
+                    .map_err(|_| "The native credential-store secret index is invalid.".to_string())?;
                 for key in &keys {
                     super::validate_secret_key(key)?;
                 }
@@ -97,7 +97,7 @@ mod platform {
             }
             Err(KeyringError::NoEntry) => Ok(Vec::new()),
             Err(error) => Err(format!(
-                "Could not read the macOS Keychain secret index: {error}"
+                "Could not read the native credential-store secret index: {error}"
             )),
         }
     }
@@ -107,7 +107,7 @@ mod platform {
             .map_err(|error| format!("Could not serialize the secret index: {error}"))?;
         entry(INDEX_ACCOUNT)?
             .set_password(&value)
-            .map_err(|error| format!("Could not update the macOS Keychain secret index: {error}"))
+            .map_err(|error| format!("Could not update the native credential-store secret index: {error}"))
     }
 
     pub(super) fn get(key: &str) -> Result<Option<String>, String> {
@@ -115,7 +115,7 @@ mod platform {
             Ok(value) => Ok(Some(value)),
             Err(KeyringError::NoEntry) => Ok(None),
             Err(error) => Err(format!(
-                "Could not read an extension secret from the macOS Keychain: {error}"
+                "Could not read an extension secret from the native credential store: {error}"
             )),
         }
     }
@@ -125,7 +125,7 @@ mod platform {
         let is_new = !keys.iter().any(|existing| existing == key);
         let secret = entry(&secret_account(key))?;
         secret.set_password(value).map_err(|error| {
-            format!("Could not save an extension secret in the macOS Keychain: {error}")
+            format!("Could not save an extension secret in the native credential store: {error}")
         })?;
 
         if is_new {
@@ -145,7 +145,7 @@ mod platform {
             Ok(()) | Err(KeyringError::NoEntry) => {}
             Err(error) => {
                 return Err(format!(
-                    "Could not delete an extension secret from the macOS Keychain: {error}"
+                    "Could not delete an extension secret from the native credential store: {error}"
                 ));
             }
         }
@@ -164,22 +164,26 @@ mod platform {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
 mod platform {
+    fn unsupported() -> String {
+        "Native credential storage is not implemented for this operating system.".to_string()
+    }
+
     pub(super) fn get(_key: &str) -> Result<Option<String>, String> {
-        Err("Tauri Keychain secret storage is supported only on macOS.".to_string())
+        Err(unsupported())
     }
 
     pub(super) fn set(_key: &str, _value: &str) -> Result<(), String> {
-        Err("Tauri Keychain secret storage is supported only on macOS.".to_string())
+        Err(unsupported())
     }
 
     pub(super) fn delete(_key: &str) -> Result<(), String> {
-        Err("Tauri Keychain secret storage is supported only on macOS.".to_string())
+        Err(unsupported())
     }
 
     pub(super) fn keys() -> Result<Vec<String>, String> {
-        Err("Tauri Keychain secret storage is supported only on macOS.".to_string())
+        Err(unsupported())
     }
 }
 
