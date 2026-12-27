@@ -12,24 +12,34 @@ NAVIGATION_PATH = Path("src/vs/workbench/services/host/browser/tauriWorkspaceNav
 IMPORT_STATEMENT = "import { buildTauriWorkspaceNavigationUrl } from './tauriWorkspaceNavigation.js';"
 IMPORT_ANCHOR = "import { showBrowserToast } from './toasts.js';"
 ROUTE_ANCHOR = "\t\tif (tauri?.core?.invoke && !options?.forceReuseWindow) {"
+ROUTE_START = "\t\tif (tauri?.core?.invoke && options?.forceReuseWindow) {"
+ROUTE_END = ROUTE_ANCHOR
+DIRECT_ROUTE_BODY = (
+    "\t\tif (tauri?.core?.invoke && options?.forceReuseWindow) {\n"
+    "\t\t\tconsole.info('[Code - OSS Tauri][Close Folder][host] forceReuseWindow route entered', { href: mainWindow.location.href });\n"
+    "\t\t\ttry {\n"
+    "\t\t\t\tconsole.info('[Code - OSS Tauri][Close Folder][host] parsing current workspace URL');\n"
+    "\t\t\t\tconst currentUrl = new URL(mainWindow.location.href);\n"
+    "\t\t\t\tconsole.info('[Code - OSS Tauri][Close Folder][host] preserving empty-window payload');\n"
+    "\t\t\t\tconst payload = this.preservePayload(true /* empty window */, options);\n"
+    "\t\t\t\tconsole.info('[Code - OSS Tauri][Close Folder][host] building empty-workspace URL', { hasPayload: !!payload });\n"
+    "\t\t\t\tconst targetUrl = buildTauriWorkspaceNavigationUrl(currentUrl, undefined, payload);\n"
+    "\t\t\t\tconsole.info('[Code - OSS Tauri][Close Folder][host] assigning empty-workspace URL', { href: targetUrl.toString() });\n"
+    "\t\t\t\tmainWindow.location.href = targetUrl.toString();\n"
+    "\t\t\t} catch (error) {\n"
+    "\t\t\t\tconsole.error('[Code - OSS Tauri][Close Folder][host] direct navigation failed before URL assignment', error);\n"
+    "\t\t\t\tthrow error;\n"
+    "\t\t\t}\n"
+    "\t\t\treturn;\n"
+    "\t\t}\n"
+)
 ROUTE_REPLACEMENT = (
     f"\t\t// {MARKER}\n"
     "\t\t// TAURI_CLOSE_FOLDER_HOST_ROUTE_TRACE_V0_0_78\n"
     "\t\t// File -> Close Folder is the force-reuse empty-window request.\n"
-    "\t\t// Navigate this\n"
-    "\t\t// WKWebView directly without awaiting shutdown storage flush; do not depend on WorkspaceProvider's cached\n"
-    "\t\t// initial URL workspace to decide whether the transition is needed.\n"
-    "\t\tif (tauri?.core?.invoke && options?.forceReuseWindow) {\n"
-    "\t\t\tconsole.info('[Code - OSS Tauri][Close Folder][host] forceReuseWindow route entered', { href: mainWindow.location.href });\n"
-    "\t\t\tconst targetUrl = buildTauriWorkspaceNavigationUrl(\n"
-    "\t\t\t\tnew URL(mainWindow.location.href),\n"
-    "\t\t\t\tundefined,\n"
-    "\t\t\t\tthis.preservePayload(true /* empty window */, options)\n"
-    "\t\t\t);\n"
-    "\t\t\tconsole.info('[Code - OSS Tauri][Close Folder][host] assigning empty-workspace URL', { href: targetUrl.toString() });\n"
-    "\t\t\tmainWindow.location.href = targetUrl.toString();\n"
-    "\t\t\treturn;\n"
-    "\t\t}\n"
+    "\t\t// Replace the active WKWebView directly; do not await the shutdown storage flush.\n"
+    "\t\t// The token-preserving URL helper retains the current REH origin and connection token.\n"
+    + DIRECT_ROUTE_BODY
     + ROUTE_ANCHOR
 )
 
@@ -63,17 +73,40 @@ def main() -> int:
         raise SystemExit("[FAIL] BrowserHostService prerequisites changed: " + "; ".join(missing))
 
     if MARKER in source:
-        expected = (
-            IMPORT_STATEMENT,
-            "if (tauri?.core?.invoke && options?.forceReuseWindow)",
-            "buildTauriWorkspaceNavigationUrl(",
-            "this.preservePayload(true /* empty window */, options)",
-            "mainWindow.location.href = targetUrl.toString();",
-        )
-        absent = [value for value in expected if value not in source]
-        if absent:
-            raise SystemExit("[FAIL] Close Folder host-route marker exists but implementation is incomplete: " + "; ".join(absent))
-        print(f"[SKIP] {MARKER} is already applied.")
+        start_count = source.count(ROUTE_START)
+        end_count = source.count(ROUTE_END)
+        if start_count != 1 or end_count != 1:
+            raise SystemExit(
+                f"[FAIL] {MARKER} exists but the force-reuse route boundaries are ambiguous: "
+                f"start={start_count}, end={end_count}"
+            )
+        route_start = source.index(ROUTE_START)
+        route_end = source.index(ROUTE_END, route_start)
+        if route_end <= route_start:
+            raise SystemExit(f"[FAIL] {MARKER} has an invalid force-reuse route boundary.")
+
+        existing_route = source[route_start:route_end]
+        if "await this.handleExpectedShutdown(ShutdownReason.LOAD)" in existing_route:
+            # Migrate old marker-tagged source. The marker alone is not proof that
+            # the direct-navigation implementation is present.
+            source = source[:route_start] + DIRECT_ROUTE_BODY + source[route_end:]
+            target.write_text(source, encoding="utf-8")
+            print(f"[PASS] Migrated legacy {MARKER} route; removed the awaited LOAD storage flush.")
+        else:
+            expected = (
+                "console.info('[Code - OSS Tauri][Close Folder][host] parsing current workspace URL')",
+                "console.info('[Code - OSS Tauri][Close Folder][host] preserving empty-window payload')",
+                "buildTauriWorkspaceNavigationUrl(currentUrl, undefined, payload)",
+                "mainWindow.location.href = targetUrl.toString();",
+                "direct navigation failed before URL assignment",
+            )
+            absent = [value for value in expected if value not in existing_route]
+            if absent:
+                raise SystemExit(
+                    f"[FAIL] {MARKER} exists but its direct-navigation implementation is incomplete: "
+                    + "; ".join(absent)
+                )
+            print(f"[SKIP] {MARKER} direct-navigation implementation is already applied.")
         return 0
 
     if IMPORT_STATEMENT not in source:
