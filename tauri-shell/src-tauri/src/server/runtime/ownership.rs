@@ -39,6 +39,7 @@ impl RuntimeLock {
         {
             let file = OpenOptions::new()
                 .create(true)
+                .truncate(false)
                 .read(true)
                 .write(true)
                 .open(path)?;
@@ -532,7 +533,7 @@ fn terminate_process_group_inner(
     if wait_for_process_group_exit(
         process_group,
         PROCESS_KILL_GRACE,
-        launcher_to_reap.as_deref_mut(),
+        launcher_to_reap,
     ) {
         Ok(())
     } else {
