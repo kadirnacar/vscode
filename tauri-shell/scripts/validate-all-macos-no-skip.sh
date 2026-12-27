@@ -25,10 +25,31 @@ CURRENT_BRANCH="$(git branch --show-current)"
 EXPECTED_COMMIT="$(git rev-parse HEAD)"
 [[ -n "$EXPECTED_COMMIT" ]] || fail "Could not resolve checkout HEAD."
 
-for executable in git node corepack python3 rustc cargo rustup lipo security; do
+for executable in git node corepack python3 rustc cargo rustup lipo security codesign xcrun spctl hdiutil shasum; do
   command -v "$executable" >/dev/null 2>&1 || fail "Required command is missing: $executable"
 done
 cargo tauri --version >/dev/null 2>&1 || fail "Tauri CLI is missing. Install the Tauri v2 CLI before running this pipeline."
+
+validate_release_signing_environment() {
+  local identity identities api_complete apple_id_complete
+  identity="${APPLE_SIGNING_IDENTITY:-}"
+  [[ "$identity" == "Developer ID Application:"* ]] || fail "APPLE_SIGNING_IDENTITY must be a Developer ID Application identity."
+  identities="$(security find-identity -v -p codesigning 2>/dev/null)" || fail "Could not enumerate valid macOS code-signing identities."
+  printf '%s\n' "$identities" | grep -F "\"$identity\"" >/dev/null || fail "APPLE_SIGNING_IDENTITY is not present among valid installed codesigning identities."
+
+  api_complete=no
+  if [[ -n "${APPLE_API_KEY:-}" && -n "${APPLE_API_ISSUER:-}" && -n "${APPLE_API_KEY_PATH:-}" && -r "${APPLE_API_KEY_PATH:-}" ]]; then
+    api_complete=yes
+  fi
+  apple_id_complete=no
+  if [[ -n "${APPLE_ID:-}" && -n "${APPLE_PASSWORD:-}" && -n "${APPLE_TEAM_ID:-}" ]]; then
+    apple_id_complete=yes
+  fi
+  [[ "$api_complete" == yes || "$apple_id_complete" == yes ]] || fail "Set a complete Apple notarization credential tuple: APPLE_API_KEY/APPLE_API_ISSUER/APPLE_API_KEY_PATH or APPLE_ID/APPLE_PASSWORD/APPLE_TEAM_ID."
+  pass "Developer ID Application identity and a complete notarization credential set are available (values not displayed)."
+}
+
+validate_release_signing_environment
 
 EXPECTED_NODE="$(tr -d '[:space:]' < "$REPO_ROOT/.nvmrc")"
 ACTUAL_NODE="$(node -p 'process.versions.node')"
@@ -226,7 +247,7 @@ find_release_app() {
   if [[ "$target_root" != /* ]]; then
     target_root="$REPO_ROOT/$target_root"
   fi
-  local app_dir="$target_root/release/bundle/macos"
+  local app_dir="$target_root/aarch64-apple-darwin/release/bundle/macos"
   [[ -d "$app_dir" ]] || fail "Tauri release app bundle directory is missing: $app_dir"
   RELEASE_APP=""
   while IFS= read -r candidate; do
@@ -238,6 +259,24 @@ find_release_app() {
   done < <(find "$app_dir" -maxdepth 1 -type d -name '*.app' -prune -print)
   [[ -n "$RELEASE_APP" ]] || fail "Could not find a bundled app with identifier $BUNDLE_ID."
   printf '[PASS] Release app bundle: %s\n' "$RELEASE_APP"
+}
+
+find_release_dmg() {
+  local target_root dmg_dir candidate count
+  target_root="${CARGO_TARGET_DIR:-$TAURI_ROOT/target}"
+  if [[ "$target_root" != /* ]]; then
+    target_root="$REPO_ROOT/$target_root"
+  fi
+  dmg_dir="$target_root/aarch64-apple-darwin/release/bundle/dmg"
+  [[ -d "$dmg_dir" ]] || fail "Tauri release DMG directory is missing: $dmg_dir"
+  RELEASE_DMG=""
+  count=0
+  while IFS= read -r candidate; do
+    RELEASE_DMG="$candidate"
+    count=$((count + 1))
+  done < <(find "$dmg_dir" -maxdepth 1 -type f -name '*.dmg' -print)
+  [[ "$count" -eq 1 ]] || fail "Expected exactly one release DMG in $dmg_dir; found $count."
+  printf '[PASS] Release DMG: %s\n' "$RELEASE_DMG"
 }
 
 info "Starting strict full validation for $EXPECTED_BRANCH @ $EXPECTED_COMMIT"
@@ -298,10 +337,13 @@ run_test_step "Full web integration suites" "$REPO_ROOT/scripts/test-web-integra
 run_test_step "Agent Host end-to-end suites (skip flags cleared)" "$REPO_ROOT/scripts/test-agent-host-e2e.sh"
 run_test_step "Documentation release tests" "$REPO_ROOT/scripts/test-documentation.sh"
 
-run_step "Build the production macOS Tauri app bundle" bash -c 'cd "$1" && cargo tauri build --bundles app' _ "$TAURI_ROOT"
+run_step "Build production macOS Apple Silicon .app and .dmg bundles" bash -c 'cd "$1" && cargo tauri build --target aarch64-apple-darwin --bundles app,dmg' _ "$TAURI_ROOT"
 find_release_app
-run_step "Verify production app and embedded REH package integrity" "$SCRIPT_DIR/verify-release-bundle.sh" "$RELEASE_APP" "$TAURI_ROOT/resources/vscode-server-web"
+find_release_dmg
+run_step "Verify production app bundle and embedded REH integrity" "$SCRIPT_DIR/verify-release-bundle.sh" "$RELEASE_APP" "$TAURI_ROOT/resources/vscode-server-web"
+run_step "Sign, notarize and staple the final DMG separately" python3 "$SCRIPT_DIR/notarize-macos-release-dmg.py" "$RELEASE_DMG"
+run_step "Verify app/DMG signatures, notarization, Gatekeeper and release manifest" python3 "$SCRIPT_DIR/verify-macos-release-artifacts.py" "$RELEASE_APP" "$RELEASE_DMG" "$TAURI_ROOT/resources/vscode-server-web"
 
 info "All configured validation and test stages completed."
 printf '[PASS] STRICT NO-SKIP VALIDATION COMPLETE\n'
-printf 'Branch: %s\nCommit: %s\nLogs: %s\nApp bundle: %s\n' "$CURRENT_BRANCH" "$EXPECTED_COMMIT" "$LOG_DIR" "$RELEASE_APP"
+printf 'Branch: %s\nCommit: %s\nLogs: %s\nApp bundle: %s\nDMG: %s\nManifest: %s/release-manifest.json\n' "$CURRENT_BRANCH" "$EXPECTED_COMMIT" "$LOG_DIR" "$RELEASE_APP" "$RELEASE_DMG" "$(dirname "$RELEASE_DMG")"
