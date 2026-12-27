@@ -8,6 +8,7 @@ use std::process::{Child, Command};
 #[cfg(unix)]
 use super::lifecycle::wait_for_process_group_exit;
 use super::{PROCESS_KILL_GRACE, PROCESS_TERM_GRACE};
+use crate::server::file_lock::{try_lock_exclusive, unlock_exclusive};
 use crate::server::profile::set_file_permissions_private;
 
 pub(crate) struct RuntimeLock {
@@ -57,17 +58,7 @@ impl RuntimeLock {
                 return Err(io::Error::last_os_error());
             }
 
-            if unsafe { libc::flock(fd, libc::LOCK_EX | libc::LOCK_NB) } == -1 {
-                let error = io::Error::last_os_error();
-                let code = error.raw_os_error();
-                if code == Some(libc::EWOULDBLOCK) || code == Some(libc::EAGAIN) {
-                    return Err(io::Error::new(
-                        io::ErrorKind::WouldBlock,
-                        "another application instance holds the runtime lock",
-                    ));
-                }
-                return Err(error);
-            }
+            try_lock_exclusive(&file, "another application instance holds the runtime lock")?;
 
             let mut lock = Self { file };
             if recover {
@@ -225,8 +216,7 @@ impl Drop for RuntimeLock {
         // Explicitly unlock before closing. A descriptor may briefly have been
         // inherited by a child between fork and exec despite FD_CLOEXEC; LOCK_UN
         // releases the shared flock state for every descriptor alias.
-        if unsafe { libc::flock(self.file.as_raw_fd(), libc::LOCK_UN) } == -1 {
-            let error = io::Error::last_os_error();
+        if let Err(error) = unlock_exclusive(&self.file) {
             eprintln!("Could not explicitly release runtime lock: {error}");
         }
     }
