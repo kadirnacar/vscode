@@ -1,56 +1,68 @@
-# Production release bundle integrity
+# Production macOS release artifact integrity
 
-## Purpose
+## Embedded runtime contract
 
-The production Tauri app must be self-contained. It must not resolve a server from a developer checkout, an environment override, or a stale build directory. The VS Code Web/REH server must be embedded at:
+The production application must be self-contained. Its VS Code Web/REH server is embedded at:
 
+\`\`\`text
 Code - OSS (Tauri).app/Contents/Resources/resources/vscode-server-web/
+\`\`\`
 
-## Build-time gate
+A release build must not resolve the server from a developer checkout, sibling Gulp output, environment override or stale build directory. Production runtime resolution uses only the bundled Tauri resource directory.
 
-src-tauri/build.rs reads the staged resources/vscode-server-web/product.json and captures its commit/version into the Rust binary. Release builds fail before bundling unless all required package inputs exist:
+## Build-time and runtime identity
 
-- bin/code-server-oss and node are regular executable files.
-- out/server-main.js is a regular file loaded by Node; it does not need an executable bit.
-- node_modules/ and extensions/ exist.
-- The package has valid commit and version metadata.
-- Copilot Chat extension files and all Copilot-related `product.json` registrations are preserved from the upstream REH package.
-- The release target is macos/aarch64, and the Node runtime contains arm64.
+The staged package is:
 
-## Runtime gate
+\`\`\`text
+tauri-shell/src-tauri/resources/vscode-server-web/
+\`\`\`
 
-Debug builds retain their adjacent Web/REH development lookup and explicit VSCODE_TAURI_SERVER_DIR support. The selected package is checked against the identity captured from the staged resource directory.
+Its \`product.json\` commit/version are captured by the Tauri build and checked at runtime. The staged and embedded package identities must match each other and the source checkout used to create the package.
 
-Release builds:
-- Reject VSCODE_TAURI_SERVER_DIR.
-- Do not search the source checkout or sibling build directories.
-- Resolve only Tauri's application resource directory plus resources/vscode-server-web.
-- Reject a resource path that canonicalizes outside the app resource directory.
-- Compare the runtime package's commit/version with the values embedded at compile time.
-- Check launcher and Node executable permissions and required server files before spawning.
+Required package content includes:
 
-## Verify a produced .app
+- Executable \`bin/code-server-oss\` launcher and \`node\` runtime.
+- Regular \`out/server-main.js\`.
+- \`node_modules/\` and \`extensions/\`.
+- Valid \`product.json\` commit and version.
+- Required packaged browser extension entrypoints and TypeScript web worker.
+- arm64 architecture for the app executable and packaged Node runtime.
 
-After building on macOS Apple Silicon:
+Upstream Copilot Chat and built-in Chat/Agents product metadata remain as provided by the fork; the Tauri packaging path must not silently rewrite or exclude them.
 
-    cd /Volumes/Veri/github/vscode-tauri-port
-    ./tauri-shell/scripts/verify-release-bundle.sh "tauri-shell/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Code - OSS (Tauri).app"
+## Signing and notarization
 
-The verifier compares the packaged identity to the staged source, checks arm64 architecture for the app executable and embedded Node runtime, requires executable permissions only on the launcher and Node runtime, checks out/server-main.js as a regular file, confirms required directories, and runs the packaged browser-entrypoint verifier.
+- Sign the app using a valid **Developer ID Application** identity with hardened runtime.
+- Tauri's macOS release build handles app signing and app notarization when the required Apple signing and notarization environment is present.
+- The resulting DMG is a separate distribution artifact: sign it independently with the same Developer ID Application identity, submit it separately using \`notarytool\`, then staple and validate its own ticket.
+- Run \`codesign --verify --deep --strict\` on the app and strict signature verification on the DMG.
+- Run \`xcrun stapler validate\` on both the app and DMG.
+- Run Gatekeeper assessment for app execution and DMG opening, plus \`hdiutil verify\` for the disk image.
 
-## Operator acceptance
+## Build and verification commands
 
-On the target Mac, run:
+On macOS Apple Silicon, with the staged package and required credentials available:
 
-    ./tauri-shell/scripts/validate-overlay.sh
-    ./tauri-shell/scripts/copy-server-bundle.sh
-    cd tauri-shell/src-tauri
-    cargo test
-    cd ..
-    cargo tauri build --target aarch64-apple-darwin
-    cd ../..
-    ./tauri-shell/scripts/verify-release-bundle.sh "tauri-shell/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Code - OSS (Tauri).app"
+\`\`\`bash
+./tauri-shell/scripts/validate-all-macos-no-skip.sh
+\`\`\`
 
-Then install and launch the .app on the development Mac and on a clean Apple Silicon Mac without the VS Code source checkout present.
+The strict runner builds both bundles for \`aarch64-apple-darwin\`, runs the existing embedded-runtime verifier, separately signs/notarizes/staples the DMG, and runs the final artifact verifier.
 
-This gate does not replace later code signing, notarization, Gatekeeper, or clean-machine acceptance.
+The final verifier is also available for a previously generated pair:
+
+\`\`\`bash
+./tauri-shell/scripts/verify-macos-release-artifacts.sh \\
+  "tauri-shell/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Code - OSS (Tauri).app" \\
+  "tauri-shell/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/Code - OSS (Tauri).dmg" \\
+  "tauri-shell/src-tauri/resources/vscode-server-web"
+\`\`\`
+
+It checks app and Node architectures, bundle metadata, strict Developer ID signature, team/hardened-runtime evidence, notarization tickets, Gatekeeper assessments, DMG integrity and exact staged/embedded REH identity. It writes a JSON manifest plus SHA-256 checksum files beside the DMG. It does not submit artifacts to Apple; notarization submission is the separate DMG script and Tauri app-build step.
+
+## Clean-machine and data-preservation acceptance
+
+Install the final signed/notarized DMG on a clean supported Apple Silicon Mac with no source checkout or sibling REH package. Confirm the embedded server is sufficient for startup. Then exercise ordinary launch/quit, upgrade, downgrade/rollback and uninstall. Confirm settings, workspaces, extensions and Keychain-backed authentication survive supported upgrades, and unrelated projects or other VS Code profiles are not removed. Capture OS version, artifact hashes, source/REH identity and logs.
+
+A valid signature or successful developer-machine launch is not a substitute for this acceptance.
