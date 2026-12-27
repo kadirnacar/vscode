@@ -14,7 +14,7 @@ The script targets macOS Apple Silicon and the branch feat/tauri-shell-clean-sta
 
 The test stages include:
 
-- Rust format, Clippy, all Cargo targets with --include-ignored, and documentation tests with --include-ignored.
+- Rust format, Clippy and all Cargo targets with --include-ignored. Rust documentation tests run with --include-ignored only when Cargo metadata declares a library/proc-macro doctest target; a binary-only Tauri package reports this stage as not applicable rather than failing or inventing a library target.
 - VS Code client, unit-test and build-tool typechecks plus declaration/security/layer checks.
 - Build-tool tests, Node unit tests and the complete browser unit suite (Chromium, Firefox and WebKit).
 - Electron unit tests, desktop integration, remote integration, web integration, Agent Host end-to-end tests and documentation release tests.
