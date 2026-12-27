@@ -47,7 +47,7 @@ REQUIRED = (
     NEW_WINDOW_MARKER,
     "private async doOpenEmptyWindow(options?: IOpenEmptyWindowOptions)",
     "options?.forceReuseWindow",
-    "buildTauriWorkspaceNavigationUrl(",
+    ROUTE_ANCHOR,
 )
 
 
