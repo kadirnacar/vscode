@@ -12,9 +12,9 @@ pub(crate) use ownership::{verify_active_runtime_lock, RuntimeLock};
 #[cfg(test)]
 pub(crate) use ownership::{parse_runtime_record, process_entry_matches_record, RuntimeRecord};
 pub(crate) use process::ServerProcess;
+pub(crate) use readiness::wait_for_tcp_listener;
 #[cfg(test)]
 pub(crate) use readiness::{parse_listening_port, parse_port_token};
-pub(crate) use readiness::wait_for_tcp_listener;
 
 pub(crate) const STARTUP_TIMEOUT: Duration = Duration::from_secs(60);
 const PROCESS_TERM_GRACE: Duration = Duration::from_secs(3);
