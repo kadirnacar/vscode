@@ -1,3 +1,10 @@
+## v0.0.111 — record successful remote pnpm NodeWorker diagnostics
+
+- Record the operator-reported successful `diagnose-remote-pnpm-hook.sh` run, covering direct hook smoke, CommonJS/ESM/real `nativeBuildEnv.ts` worker probes and the remote frozen-lockfile install.
+- Record that the previous `ERR_PNPM_PNPMFILE_FAIL / Broken pipe (os error 32)` did not reproduce; no package-manager, pinned runtime, hook or lockfile workaround was applied.
+- Keep the root workspace frozen-lockfile install and Web/REH build as separate pending gates.
+- Update the Phase 5 roadmap, implementation checklist, validation evidence and README current status.
+
 ## v0.0.110 — reset the active plan to production release phases
 
 - Replace the legacy multi-phase implementation backlog with the active Phase 5 production packaging/release, Phase 6 Linux/Windows ports and Phase 7 GitHub Release sequence.
