@@ -2,7 +2,7 @@
 
 **Authoritative plan:** this file defines the only active development phases and their acceptance gates. Historical implementation and operator evidence are retained in the linked architecture, changelog, validation and acceptance documents; they are not an active pre-release backlog.
 
-**Roadmap revision:** 0.0.112  
+**Roadmap revision:** 0.0.113  
 **Branch:** `feat/tauri-shell-clean-start`  
 **Repository:** https://github.com/kadirnacar/vscode  
 **Target sequence:** macOS Apple Silicon production release → Linux/Windows ports → GitHub Release publication  
@@ -28,19 +28,16 @@ Phases 0–3 describe completed implementation history and accepted product beha
 
 ## Phase 5 — Production packaging and release
 
-**Current phase.** The isolated remote pnpm NodeWorker diagnostic and standalone remote frozen-lockfile install passed according to the operator. However, the subsequent root `corepack pnpm install --frozen-lockfile` attempt **failed** in the root `postinstall.ts`: it started the two native installs in parallel, the `build` install completed, and the nested `remote` install failed while running `remote/.pnpmfile.mjs` (`ERR_PNPM_PNPMFILE_FAIL`). The supplied output does not include the full inner hook exception, so the failure's root cause is not yet established. A standalone remote install does not cover this root-postinstall/parallel execution path.
-
-`postinstall.ts` already supports `VSCODE_SEQUENTIAL_NATIVE_INSTALLS` to run native installs one at a time. The next controlled test is to retry the root install sequentially while explicitly exporting the frozen-lockfile setting to nested installs. Keep the pinned pnpm version at `12.26.0`; do not bypass hooks, change toolchain pins, or rewrite lockfiles.
+**Current phase.** The standalone remote NodeWorker diagnostic and remote frozen-lockfile install passed, and the root `corepack pnpm install --frozen-lockfile` has now also completed successfully on a subsequent operator run (2026-12-28) using the pinned pnpm `12.26.0`. The earlier root `ERR_PNPM_PNPMFILE_FAIL` did not reproduce. The successful output reports all three project scripts ran, the lockfile passed supply-chain policy checks, and resolution was skipped because the lockfile was up to date. The operator did not state whether `VSCODE_SEQUENTIAL_NATIVE_INSTALLS` was set, so no sequential-mode claim or root-cause conclusion is made. Keep pinned tool versions and lockfiles unchanged.
 
 ### 5.1 — Reproducible Web/REH inputs
 
 - [x] Run the isolated CommonJS, minimal ESM and real `nativeBuildEnv.ts` NodeWorker probes; operator reports the diagnostic command completed successfully and the real remote frozen-lockfile install passed.
 - [x] Re-run the real remote frozen-lockfile install successfully. The previous Broken pipe failure did not reproduce in this run; no hook/toolchain/lockfile workaround was introduced.
-- [x] Attempt the root workspace `corepack pnpm install --frozen-lockfile`; operator result: **FAIL** in `postinstall.ts` during the parallel native-install path (`build` finished, nested `remote` pnpmfile hook failed). This is failure evidence, not gate acceptance.
-- [ ] Retry root installation with `VSCODE_SEQUENTIAL_NATIVE_INSTALLS=1` and `PNPM_CONFIG_FROZEN_LOCKFILE=true`; require both nested roots and the root command to exit zero without changing committed lockfiles.
-- [ ] Apply the Tauri Workbench integrations using the repository-owned patchers and inspect the resulting source diff.
-- [ ] Run `pnpm run compile-web` before the macOS Web/REH package task; confirm the TypeScript browser entry and `typescript/tsserver.web.js` are included.
-- [ ] Build the Web/REH server from the exact checkout commit, stage it with `copy-server-bundle.sh`, and verify staged identity, launcher, Node runtime, server entrypoint, browser extensions and executable permissions.
+- [x] Record the initial root workspace `corepack pnpm install --frozen-lockfile` failure in `postinstall.ts` (parallel `build`/`remote` native installs; nested remote hook failed) as non-reproducing failure evidence.
+- [x] Re-run `corepack pnpm install --frozen-lockfile`; operator reports **PASS** with pnpm `12.26.0`, all three project scripts completed, supply-chain lockfile checks passed, and resolution was skipped because the lockfile was up to date. The operator did not specify whether sequential mode was enabled; no root-cause or sequential-mode claim is made.
+- [ ] Run `./tauri-shell/scripts/build-web-runtime-macos-arm64.sh`; inspect the Tauri Workbench patcher changes in `git diff`, confirm `compile-web`, REH Gulp packaging, browser-entry verification and launcher smoke all pass.
+- [ ] Run `./tauri-shell/scripts/copy-server-bundle.sh`; verify staged `product.json` commit/version identity, launcher, Node runtime, server entrypoint, browser extensions and executable permissions.
 - [ ] Record source commit, REH commit/version, Node/pnpm versions and build logs. The staged REH `product.json.commit` must match the source checkout commit.
 
 ### 5.2 — macOS Apple Silicon application and DMG
