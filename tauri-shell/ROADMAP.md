@@ -2,7 +2,7 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.97  
+**Roadmap revision:** 0.0.98  
 **Baseline branch:** feat/tauri-shell-clean-start  
 **Latest operator-verified source baseline before v0.0.65:** 767205387302580d0c20d8ec740b91298736f197  
 **Audit date:** 2026-12-27  
@@ -10,9 +10,9 @@
 
 ---
 
-## Current focus — empty-workspace navigation and Workbench bootstrap (v0.0.83)
+## Current focus — empty-workspace navigation and Workbench bootstrap (v0.0.98)
 
-The same-WebView route reaches `/?ew=true`, but the operator's current macOS runtime remains white. The Workbench module loads and its configuration/authentication cookie are present, yet `code/willStartWorkbench` and `.monaco-workbench` are absent. This localizes the unresolved startup to BrowserMain's asynchronous service initialization before Workbench construction; the exact pending await is not yet known. v0.0.83 consolidates workspace navigation and adds Tauri-only startup-stage timing plus focused tests. See [WORKBENCH-WORKSPACE-NAVIGATION.md](docs/WORKBENCH-WORKSPACE-NAVIGATION.md).
+The same-WebView route reaches `/?ew=true`, but the operator's current macOS runtime remains white. The latest 2026-12-27 trace shows `workspaceService.initialize` completes while `storageService.initialize` remains pending. Source inspection shows `BrowserStorageService.doInitialize()` waits for application, application-shared, profile and workspace storage initialization together; the outer trace cannot identify which database open or cache read is pending. v0.0.98 adds Tauri-only timings around each storage scope's IndexedDB open and cache load, including the default-profile dependency on application storage. No timeout, in-memory fallback or storage reset is introduced. See [WORKBENCH-WORKSPACE-NAVIGATION.md](docs/WORKBENCH-WORKSPACE-NAVIGATION.md).
 
 The strict macOS dependency-install failure persists after serializing the build and remote native pnpm roots. The direct Node smoke test of remote/.pnpmfile.mjs and hooks.updateConfig({}) passes, but the actual pnpm install still fails with ERR_PNPM_PNPMFILE_FAIL / Broken pipe (os error 32). pnpm 12.26.0 source shows that a broken pipe may arise while the CLI writes a request to its NodeWorker stdin; this indicates that the worker closed before accepting the request, rather than proving the hook body threw. v0.0.97 restores normal postinstall scheduling and adds minimal CommonJS, ESM, and real-TypeScript-import NodeWorker probes to diagnose-remote-pnpm-hook.sh. The operator must run the expanded diagnostic and share its probe matrix before a hook bypass or environment change is considered. The v0.0.95 STEP 18 source corrections remain in place and await operator validation.
 
@@ -414,16 +414,17 @@ The original upstream `workbench.action.newWindow` Action2 and its MenuRegistry 
 
 ## 2.20 Empty-workspace navigation and Workbench bootstrap diagnosis (v0.0.83)
 
-**Status: IMPLEMENTED; operator validation pending.**
+**Status: IMPLEMENTED; storage substage diagnosis IN PROGRESS (v0.0.98).**
 
-The direct route reaches the authenticated REH origin with `ew=true`, but the new Workbench remains blank. The evidence shows `code/didLoadWorkbenchMain` and valid server configuration/cookie, but no `code/willStartWorkbench` or `.monaco-workbench`. BrowserMain has not completed asynchronous service initialization and constructed the Workbench; the exact pending operation remains unknown.
+The direct route reaches the authenticated REH origin with `ew=true`, but the new Workbench remains blank. The latest trace establishes that `workspaceService.initialize` completes and `storageService.initialize` does not. `BrowserStorageService.doInitialize()` initializes four storage scopes concurrently, so the first blocked database-open or cache-load operation is not yet identified. v0.0.98 adds per-scope timings without altering storage behavior.
 
 - [x] Consolidate Tauri empty-workspace and New Window routing into one idempotent patcher.
 - [x] Remove action-specific native-menu tracing; preserve standard `MenuItemAction.run().catch(...)`.
 - [x] Add focused route URL and startup-stage helper tests.
 - [x] Add Tauri-only timings for BrowserMain, IndexedDB, profile, workspace/storage and user-data stages.
-- [ ] Run static validation, native-menu contract validation, Rust checks and Web/REH build.
-- [ ] Capture stage output after File → Close Folder and fix the first unresolved/failed await.
+- [ ] Run static validation and rebuild/restage the Web/REH package with v0.0.98 storage substage timings.
+- [x] Capture stage output after File → Close Folder; identify `storageService.initialize` as the unresolved outer stage while `workspaceService.initialize` completes.
+- [ ] Identify the first pending storage scope/database-open/cache-load stage and implement a narrow correction.
 - [ ] Verify the empty Workbench renders, another folder opens, and repeated navigation works in primary and secondary windows.
 
 See [WORKBENCH-WORKSPACE-NAVIGATION.md](docs/WORKBENCH-WORKSPACE-NAVIGATION.md) for the acceptance matrix.
@@ -797,7 +798,7 @@ Continue Phase 1. The immediate native-shell acceptance priority is shared-origi
 
 1. **Rust foundation — historical operator PASS:** earlier formatting/test results exist, but v0.0.83 does not change Rust sources. Use fresh output for any current release claim.
 2. **Shared-origin New Window — IMPLEMENTED; runtime acceptance pending:** preserve one shared REH server/origin and one lease per native Tauri process. Verify repeated launch, close-one, quit-last and orphan recovery.
-3. **Empty-workspace navigation — IMPLEMENTED; CURRENT RUNTIME FAIL:** route reaches `/?ew=true`; Workbench bootstrap stops before construction. The exact pending stage remains unknown. See §2.20 and [WORKBENCH-WORKSPACE-NAVIGATION.md](docs/WORKBENCH-WORKSPACE-NAVIGATION.md).
+3. **Empty-workspace navigation — IMPLEMENTED; CURRENT RUNTIME FAIL:** route reaches `/?ew=true`; `workspaceService.initialize` completes but `storageService.initialize` remains pending. v0.0.98 adds per-scope storage timings; next identify the exact IndexedDB open/cache load. See §2.20 and [WORKBENCH-WORKSPACE-NAVIGATION.md](docs/WORKBENCH-WORKSPACE-NAVIGATION.md).
 4. **Workbench startup diagnostics — IMPLEMENTED in v0.0.83:** stage instrumentation and helper tests have been added; local static validation and runtime logs are pending.
 5. **GitHub Authentication persistence — USER-VERIFIED PASS:** the operator reported persistence through a full application restart with the Keychain-backed provider.
 6. **Native menubar — PARTIAL USER-VERIFIED SMOKE:** preserve upstream actions, canonical File menu entries, action-token transport and standard action callback execution. Continue per-item macOS acceptance.

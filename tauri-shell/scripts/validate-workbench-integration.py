@@ -426,6 +426,7 @@ class BrowserHostService {
 with tempfile.TemporaryDirectory(prefix="tauri-workbench-startup-diagnostics-fixture-") as temp:
     root = Path(temp)
     (root / "src/vs/workbench/browser").mkdir(parents=True)
+    (root / "src/vs/workbench/services/storage/browser").mkdir(parents=True)
     (root / "tauri-shell/workbench/tests").mkdir(parents=True)
     (root / "tauri-shell/workbench").mkdir(exist_ok=True)
 
@@ -456,14 +457,62 @@ class BrowserMain {
 \t}
 }
 """, encoding="utf-8")
+
+    storage_service = root / "src/vs/workbench/services/storage/browser/storageService.ts"
+    storage_service.write_text(
+        """import { getActiveWindow } from '../../../../base/browser/dom.js';
+import { IndexedDBStorageDatabase } from './storageDatabase.js';
+class BrowserStorageService {
+\tprotected async doInitialize(): Promise<void> {
+\t\tawait Promises.settled([
+\t\t\tthis.createApplicationStorage(),
+\t\t\tthis.createApplicationSharedStorage(),
+\t\t\tthis.createProfileStorage(this.profileStorageProfile),
+\t\t\tthis.createWorkspaceStorage()
+\t\t]);
+\t}
+\tprivate async createApplicationStorage(): Promise<void> {
+\t\tconst applicationStorageIndexedDB = await IndexedDBStorageDatabase.createApplicationStorage(this.logService);
+\t\tthis.applicationStorageDatabase = this._register(applicationStorageIndexedDB);
+\t\tthis.applicationStorage = this._register(new Storage(this.applicationStorageDatabase));
+\t\tawait this.applicationStorage.init();
+\t}
+\tprivate async createApplicationSharedStorage(): Promise<void> {
+\t\tconst applicationSharedStorageIndexedDB = await IndexedDBStorageDatabase.createApplicationSharedStorage(this.logService);
+\t\tthis.applicationSharedStorageDatabase = this._register(applicationSharedStorageIndexedDB);
+\t\tthis.applicationSharedStorage = this._register(new Storage(this.applicationSharedStorageDatabase));
+\t\tawait this.applicationSharedStorage.init();
+\t}
+\tprivate async createProfileStorage(profile: IUserDataProfile): Promise<void> {
+\t\tif (isProfileUsingDefaultStorage(this.profileStorageProfile)) {
+\t\t\tconst { indexedDb: applicationStorageIndexedDB, storage: applicationStorage } = await this.applicationStoragePromise.p;
+\t\t\tthis.profileStorageDatabase = applicationStorageIndexedDB;
+\t\t\tthis.profileStorage = applicationStorage;
+\t\t} else {
+\t\t\tconst profileStorageIndexedDB = await IndexedDBStorageDatabase.createProfileStorage(this.profileStorageProfile, this.logService);
+\t\t\tthis.profileStorageDatabase = this.profileStorageDisposables.add(profileStorageIndexedDB);
+\t\t\tthis.profileStorage = this.profileStorageDisposables.add(new Storage(this.profileStorageDatabase));
+\t\t\tawait this.profileStorage.init();
+\t\t}
+\t}
+\tprivate async createWorkspaceStorage(): Promise<void> {
+\t\tconst workspaceStorageIndexedDB = await IndexedDBStorageDatabase.createWorkspaceStorage(this.workspace.id, this.logService);
+\t\tthis.workspaceStorageDatabase = this._register(workspaceStorageIndexedDB);
+\t\tthis.workspaceStorage = this._register(new Storage(this.workspaceStorageDatabase));
+\t\tawait this.workspaceStorage.init();
+\t}
+}
+""", encoding="utf-8")
+
     startup_script = SCRIPTS / "apply-tauri-workbench-startup-diagnostics.py"
     run_patcher(startup_script, root)
     instrumented = web_main.read_text(encoding="utf-8")
+    storage_instrumented = storage_service.read_text(encoding="utf-8")
     check("BrowserMain instrumentation records stages before Workbench construction",
           "TAURI_WORKBENCH_STARTUP_DIAGNOSTICS_V1" in instrumented
           and "runTauriStartupStage('initServices'" in instrumented
           and "runTauriStartupStage('domContentLoaded'" in instrumented)
-    check("startup trace includes IndexedDB, profile, workspace, storage and user data",
+    check("BrowserMain startup trace includes IndexedDB, profile, workspace, storage and user data",
           all(stage in instrumented for stage in (
               "runTauriStartupStage('indexedDB.open'",
               "runTauriStartupStage('profile.resolve'",
@@ -473,13 +522,35 @@ class BrowserMain {
               "runTauriStartupStage('workspaceService.initialize'",
               "runTauriStartupStage('storageService.initialize'",
           )))
+    check("storage instrumentation is Tauri-only and traces each IndexedDB open/cache load",
+          "TAURI_WORKBENCH_STORAGE_STARTUP_DIAGNOSTICS_V1" in storage_instrumented
+          and "const enabled = !!(mainWindow as Window & { __TAURI__?: unknown }).__TAURI__;" in storage_instrumented
+          and all(stage in storage_instrumented for stage in (
+              "storage.application.database.open",
+              "storage.application.cache.load",
+              "storage.applicationShared.database.open",
+              "storage.applicationShared.cache.load",
+              "storage.profile.waitForApplicationStorage",
+              "storage.profile.database.open",
+              "storage.profile.cache.load",
+              "storage.workspace.database.open",
+              "storage.workspace.cache.load",
+          )))
+    check("storage instrumentation wraps the real concurrent initialization calls",
+          all(token in storage_instrumented for token in (
+              "storage.application.initialize",
+              "storage.applicationShared.initialize",
+              "storage.profile.initialize",
+              "storage.workspace.initialize",
+          )))
     check("startup diagnostics are disabled for non-Tauri browser sessions",
           "const enabled = !!(mainWindow as Window & { __TAURI__?: unknown }).__TAURI__;" in instrumented
           and "if (!enabled)" in helper)
-    first_hash = hashlib.sha256(web_main.read_bytes()).hexdigest()
+    first_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in (web_main, storage_service)]
     run_patcher(startup_script, root)
-    check("Workbench startup diagnostics patcher is idempotent",
-          hashlib.sha256(web_main.read_bytes()).hexdigest() == first_hash)
+    second_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in (web_main, storage_service)]
+    check("Workbench and storage startup diagnostics patchers are idempotent",
+          first_hashes == second_hashes)
 
 with tempfile.TemporaryDirectory(prefix="tauri-keychain-secret-storage-fixture-") as temp:
     root = Path(temp)

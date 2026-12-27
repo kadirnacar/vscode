@@ -1,6 +1,6 @@
 # Workbench workspace navigation and empty-window startup
 
-**Status: IN PROGRESS — source consolidation and diagnostic tests added in overlay v0.0.83; operator validation and macOS runtime acceptance pending.**
+**Status: IN PROGRESS — v0.0.98 narrows the white-screen hang to BrowserStorageService initialization; the exact storage database operation and runtime correction remain pending.**
 
 ## Behavior contract
 
@@ -23,7 +23,14 @@ The operator's runtime reached `http://127.0.0.1:61939/?ew=true` after File → 
 - No `.monaco-workbench` element was created.
 - The supplied REH sample showed Extension Host exits with code 0 following graceful management-connection disconnects; it did not reproduce the earlier code 55 mismatch.
 
-This proves the empty route and initial Workbench module load occurred, but a new Workbench instance was not constructed. `BrowserMain.open()` waits for `initServices()` and DOM readiness before it creates `new Workbench(...)`. The evidence localizes the unresolved blank screen to the asynchronous BrowserMain bootstrap boundary, but does not identify the exact pending await. No timeout, storage reset or data-loss workaround is justified.
+The latest operator trace after File → Close Folder adds these completed/pending stages:
+
+- `domContentLoaded`, `indexedDB.open`, `profile.resolve` and `profile.bindToWorkspace` all complete.
+- `workspaceService.initialize` completes, including its Remote Agent management socket connection.
+- `storageService.initialize` starts but has no matching completion or failure.
+- The Workbench is therefore still not constructed; `code/willStartWorkbench` and `.monaco-workbench` remain absent in the previously supplied inspection.
+
+Source inspection of `BrowserStorageService.doInitialize()` shows four concurrent operations: application storage, application-shared storage, profile storage and workspace storage. Default profile storage also waits for the application-storage promise. Each operation opens an IndexedDB database and then loads its key/value cache. The existing outer trace cannot distinguish a blocked database open from a stalled cache read. No timeout, in-memory fallback, storage reset or data-loss workaround is justified.
 
 ## v0.0.83 implementation
 
@@ -38,13 +45,13 @@ This proves the empty route and initial Workbench module load occurred, but a ne
 
 After rebuilding Web/REH, find the last `[Code - OSS Tauri][Workbench startup]` stage that reports `started` without a matching `completed` or `failed`. This identifies the pending asynchronous operation. The stages include DOM readiness, IndexedDB setup, profile resolution/binding, workspace and storage services, and user-data initialization.
 
-A stage reporting `failed` must be diagnosed from its attached error. A stage reporting `started` but never completing requires a focused investigation of that operation. Do not clear IndexedDB, user-data, profile databases, Keychain items or shared server data as a diagnostic shortcut.
+A stage reporting `failed` must be diagnosed from its attached error. A stage reporting `started` but never completing requires a focused investigation of that operation. In v0.0.98 the Tauri build adds the following storage stages: `storage.application.database.open`, `storage.application.cache.load`, `storage.applicationShared.database.open`, `storage.applicationShared.cache.load`, `storage.profile.waitForApplicationStorage`, `storage.profile.database.open`, `storage.profile.cache.load`, `storage.workspace.database.open` and `storage.workspace.cache.load`. Also record the matching `*.initialize` wrapper lines. Do not clear IndexedDB, user-data, profile databases, Keychain items or shared server data as a diagnostic shortcut.
 
 ## Automated tests and static validation
 
 - `tauri-shell/workbench/tests/tauriWorkspaceNavigation.test.ts`: origin/token/unrelated query preservation, folder/workspace replacement and empty-route idempotence.
 - `tauri-shell/workbench/tests/tauriWorkbenchStartup.test.ts`: no logging outside Tauri, successful elapsed-time reporting and failure propagation.
-- `tauri-shell/scripts/validate-workbench-integration.py`: clean-checkout patcher fixtures and idempotence for navigation and startup instrumentation.
+- `tauri-shell/scripts/validate-workbench-integration.py`: clean-checkout patcher fixtures and idempotence for navigation, BrowserMain startup and per-scope storage instrumentation.
 - `tauri-shell/scripts/verify-native-menubar-contract.py`: canonical menu action wiring and separate-process New Window contract.
 
 ## macOS acceptance matrix

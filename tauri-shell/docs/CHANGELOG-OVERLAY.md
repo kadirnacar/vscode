@@ -1,3 +1,11 @@
+## v0.0.98 — identify the pending browser storage bootstrap operation
+
+- Record the operator's latest empty-workspace trace: workspace service initialization completes, while the outer storage service initialization remains pending.
+- Extend the Tauri-only startup diagnostics patcher to time application, application-shared, profile and workspace storage initialization independently.
+- Record each scope's IndexedDB database-open and key/value cache-load stage, including the default-profile wait on application storage.
+- Extend the clean-checkout integration fixture to verify all stages and patcher idempotence.
+- Preserve normal non-Tauri behavior and VS Code storage semantics; do not add timeouts, in-memory fallbacks or storage resets.
+
 ## v0.0.97 — isolate pnpm NodeWorker broken-pipe failures
 
 - Expand the remote pnpm diagnostic with three isolated pnpm 12.26.0 worker probes: CommonJS, minimal ESM, and ESM importing the real nativeBuildEnv.ts module.
