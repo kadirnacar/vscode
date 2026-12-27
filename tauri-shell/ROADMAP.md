@@ -2,7 +2,7 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.82  
+**Roadmap revision:** 0.0.95  
 **Baseline branch:** feat/tauri-shell-clean-start  
 **Latest operator-verified source baseline before v0.0.65:** 767205387302580d0c20d8ec740b91298736f197  
 **Audit date:** 2026-12-27  
@@ -13,6 +13,8 @@
 ## Current focus — empty-workspace navigation and Workbench bootstrap (v0.0.83)
 
 The same-WebView route reaches `/?ew=true`, but the operator's current macOS runtime remains white. The Workbench module loads and its configuration/authentication cookie are present, yet `code/willStartWorkbench` and `.monaco-workbench` are absent. This localizes the unresolved startup to BrowserMain's asynchronous service initialization before Workbench construction; the exact pending await is not yet known. v0.0.83 consolidates workspace navigation and adds Tauri-only startup-stage timing plus focused tests. See [WORKBENCH-WORKSPACE-NAVIGATION.md](docs/WORKBENCH-WORKSPACE-NAVIGATION.md).
+
+The latest strict macOS run (2026-12-27) stopped at STEP 18, the VS Code client TypeScript typecheck, on three source-signature errors. v0.0.95 corrects the Tauri external opener's boolean return contract, supplies the new optional authentication-change parameter at the Remote Agent Host provider call site and test constructor, and adds static regression checks. The operator must rerun STEP 18; this source change does not claim a TypeScript or full-pipeline PASS.
 
 - [x] Remove the superseded versioned workspace-route and action/menu tracing patchers.
 - [x] Preserve same-WebView empty-workspace navigation and separate-process New Window semantics in one patcher.
