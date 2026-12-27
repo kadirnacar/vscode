@@ -107,7 +107,7 @@ The current local Ad-Hoc app signature verification and DMG integrity check pass
 
 The Rust shell keeps one platform-neutral application/runtime model and delegates operating-system behavior to small native adapters. The shared model retains the established product behavior: one loopback REH origin and random connection token, one shared REH process across independent Tauri window processes, per-window leases, last-window shutdown, stable user-data and extension locations, and preservation of credentials across ordinary app replacement.
 
-Platform-specific services are separated around process-tree ownership and shutdown, inter-process locking, private profile/file permissions, credential storage, external URL launching, native menus and lifecycle events, notifications, filesystem associations, and application packaging. The shared file-lock implementation is in place, and target-specific native credential providers are configured. Existing macOS behavior stays on its current implementation path rather than being replaced by broad abstractions.
+Platform-specific services are separated around process-tree ownership and shutdown, inter-process locking, private profile/file permissions, credential storage, external URL launching, native menus and lifecycle events, notifications, filesystem associations, and application packaging. The shared file-lock implementation, target-specific native credential providers, Tauri opener integration and cross-platform New Window process launcher are now in place. Existing macOS behavior stays on its current implementation path rather than being replaced by broad abstractions.
 
 ### Linux port
 
@@ -119,7 +119,7 @@ The initial Windows target is x86_64 MSVC with Tauri/Wry and WebView2. The proce
 
 ### Porting order
 
-Implementation begins with the process/lock/profile/credential boundaries because these are the services that differ most from the existing macOS implementation. Shell integration and platform-specific bundle configuration follow. Linux and Windows share the platform-neutral runtime contract but keep distinct native service implementations; unsupported OS behavior must fail explicitly rather than falling through to a weaker generic process-kill or plaintext-secret path.
+Implementation began with the shared lock, credential and native command boundaries. The next engineering focus is the Windows process-tree supervisor and runtime recovery model, followed by Windows ACLs. Linux retains the Unix process-group model and needs its own Linux REH/Node staging and desktop package configuration. Native menu/lifecycle adaptation and per-platform resource configuration follow. Linux and Windows share the platform-neutral runtime contract but keep distinct native service implementations; unsupported OS behavior must fail explicitly rather than falling through to a weaker generic process-kill or plaintext-secret path.
 
 ## Phase 7 — GitHub Release publication
 
