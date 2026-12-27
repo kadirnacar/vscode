@@ -35,7 +35,7 @@ enum ServerMode {
 }
 
 enum StartupPreparation {
-    Ready(StartupContext),
+    Ready(Box<StartupContext>),
     Handled,
 }
 
@@ -65,7 +65,7 @@ pub(super) fn initialize(app: &mut App) -> SetupResult<()> {
         .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "main window not found"))?;
 
     match StartupContext::prepare(app, window)? {
-        StartupPreparation::Ready(context) => context.launch(app),
+        StartupPreparation::Ready(context) => (*context).launch(app),
         StartupPreparation::Handled => Ok(()),
     }
 }
@@ -223,7 +223,7 @@ impl StartupContext {
         };
         eprintln!("Using shared VS Code Workbench origin: http://127.0.0.1:{server_port}/");
 
-        Ok(StartupPreparation::Ready(Self {
+        Ok(StartupPreparation::Ready(Box::new(Self {
             window,
             server_dir,
             executable,
@@ -236,7 +236,7 @@ impl StartupContext {
             server_mode,
             instance_lease,
             initial_payload,
-        }))
+        })))
     }
 
     fn launch(self, app: &mut App) -> SetupResult<()> {
