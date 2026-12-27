@@ -12,10 +12,12 @@ pass() { echo "[PASS] $*"; }
 command -v python3 >/dev/null 2>&1 || fail 'python3 is required'
 
 for script in "$SCRIPT_DIR"/*.sh; do
-  [[ -x "$script" ]] || fail "Shell script is not executable: $script"
+  if [[ "$script" != "$SCRIPT_DIR/validate-overlay.sh" ]]; then
+    [[ -x "$script" ]] || fail "Operator shell script is not executable: $script"
+  fi
   bash -n "$script" || fail "Shell syntax: $script"
 done
-pass 'Shell script syntax and executable permissions'
+pass 'Shell script syntax and operator executable permissions (validator is Bash-invoked)'
 
 # Keep operator scripts compatible with the system Bash 3.2 shipped by macOS.
 if grep -Eq '\$\{[A-Za-z_][A-Za-z0-9_]*\^\^\}' "$SCRIPT_DIR/diagnose-server-startup.sh"; then
