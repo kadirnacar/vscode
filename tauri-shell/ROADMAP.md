@@ -2,7 +2,7 @@
 
 **Authoritative plan:** this file defines the only active development phases and their acceptance gates. Historical implementation and operator evidence are retained in the linked architecture, changelog, validation and acceptance documents; they are not an active pre-release backlog.
 
-**Roadmap revision:** 0.0.120  
+**Roadmap revision:** 0.0.121  
 **Branch:** `feat/tauri-shell-clean-start`  
 **Repository:** https://github.com/kadirnacar/vscode  
 **Target sequence:** macOS Apple Silicon production release → Linux/Windows ports → GitHub Release publication  
@@ -81,7 +81,9 @@ The current local Ad-Hoc app signature verification and DMG integrity check pass
 - [SKIPPED — operator decision] Repeat installation and launch on a separate clean Apple Silicon Mac. This is intentionally omitted for the current local Ad-Hoc build; it is not a PASS and is not a blocker for the requested local upgrade/rollback work.
 - [x] Verify on the development Mac that the app uses the embedded `Contents/Resources/resources/vscode-server-web/` package — operator PASS. [SKIPPED — operator decision] Repeat the no-checkout/no-sibling-fallback proof on a separate clean Mac for this local Ad-Hoc build.
 - [x] Verify folder opening and normal editor/terminal use on the development Mac — operator PASS. [ ] Separately verify Finder/Launch Services opening, native menus/dialogs, Dock/window behavior, notifications and Cmd+Q process cleanup as part of the broader lifecycle matrix.
-- [ ] **Next active step:** upgrade the installed app bundle while preserving settings, workspaces, extensions, GitHub session/Keychain items and app-owned user data. Follow `docs/MACOS-UPGRADE-ROLLBACK-ACCEPTANCE.md`.
+- [x] Read-only lifecycle preflight — operator PASS (2026-12-28): app data/cache/preferences/WebKit paths exist; no installed app bundle was found in standard user/system Applications locations; no dedicated Keychain secret index was found. No files or Keychain items were changed.
+- [ ] **Next active step:** install the current Ad-Hoc artifact into `~/Applications` as a same-Mac baseline after backing up Application Support and the current `.app`. This is a first installation, not an upgrade. Verify preserved settings/workspaces/extensions and in-app GitHub state; if no app-specific Keychain secret index is created, mark secret continuity not exercised.
+- [ ] After a distinguishable later app build exists, run the true app-bundle upgrade and rollback checks. Then test app-only uninstall/reinstall while preserving profile and Keychain data. Follow `docs/MACOS-UPGRADE-ROLLBACK-ACCEPTANCE.md`.
 - [ ] After upgrade PASS, test app-binary rollback and app-only uninstall/reinstall using the same runbook. Keep full data purge separate and explicit.
 - [ ] Record machine/OS versions, artifact hashes, package identities, signature/notarization/Gatekeeper output and runtime logs.
 
