@@ -1,3 +1,11 @@
+## v0.0.115 — record repeat Web/REH build and prepare strict macOS release pipeline
+
+- Record the operator's confirmation that Web/REH build and staging both passed again after updating the checkout.
+- Note that the new checkout SHA, exact staged REH identity and complete build log were not supplied; the full strict runner will revalidate these values against its captured HEAD.
+- Define `validate-all-macos-no-skip.sh` as the production `.app`/`.dmg` entrypoint: full no-skip validation, fresh build/staging, exact identity gate, Apple Silicon app/DMG generation, app notarization through Tauri, separate DMG signing/notarization/stapling, Gatekeeper and artifact verification.
+- State the required Developer ID Application identity and complete Apple notarization credential tuple; no credentials are recorded.
+- No production app/DMG or notarization PASS is claimed by this documentation update.
+
 ## v0.0.114 — record Web/REH browser verification and staging PASS
 
 - Record operator-reported Web/REH build and staging commands; 20 browser extension entrypoints and both required TypeScript browser assets passed verification.
