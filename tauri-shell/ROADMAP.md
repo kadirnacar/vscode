@@ -2,7 +2,7 @@
 
 **Authoritative plan:** this file defines the only active development phases and their acceptance gates. Historical implementation and operator evidence are retained in the linked architecture, changelog, validation and acceptance documents; they are not an active pre-release backlog.
 
-**Roadmap revision:** 0.0.118  
+**Roadmap revision:** 0.0.119  
 **Branch:** `feat/tauri-shell-clean-start`  
 **Repository:** https://github.com/kadirnacar/vscode  
 **Target sequence:** macOS Apple Silicon production release → Linux/Windows ports → GitHub Release publication  
@@ -36,7 +36,7 @@ The first Ad-Hoc build attempt reached Rust compilation but failed because `comm
 
 **Local Ad-Hoc build result — operator PASS (2026-12-28).** The operator reran `cargo tauri build --target aarch64-apple-darwin --bundles app,dmg` with a one-command `signingIdentity: "-"` override. Tauri produced `Code - OSS (Tauri).app` (631.97 MiB) and `Code - OSS (Tauri)_0.1.0_aarch64.dmg` (213.47 MiB). The app bundle verifier passed: app executable and embedded Node are arm64; staged/embedded REH identity matches at commit `bb6ed63043820c08c9860949e8ee234c83681cec`, version `1.152.0`; required launcher, server entrypoint, directories and all 20 browser entrypoints plus both required TypeScript web assets passed. `codesign --verify --deep --strict` reported the app valid on disk and satisfying its Designated Requirement. `hdiutil verify` reported a valid DMG checksum. DMG SHA-256: `eb0ce4c3c5c1189563b682d08bad987a31dcb2c7944c404a3023086961d3bf21`.
 
-The operator did not supply the exact source checkout SHA or app-bundle SHA-256. The output explicitly says app notarization was skipped because no Apple ID/API credentials were configured; this was expected for the chosen local Ad-Hoc route. No Developer ID, notarization or Gatekeeper distribution acceptance is claimed. Runtime launch, clean-machine use and user-data lifecycle acceptance remain pending.
+The operator did not supply the exact source checkout SHA or app-bundle SHA-256. The output explicitly says app notarization was skipped because no Apple ID/API credentials were configured; this was expected for the chosen local Ad-Hoc route. No Developer ID, notarization or Gatekeeper distribution acceptance is claimed. **Local runtime acceptance — operator PASS (2026-12-28):** the operator confirms the app starts successfully, all three runtime checks passed (Workbench load/REH startup, use of embedded REH resources, folder/editor/terminal workflow), and runtime acceptance is PASS. Clean-machine installation, upgrade/rollback and uninstall/data-retention acceptance remain pending.
 
 The separate notarized-production route remains optional for this immediate request and is required only if the project later targets notarized public distribution. The strict `validate-all-macos-no-skip.sh` runner intentionally enforces that production route and is not the command for the current Ad-Hoc build.
 ### 5.1 — Reproducible Web/REH inputs
