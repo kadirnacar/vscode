@@ -205,9 +205,8 @@ impl StartupContext {
                 };
                 if let Some((port, token)) = endpoint {
                     eprintln!("Adopted shared VS Code Workbench origin: http://127.0.0.1:{port}/");
-                    let runtime_attachment = RuntimeAttachment::open(
-                        &app_data_dir.join(RUNTIME_LOCK_FILE),
-                    )?;
+                    let runtime_attachment =
+                        RuntimeAttachment::open(&app_data_dir.join(RUNTIME_LOCK_FILE))?;
                     (
                         ServerMode::Attached {
                             runtime_lock: Some(runtime_lock),
@@ -237,9 +236,8 @@ impl StartupContext {
                     eprintln!(
                         "Attached to shared VS Code Workbench origin: http://127.0.0.1:{port}/"
                     );
-                    let runtime_attachment = RuntimeAttachment::open(
-                        &app_data_dir.join(RUNTIME_LOCK_FILE),
-                    )?;
+                    let runtime_attachment =
+                        RuntimeAttachment::open(&app_data_dir.join(RUNTIME_LOCK_FILE))?;
                     (
                         ServerMode::Attached {
                             runtime_lock: None,
@@ -301,7 +299,10 @@ impl StartupContext {
         app.manage(instance_lease);
 
         match server_mode {
-            ServerMode::Attached { runtime_lock, runtime_attachment } => {
+            ServerMode::Attached {
+                runtime_lock,
+                runtime_attachment,
+            } => {
                 let url = build_workbench_url(
                     server_port,
                     &token,
@@ -598,11 +599,12 @@ fn build_workbench_url(
         for (key, value) in open_target.query_pairs() {
             match key.as_ref() {
                 "folder" | "workspace" => {
-                    url.query_pairs_mut().append_pair(key.as_ref(), value.as_ref());
+                    url.query_pairs_mut()
+                        .append_pair(key.as_ref(), value.as_ref());
                 }
                 "payload" => {
-                    let open_payload: Vec<(String, String)> =
-                        serde_json::from_str(value.as_ref()).map_err(|error| {
+                    let open_payload: Vec<(String, String)> = serde_json::from_str(value.as_ref())
+                        .map_err(|error| {
                             io::Error::new(
                                 io::ErrorKind::InvalidData,
                                 format!("invalid native file-open payload: {error}"),

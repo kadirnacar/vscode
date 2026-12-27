@@ -1,8 +1,8 @@
 use std::env;
 use std::fs::{self, File, OpenOptions};
 use std::io;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::file_lock::{lock_exclusive, try_lock_exclusive, unlock_exclusive};
 use super::profile::{prepare_private_directory, set_file_permissions_private};

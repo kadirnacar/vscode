@@ -214,4 +214,3 @@ mod remote_path_tests {
         );
     }
 }
-

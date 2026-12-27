@@ -186,7 +186,10 @@ fn set_windows_private_acl(path: &Path, directory: bool) -> io::Result<()> {
         let detail = String::from_utf8_lossy(&result.stderr);
         return Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
-            format!("could not restrict app-data ACL to the current user: {}", detail.trim()),
+            format!(
+                "could not restrict app-data ACL to the current user: {}",
+                detail.trim()
+            ),
         ));
     }
     Ok(())

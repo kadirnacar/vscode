@@ -9,14 +9,14 @@ use std::process::Command;
 
 #[cfg(unix)]
 use super::lifecycle::wait_for_process_group_exit;
+#[cfg(windows)]
+use super::windows_job::WindowsRuntimeJob;
 use super::PROCESS_KILL_GRACE;
 #[cfg(unix)]
 use super::PROCESS_TERM_GRACE;
 use crate::server::file_lock::try_lock_exclusive;
 #[cfg(unix)]
 use crate::server::file_lock::unlock_exclusive;
-#[cfg(windows)]
-use super::windows_job::WindowsRuntimeJob;
 use crate::server::profile::set_file_permissions_private;
 
 pub(crate) struct RuntimeLock {
@@ -40,7 +40,9 @@ impl RuntimeAttachment {
     pub(crate) fn open(runtime_lock_path: &Path) -> io::Result<Self> {
         #[cfg(windows)]
         {
-            return Ok(Self { _job: WindowsRuntimeJob::open(runtime_lock_path)? });
+            return Ok(Self {
+                _job: WindowsRuntimeJob::open(runtime_lock_path)?,
+            });
         }
         #[cfg(not(windows))]
         {

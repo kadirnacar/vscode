@@ -285,7 +285,8 @@ fn sync_native_menubar_desktop(
             &generation,
             &mut command_map,
         )?;
-        menu.append(&preferences).map_err(|error| error.to_string())?;
+        menu.append(&preferences)
+            .map_err(|error| error.to_string())?;
     }
 
     app.set_menu(menu)

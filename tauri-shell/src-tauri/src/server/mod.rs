@@ -46,7 +46,8 @@ pub(crate) use profile::{
 
 pub(crate) use runtime::{
     shutdown_managed_server, stop_managed_server, stop_server, verify_active_runtime_lock,
-    wait_for_tcp_listener, RuntimeAttachment, RuntimeLock, ServerProcess, RUNTIME_LOCK_FILE, STARTUP_TIMEOUT,
+    wait_for_tcp_listener, RuntimeAttachment, RuntimeLock, ServerProcess, RUNTIME_LOCK_FILE,
+    STARTUP_TIMEOUT,
 };
 
 #[cfg(test)]

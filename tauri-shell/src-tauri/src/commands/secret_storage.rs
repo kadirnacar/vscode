@@ -88,8 +88,9 @@ mod platform {
     fn read_index() -> Result<Vec<String>, String> {
         match entry(INDEX_ACCOUNT)?.get_password() {
             Ok(value) => {
-                let keys: Vec<String> = serde_json::from_str(&value)
-                    .map_err(|_| "The native credential-store secret index is invalid.".to_string())?;
+                let keys: Vec<String> = serde_json::from_str(&value).map_err(|_| {
+                    "The native credential-store secret index is invalid.".to_string()
+                })?;
                 for key in &keys {
                     super::validate_secret_key(key)?;
                 }
@@ -105,9 +106,9 @@ mod platform {
     fn write_index(keys: &[String]) -> Result<(), String> {
         let value = serde_json::to_string(keys)
             .map_err(|error| format!("Could not serialize the secret index: {error}"))?;
-        entry(INDEX_ACCOUNT)?
-            .set_password(&value)
-            .map_err(|error| format!("Could not update the native credential-store secret index: {error}"))
+        entry(INDEX_ACCOUNT)?.set_password(&value).map_err(|error| {
+            format!("Could not update the native credential-store secret index: {error}")
+        })
     }
 
     pub(super) fn get(key: &str) -> Result<Option<String>, String> {

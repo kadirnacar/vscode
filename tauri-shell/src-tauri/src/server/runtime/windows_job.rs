@@ -15,15 +15,14 @@ use windows_sys::Win32::Foundation::{
     ERROR_INVALID_PARAMETER, ERROR_MORE_DATA, HANDLE, INVALID_HANDLE_VALUE,
 };
 use windows_sys::Win32::System::Diagnostics::ToolHelp::{
-    CreateToolhelp32Snapshot, Thread32First, Thread32Next, THREADENTRY32, TH32CS_SNAPTHREAD,
+    CreateToolhelp32Snapshot, Thread32First, Thread32Next, TH32CS_SNAPTHREAD, THREADENTRY32,
 };
 use windows_sys::Win32::System::JobObjects::{
-    AssignProcessToJobObject, CreateJobObjectW, OpenJobObjectW, QueryInformationJobObject,
-    SetInformationJobObject, TerminateJobObject, JOBOBJECT_BASIC_ACCOUNTING_INFORMATION,
-    JOBOBJECT_BASIC_PROCESS_ID_LIST, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
-    JOB_OBJECT_QUERY, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
-    JobObjectBasicAccountingInformation, JobObjectBasicProcessIdList,
-    JobObjectExtendedLimitInformation,
+    AssignProcessToJobObject, CreateJobObjectW, JobObjectBasicAccountingInformation,
+    JobObjectBasicProcessIdList, JobObjectExtendedLimitInformation, OpenJobObjectW,
+    QueryInformationJobObject, SetInformationJobObject, TerminateJobObject,
+    JOBOBJECT_BASIC_ACCOUNTING_INFORMATION, JOBOBJECT_BASIC_PROCESS_ID_LIST,
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, JOB_OBJECT_QUERY,
 };
 use windows_sys::Win32::System::Threading::{
     OpenProcess, OpenThread, QueryFullProcessImageNameW, ResumeThread,
@@ -196,7 +195,9 @@ impl WindowsRuntimeJob {
                 .ok_or_else(|| io::Error::other("Windows job process-list size overflow"))?;
             let word_count = (buffer_bytes + size_of::<usize>() - 1) / size_of::<usize>();
             let mut storage = vec![0usize; word_count];
-            let buffer = storage.as_mut_ptr().cast::<JOBOBJECT_BASIC_PROCESS_ID_LIST>();
+            let buffer = storage
+                .as_mut_ptr()
+                .cast::<JOBOBJECT_BASIC_PROCESS_ID_LIST>();
             let result = unsafe {
                 QueryInformationJobObject(
                     self.raw(),
@@ -221,9 +222,8 @@ impl WindowsRuntimeJob {
                 capacity = assigned.max(capacity.saturating_mul(2));
                 continue;
             }
-            let ids = unsafe {
-                std::slice::from_raw_parts((*buffer).ProcessIdList.as_ptr(), count)
-            };
+            let ids =
+                unsafe { std::slice::from_raw_parts((*buffer).ProcessIdList.as_ptr(), count) };
             return Ok(ids.iter().map(|pid| *pid as u32).collect());
         }
 
@@ -251,17 +251,17 @@ impl WindowsRuntimeJob {
                     "runtime record does not contain a server bundle executable path",
                 )
             })?;
-        let node_candidates = [
-            server_root.join("node.exe"),
-            server_root.join("node"),
-        ];
+        let node_candidates = [server_root.join("node.exe"), server_root.join("node")];
         let mut expected = vec![executable];
         expected.extend(node_candidates.iter().map(|path| canonical_path(path)));
 
         for pid in self.process_ids()? {
             if let Some(image) = process_image_path(pid)? {
                 let actual = canonical_path(&image);
-                if expected.iter().any(|path| path.eq_ignore_ascii_case(&actual)) {
+                if expected
+                    .iter()
+                    .any(|path| path.eq_ignore_ascii_case(&actual))
+                {
                     return Ok(true);
                 }
             }

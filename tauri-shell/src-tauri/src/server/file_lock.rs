@@ -8,9 +8,10 @@ use std::io;
 pub(crate) fn try_lock_exclusive(file: &File, busy_message: impl Into<String>) -> io::Result<()> {
     match file.try_lock() {
         Ok(()) => Ok(()),
-        Err(TryLockError::WouldBlock) => {
-            Err(io::Error::new(io::ErrorKind::WouldBlock, busy_message.into()))
-        }
+        Err(TryLockError::WouldBlock) => Err(io::Error::new(
+            io::ErrorKind::WouldBlock,
+            busy_message.into(),
+        )),
         Err(TryLockError::Error(error)) => Err(error),
     }
 }
