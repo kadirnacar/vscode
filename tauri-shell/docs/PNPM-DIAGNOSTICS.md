@@ -9,7 +9,18 @@ in `remote/package.json`. A failure reported specifically as `ERR_PNPM_PNPMFILE_
 remote's hook initialization/configuration failed; it is not evidence that the root lockfile itself
 is corrupt.
 
-Run from repository root:
+The strict macOS validation runner executes its workspace install with
+`VSCODE_SEQUENTIAL_NATIVE_INSTALLS=1`. The root postinstall already supports this option and
+uses it to install the `build` and `remote` native roots one at a time instead of starting both
+pnpm hook workers simultaneously. This does not skip native dependencies or alter lockfiles.
+
+To reproduce that exact serialized install manually from the repository root:
+
+```bash
+VSCODE_SEQUENTIAL_NATIVE_INSTALLS=1 corepack pnpm install --frozen-lockfile
+```
+
+Run the diagnostic separately when the serialized install still reports `ERR_PNPM_PNPMFILE_FAIL`:
 
 ```bash
 ./tauri-shell/scripts/diagnose-remote-pnpm-hook.sh
@@ -28,8 +39,12 @@ Interpretation:
 
 - If the direct hook test fails, share the exception and stack trace. Do not edit
   `remote/.pnpmfile.mjs` or `nativeBuildEnv.ts` as a workaround before identifying the exact cause.
-- If direct hook execution passes but pnpm still fails, share the full remote install log; that
-  points to pnpm's hook runner or its process environment rather than the hook's core function.
+- If the serialized root install passes but the parallel version fails, the failure is consistent
+  with an interaction between concurrent native-root pnpm hook workers; keep the strict runner's
+  serialized setting and retain the failing log for comparison.
+- If the direct hook test passes but a serialized remote install still fails, share the full remote
+  install log; that points to pnpm's hook runner or its process environment rather than the hook's
+  core function.
 - Do not run the VS Code Gulp packaging task until `corepack pnpm install --frozen-lockfile`
   completes successfully.
 
