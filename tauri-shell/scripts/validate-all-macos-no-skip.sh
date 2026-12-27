@@ -245,7 +245,7 @@ info "Node $ACTUAL_NODE | pnpm $ACTUAL_PNPM | macOS arm64"
 info "Every stage is logged. The first failed stage stops the pipeline; no later stage is reported as passed."
 info "Cargo ignored tests are explicitly included. Any reported pending/skipped/ignored test fails its test stage."
 
-run_step "Install locked workspace dependencies (serialized native roots)" env VSCODE_SEQUENTIAL_NATIVE_INSTALLS=1 corepack pnpm install --frozen-lockfile
+run_step "Install locked workspace dependencies" corepack pnpm install --frozen-lockfile
 run_step "Install required Rust tooling components" rustup component add rustfmt clippy
 
 run_step "Validate every Tauri shell script with Bash parser" bash -c '
