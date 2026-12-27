@@ -1,3 +1,11 @@
+## v0.0.133 — route Linux and Windows startup file paths into Workbench
+
+- Collect existing file/folder paths from Linux and Windows process startup arguments, while ignoring command-line switches.
+- Merge platform-open paths with existing Tauri startup metadata into one Workbench payload parameter.
+- Preserve workspace-file, folder and multi-file navigation through the shared Workbench open-target builder.
+- Keep macOS Launch Services Finder-open handling unchanged.
+- Refresh the Phase 6 source-state documentation; no formal acceptance-criteria checklist or gate is added.
+
 ## v0.0.132 — add platform Tauri bundle overlays and private Windows ACLs
 
 - Add Linux Tauri bundle configuration for Debian and AppImage.
