@@ -79,6 +79,34 @@ The supplied excerpt does not include the full `compile-web` and REH Gulp comple
 
 **Source identity alignment before release:** the REH product commit is `4c4de530...`, while the remote branch at the time of evidence review was `e4f9edc...`. GitHub comparison confirms the seven intervening commits changed only `tauri-shell` roadmap, plan, validation, changelog, README and overlay-version documentation; no runtime/build source files changed. Nevertheless, the final release gate requires exact checkout/REH identity. Pull the latest overlay documentation commit and rebuild/restage from that exact checkout before producing the `.app` and `.dmg`.
 
+## Repeat Web/REH build and staging — operator PASS (2026-12-28)
+
+The operator confirms both commands completed successfully again after updating the checkout:
+
+```bash
+./tauri-shell/scripts/build-web-runtime-macos-arm64.sh
+./tauri-shell/scripts/copy-server-bundle.sh
+```
+
+The confirmation did not include the new checkout SHA, staged REH `product.json` commit/version, file count, or full build log. Therefore the latest exact identity and individual build-step summaries are not inferred. The production pipeline reruns both commands and checks source, staged and embedded REH identity against the exact checkout HEAD it captures before creating release artifacts.
+
+## Production `.app`/`.dmg` pipeline — ready to run, no artifact PASS yet
+
+Run on Apple Silicon macOS with the exact expected branch, pinned Node/pnpm, a valid Developer ID Application certificate selected through `APPLE_SIGNING_IDENTITY`, and one complete notarization tuple:
+
+- API key: `APPLE_API_KEY`, `APPLE_API_ISSUER`, readable `APPLE_API_KEY_PATH`; or
+- Apple ID: `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID`.
+
+Then run:
+
+```bash
+./tauri-shell/scripts/validate-all-macos-no-skip.sh
+```
+
+The script installs frozen-lockfile dependencies; validates and rebuilds/stages Web/REH; checks exact checkout/package identity; runs the configured Rust, TypeScript, browser, desktop, remote, web and Agent Host test gates without skip flags; builds `.app` and `.dmg` for `aarch64-apple-darwin`; verifies the embedded REH bundle; signs/notarizes the app through Tauri; separately signs, submits, staples and validates the DMG; then checks codesign, Gatekeeper, stapler, `hdiutil` integrity and writes the release manifest plus SHA-256 files. It stops at the first failure and records logs under `.build/tauri-full-validation/<timestamp>/`.
+
+Do not paste credential values into chat or logs. Never report production artifacts as accepted until the full pipeline ends with `[PASS] STRICT NO-SKIP VALIDATION COMPLETE` and prints the artifact/manifest paths.
+
 ## Phase 5 production acceptance — not yet claimed
 
 The following are implementation gates, not recorded PASS results:
