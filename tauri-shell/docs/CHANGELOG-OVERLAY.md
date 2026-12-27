@@ -1,3 +1,11 @@
+## v0.0.128 — add native credential providers for Linux and Windows
+
+- Configure keyring 3.6.3 with Windows Credential Manager and Linux Secret Service providers while retaining the macOS Keychain provider.
+- Reuse the existing SecretStorage service name, index account, per-secret account prefix and shared get/set/delete/index logic.
+- Keep provider failures explicit; do not add a plaintext secret-storage fallback.
+- Record that Cargo.lock must be regenerated for the newly activated target-specific dependencies before locked platform builds.
+- Update the platform port notes and Phase 6 source outline.
+
 ## v0.0.127 — shared cross-platform file-lock primitive
 
 - Add `server/file_lock.rs` around Rust's standard `File::lock`, `File::try_lock` and `File::unlock` APIs.
