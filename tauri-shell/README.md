@@ -1,6 +1,6 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.103**
+**Overlay version: v0.0.104**
 
 ## Normal VS Code New Window behavior (v0.0.76)
 
@@ -11,6 +11,10 @@ File → Close Folder now has an operator-confirmed runtime PASS for repeated op
 The original Workbench **Reload Window** command is preserved. The operator now reports that Reload Window works in the Tauri app (2026-12-27). Its Tauri path waits up to five seconds for the normal storage flush, then reloads even if that flush rejects or remains pending; the condition is logged. Ordinary browser sessions retain the upstream awaited-flush behavior. A timeout is a liveness fallback, not a storage durability guarantee; see §2.21 in the roadmap.
 
 File → New Window's shared-origin process lifecycle is now operator-verified PASS (2026-12-27). Read-only snapshots confirmed two distinct Tauri application processes with independent window leases, one shared REH process/origin/listener/token identity, survival after either the secondary or REH-owner process exits first, and clean REH shutdown after the final window quits. Cross-window settings/theme/extensions/authentication visibility and independent folder workflows remain separate pending checks. See `docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md` and `docs/VALIDATION.md` for the evidence.
+
+## Native macOS menubar (v0.0.104)
+
+The operator reports that all native macOS menubar test actions and menu sections pass in the running Tauri application, including the Code - OSS application menu. The source-contract validator and the current `validate-overlay.sh`, `cargo fmt --check` and `cargo test` runs also passed. The interactive matrix is accepted in [MENUBAR-ACCEPTANCE.md](docs/MENUBAR-ACCEPTANCE.md). The next focused acceptance item is the stable macOS Keychain code-identity check after a Rust source relink (§2.17).
 
 ## Open VSX gallery package selection (v0.0.71)
 

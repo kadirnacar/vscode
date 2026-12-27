@@ -5,6 +5,8 @@ This document contains the current operator validation procedure and current evi
 ## Latest operator runtime update — 2026-12-27
 
 - **§2.20 repeated File → Close Folder/open-folder navigation: USER-VERIFIED PASS (2026-12-27).** The operator reports repeated empty-workspace and folder-open cycles work in both primary and secondary Tauri windows.
+- **§2.16 native macOS menubar: USER-VERIFIED FULL PASS (2026-12-27).** The operator confirms every menu test passed and explicitly directs that this roadmap step be skipped/closed.
+- Latest operator checks: `./tauri-shell/scripts/validate-overlay.sh`, `cargo fmt --check` and `cargo test` all PASS; no cargo test count was supplied.
 - Reload Window works in the running Tauri app (operator-reported runtime PASS). The supplied result does not distinguish Command Palette and extension invocation paths.
 - **Shared-origin multi-instance process lifecycle is now USER-VERIFIED PASS.** Read-only inspector snapshots confirmed two distinct Tauri processes and active primary/secondary leases sharing one REH process group, one listener on `127.0.0.1:59211`, one Workbench origin and a stable token-file fingerprint.
 - Both shutdown directions passed: secondary-first exit preserved the primary and shared REH; owner/primary-first exit released the primary lease and `runtime.lock` while the same REH PID/PGID/session and listener remained usable by the active secondary window. Closing the final secondary released all leases, stopped REH and removed the listener.
@@ -12,6 +14,15 @@ This document contains the current operator validation procedure and current evi
 - The inspector is read-only: the supplied runs report no process signals and no file or lock modifications. It fingerprints the token file without printing the token value.
 - Cross-window settings/theme/extension/authentication visibility and independent folder workflows were not established by these navigation/process acceptance results and remain pending.
 
+
+## v0.0.104 §2.16 native macOS menubar and source validation — 2026-12-27
+
+- The operator explicitly confirms that all native macOS menu tests passed; §2.16 is closed as USER-VERIFIED FULL PASS. All menu sections and test actions in `MENUBAR-ACCEPTANCE.md` are accepted. No additional menu test run is required.
+- The operator reports `./tauri-shell/scripts/validate-overlay.sh` PASS.
+- The operator reports `cargo fmt --check` PASS.
+- The operator reports `cargo test` PASS. No test count or detailed runner summary was supplied.
+- This records the operator's reported results; it does not imply a separate Web/REH compilation or release-package build.
+- The previous operator-confirmed §2.20 repeated Close Folder/open-folder navigation and §2.19 shared-origin process lifecycle remain FULL PASS.
 
 ## v0.0.103 §2.20 repeated workspace navigation runtime acceptance — 2026-12-27
 

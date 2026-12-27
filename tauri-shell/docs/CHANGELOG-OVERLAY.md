@@ -1,3 +1,12 @@
+## v0.0.104 — accept native macOS menubar interaction and current source checks
+
+- Record the operator's explicit confirmation that all native macOS menu tests passed; close §2.16 and accept every menu section/action in `MENUBAR-ACCEPTANCE.md`.
+- Record operator PASS for `./tauri-shell/scripts/validate-overlay.sh`, `cargo fmt --check` and `cargo test`; no test count was supplied.
+- Keep the separate Web/REH build gate distinct; no new package compilation is inferred.
+- Advance the immediate roadmap focus to §2.17 stable macOS Keychain application identity after a Rust source relink.
+- Preserve §2.19 shared-origin multi-instance lifecycle and §2.20 repeated primary/secondary workspace navigation as USER-VERIFIED FULL PASS.
+- Documentation-only update; no Rust, Workbench, native-menu or runtime source changes.
+
 ## v0.0.103 — record repeated primary/secondary workspace navigation PASS
 
 - Record the operator-confirmed repeated File → Close Folder → empty Workbench → open-folder cycles in both primary and secondary Tauri windows.
