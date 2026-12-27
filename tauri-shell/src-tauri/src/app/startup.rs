@@ -312,6 +312,16 @@ impl StartupContext {
                 stdout_log,
                 stderr_log,
             } => {
+                #[cfg(windows)]
+                let mut command = {
+                    // The packaged Windows launcher is a .cmd wrapper around
+                    // node.exe. Invoke its exact Node entry point directly so
+                    // paths/arguments never pass through cmd.exe quoting rules.
+                    let mut command = Command::new(server_dir.join("node.exe"));
+                    command.arg(server_dir.join("out").join("server-main.js"));
+                    command
+                };
+                #[cfg(not(windows))]
                 let mut command = Command::new(&executable);
                 command
                     .current_dir(&server_dir)
