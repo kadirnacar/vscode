@@ -35,6 +35,7 @@ python3 "$SCRIPT_DIR/apply-server-distro-auth-activation.py" "$REPO_ROOT"
 python3 "$SCRIPT_DIR/apply-server-distro-marketplace-auth-refresh.py" "$REPO_ROOT"
 python3 "$SCRIPT_DIR/apply-tauri-single-webview-close-folder.py" "$REPO_ROOT"
 python3 "$SCRIPT_DIR/apply-tauri-multi-instance-new-window.py" "$REPO_ROOT"
+python3 "$SCRIPT_DIR/apply-tauri-close-folder-host-route.py" "$REPO_ROOT"
 python3 "$SCRIPT_DIR/apply-tauri-keychain-secret-storage.py" "$REPO_ROOT"
 printf '[PASS] Native dialogs, external URL, MenuRegistry, Tauri REH IPC CSP, server-distro authentication, post-auth Marketplace refresh, same-WebView Close Folder and independent-process New Window, canonical File-menu Close Folder and macOS Keychain secret-storage bridges are applied. Review git diff before committing source changes.\n'
 
