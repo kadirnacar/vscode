@@ -18,6 +18,25 @@ pub(crate) fn prepare_private_directory(path: &Path) -> io::Result<()> {
     Ok(())
 }
 
+/// Reads the persisted Workbench port without attempting to reserve it.
+pub(crate) fn read_persisted_server_port(app_data_dir: &Path) -> io::Result<u16> {
+    let path = app_data_dir.join(SERVER_PORT_FILE);
+    let contents = fs::read_to_string(&path)?;
+    let port = contents.trim().parse::<u16>().map_err(|error| {
+        io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!("persisted Workbench port file is invalid: {error}"),
+        )
+    })?;
+    if port == 0 {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "persisted Workbench port must be between 1 and 65535",
+        ));
+    }
+    Ok(port)
+}
+
 /// Loads the stable Workbench HTTP port, allocating one only on first launch.
 ///
 /// VS Code's browser Workbench stores some global UI state in origin-scoped

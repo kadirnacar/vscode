@@ -213,7 +213,10 @@ def main() -> int:
         "Quit reaches the Tauri exit path that stops the managed REH process",
         "PredefinedMenuItem::quit" in native
         and "RunEvent::ExitRequested" in lifecycle
-        and "stop_managed_server(app_handle)" in lifecycle,
+        and "shutdown_managed_server(app_handle)" in lifecycle
+        and "shutdown_managed_server" in lifecycle
+        and "pub(crate) fn shutdown_managed_server" in (shell / "src-tauri/src/server/runtime/lifecycle.rs").read_text(encoding="utf-8")
+        and "stop_shared_server(app_handle, true)" in (shell / "src-tauri/src/server/runtime/lifecycle.rs").read_text(encoding="utf-8"),
     )
     check(
         "native menu invoke permission is limited to the main localhost Workbench",

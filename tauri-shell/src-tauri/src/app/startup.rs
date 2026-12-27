@@ -2,9 +2,8 @@ use crate::commands::install_native_menu;
 use crate::server::{
     current_instance_id, has_live_other_instances, instance_data_directory, load_initial_payload,
     load_or_create_connection_token, load_or_create_server_port, prepare_private_directory,
-    read_persisted_server_port,
-    recover_inactive_instance_runtimes, resolve_server_directory, verify_active_runtime_lock,
-    restore_tauri_chat_features, stop_managed_server, stop_server,
+    read_persisted_server_port, recover_inactive_instance_runtimes, resolve_server_directory,
+    restore_tauri_chat_features, stop_managed_server, stop_server, verify_active_runtime_lock,
     wait_for_tcp_listener, InstanceLease, RuntimeLock, ServerProcess, RUNTIME_LOCK_FILE,
     SERVER_EXECUTABLE, STARTUP_TIMEOUT,
 };
@@ -265,7 +264,7 @@ impl StartupContext {
                 Ok(())
             }
             ServerMode::Owner {
-                runtime_lock,
+                mut runtime_lock,
                 session_id,
                 session_logs_dir,
                 stdout_log,
@@ -378,7 +377,6 @@ fn prepare_owned_server(
     // Keep the same token across REH restarts so already-open Workbench
     // windows can reconnect without a URL reload or profile reset.
     let token = load_or_create_connection_token(app_data_dir)?;
-    let token_file = app_data_dir.join("connection-token");
 
     let stdout_log = OpenOptions::new()
         .create_new(true)

@@ -8,6 +8,12 @@ use std::path::{Path, PathBuf};
 use super::profile::{prepare_private_directory, set_file_permissions_private};
 use super::runtime::{RuntimeLock, RUNTIME_LOCK_FILE};
 
+pub(crate) const INSTANCE_ID_ENV: &str = "VSCODE_TAURI_INSTANCE_ID";
+pub(crate) const INITIAL_PAYLOAD_ENV: &str = "VSCODE_TAURI_INITIAL_PAYLOAD";
+const PRIMARY_INSTANCE_ID: &str = "primary";
+const MAX_INITIAL_PAYLOAD_ITEMS: usize = 8;
+const MAX_INITIAL_PAYLOAD_VALUE_LENGTH: usize = 4096;
+
 const INSTANCE_REGISTRY_LOCK: &str = ".instance-registry.lock";
 const INSTANCE_LEASE_FILE: &str = "window.lock";
 
@@ -64,12 +70,8 @@ impl InstanceLease {
         }
         Ok(Self { file })
     }
-}
 
-impl InstanceLease {
-    /// Releases this window's lease before the final-window check. This lets
-    /// simultaneous application exits observe one another's completed release
-    /// instead of both deciding that a sibling is still alive.
+    /// Releases this window's lease before the final-window check.
     pub(crate) fn release(&self) -> io::Result<()> {
         #[cfg(unix)]
         if unsafe { libc::flock(self.file.as_raw_fd(), libc::LOCK_UN) } == -1 {
@@ -87,9 +89,30 @@ impl Drop for InstanceLease {
     }
 }
 
-/// Checks whether any other Tauri application process still owns a window lease.
-/// A short global registry lock prevents a new window from registering between
-/// this scan and the shared REH server's shutdown decision.
+pub(crate) fn current_instance_id() -> io::Result<String> {
+    let Some(value) = env::var_os(INSTANCE_ID_ENV) else {
+        return Ok(PRIMARY_INSTANCE_ID.to_string());
+    };
+    let value = value.into_string().map_err(|_| {
+        io::Error::new(io::ErrorKind::InvalidInput, "Tauri instance ID is not valid UTF-8")
+    })?;
+    let id = uuid::Uuid::parse_str(&value).map_err(|error| {
+        io::Error::new(io::ErrorKind::InvalidInput, format!("invalid Tauri instance ID: {error}"))
+    })?;
+    Ok(id.simple().to_string())
+}
+
+pub(crate) fn instance_data_directory(app_data_dir: &Path, instance_id: &str) -> PathBuf {
+    if instance_id == PRIMARY_INSTANCE_ID {
+        app_data_dir.to_path_buf()
+    } else {
+        app_data_dir.join("instances").join(instance_id)
+    }
+}
+
+/// Acquires and retains the registry lock only when this is the final live
+/// application window. The caller must keep the returned guard until REH
+/// shutdown has completed so a new window cannot register in the gap.
 pub(crate) fn acquire_if_last_live_instance(
     app_data_dir: &Path,
     current_instance_id: &str,
@@ -98,9 +121,6 @@ pub(crate) fn acquire_if_last_live_instance(
     if has_live_other_instances_locked(app_data_dir, current_instance_id)? {
         Ok(None)
     } else {
-        // The caller must retain this guard until after the shared REH shutdown
-        // decision is complete. New Tauri windows cannot register a lease in
-        // the gap between the scan and server termination.
         Ok(Some(registry))
     }
 }
@@ -160,6 +180,60 @@ fn has_live_other_instances_locked(
     Ok(false)
 }
 
+pub(crate) fn validate_initial_payload(payload: &[(String, String)]) -> io::Result<()> {
+    if payload.len() > MAX_INITIAL_PAYLOAD_ITEMS {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "new-window Workbench payload contains too many items",
+        ));
+    }
+
+    for (key, value) in payload {
+        if !matches!(
+            key.as_str(),
+            "extensionDevelopmentPath" | "debugId" | "inspect-brk-extensions" | "profile"
+        ) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                format!("unsupported new-window Workbench payload key: {key}"),
+            ));
+        }
+        if value.len() > MAX_INITIAL_PAYLOAD_VALUE_LENGTH
+            || value.chars().any(|character| matches!(character, '\n' | '\r' | '\0'))
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "new-window Workbench payload value is invalid or too long",
+            ));
+        }
+    }
+    Ok(())
+}
+
+pub(crate) fn parse_initial_payload(contents: &str) -> io::Result<Vec<(String, String)>> {
+    let payload: Vec<(String, String)> = serde_json::from_str(contents).map_err(|error| {
+        io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!("invalid new-window Workbench payload: {error}"),
+        )
+    })?;
+    validate_initial_payload(&payload)?;
+    Ok(payload)
+}
+
+pub(crate) fn load_initial_payload() -> io::Result<Option<Vec<(String, String)>>> {
+    let Some(value) = env::var_os(INITIAL_PAYLOAD_ENV) else {
+        return Ok(None);
+    };
+    let value = value.into_string().map_err(|_| {
+        io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "new-window Workbench payload is not valid UTF-8",
+        )
+    })?;
+    parse_initial_payload(&value).map(Some)
+}
+
 /// Recover inactive instance runtimes without disturbing sibling app processes.
 /// Each instance has its own kernel lock; a live sibling returns WouldBlock and
 /// keeps its REH server untouched.
@@ -191,9 +265,6 @@ pub(crate) fn recover_inactive_instance_runtimes(
                         drop(lock);
                     }
                     Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
-                        // A pre-v0.0.76 Tauri process still owns a private REH
-                        // server and shares the same durable profile directories.
-                        // Do not start the shared-server model beside it.
                         has_live_legacy_instance = true;
                     }
                     Err(error) => {
@@ -216,7 +287,9 @@ pub(crate) fn recover_inactive_instance_runtimes(
 
 #[cfg(test)]
 mod tests {
-    use super::{has_live_other_instances, instance_data_directory, parse_initial_payload, InstanceLease};
+    use super::{
+        has_live_other_instances, instance_data_directory, parse_initial_payload, InstanceLease,
+    };
     use std::path::Path;
 
     #[test]
@@ -238,7 +311,10 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn instance_leases_keep_the_shared_server_alive_until_the_last_window_exits() {
-        let root = std::env::temp_dir().join(format!("tauri-window-leases-{}", uuid::Uuid::new_v4()));
+        let root = std::env::temp_dir().join(format!(
+            "tauri-window-leases-{}",
+            uuid::Uuid::new_v4()
+        ));
         let primary = InstanceLease::acquire(&root, "primary").unwrap();
         assert!(!has_live_other_instances(&root, "primary").unwrap());
 
