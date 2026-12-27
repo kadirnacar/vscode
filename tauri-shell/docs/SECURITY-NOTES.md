@@ -1,57 +1,49 @@
-# Security notes for the prototype
+# Existing security constraints and implementation invariants
 
-- Bind the REH web server to `127.0.0.1` only. Never silently switch to `0.0.0.0`.
-- Keep a random per-launch token enabled. Do not use `--without-connection-token` for this desktop shell.
-- Prefer `--connection-token-file` over a token argument. Create the token file inside an app-private directory and restrict Unix permissions.
-- The token still appears in the local Workbench URL as `?tkn=...`, as required by the VS Code client protocol. Do not log the full URL or token.
-- Keep user settings, extension storage and server data separate from another VS Code installation.
-- Do not set Tauri CSP to `null` just to make the Workbench load. Test and scope the required localhost, WebSocket, blob worker and asset sources.
-- Avoid broad shell-plugin permissions. The initial Rust backend directly launches one resolved executable from the packaged server resource directory.
-- Do not enable remote network exposure, reverse proxying, tunnels or unauthenticated server mode without a separately reviewed threat model.
-- Review server license acceptance, telemetry defaults, extension marketplace/auth providers and distribution notices before release.
+This document records technical constraints already implemented by the Tauri shell. It is not an active security/privacy review or audit plan. **Phase 4 security/privacy review was cancelled and removed**; it is not pending, deferred or a release prerequisite. Phase 5 verifies the production artifacts and installation behavior without reviving a separate audit phase.
 
-## v0.0.59 macOS Keychain extension secret storage
+## Local server and authentication
 
-- In the Tauri target, Workbench ISecretStorageProvider calls are sent to four dedicated Rust commands and stored in the user's macOS Keychain. Each extension secret is a separate Keychain generic-password item; the index contains secret-storage keys only, never secret values.
-- Do not add a transparent/localStorage fallback for Tauri. Normal browsers and non-Tauri REH sessions retain the upstream provider-selection path.
-- The custom allow-secret-storage permission is restricted to the main window and http://127.0.0.1:*; it grants no filesystem, shell, or general Keychain command access.
-- Never log secret values, access tokens, or the Workbench tkn value. Rust command errors may identify the operation but must not include the supplied value.
-- macOS Keychain items trust the application code identity that created them. Never use an allow-all ACL or a plaintext fallback to hide a repeated prompt.
-- Tauri macOS development runs through the stable-signing runner described in `docs/KEYCHAIN-ACCESS-SETUP.md`. Keep one local code-signing identity and bundle identifier across rebuilds so the Keychain recognizes the application.
-- Existing items created by a previous ad-hoc binary may require a one-time approval for the stable signer. Authorize only Code - OSS (Tauri) with Always Allow; do not authorize all applications. A changed signing identity may require approval again.
+- Bind the REH server to \`127.0.0.1\` only. Never silently switch to \`0.0.0.0\`.
+- Require a random connection token. Prefer \`--connection-token-file\` over a token argument; keep the token file in the app-private data directory with restrictive permissions.
+- The token appears in the local Workbench URL as \`?tkn=...\` under the VS Code client protocol. Never log the full URL or token value.
+- Keep application settings, server data, user data and extensions in the Tauri-owned profile, separate from another VS Code installation.
+- Preserve unrelated user content during upgrades and uninstall. Do not indiscriminately delete profile databases, workspace data or project files.
 
-## v0.0.57 server-distro authentication activation
+## Tauri permissions and WebView boundaries
 
-- Only the Web `server-distro` runtime changes the default-account provider activation request from Immediate to normal startup-ordered activation.
-- Desktop remote and other environments keep the existing activation behavior. This does not bypass authentication, store tokens differently, widen Tauri permissions, or disable built-in Chat/Agents/Agent Host/MCP features.
-- Keep the upstream AuthenticationService provider-registration timeout intact; diagnose extension activation failures rather than concealing them by waiting longer.
+- Keep the Workbench origin restricted to the app's loopback REH service.
+- Keep the dialog plugin capability scoped to the main window and localhost Workbench origin; expose only required open/save/message actions.
+- Do not grant \`core:default\`, a general filesystem API, a shell plugin or arbitrary process execution to the Workbench.
+- External URL dispatch remains a narrow Rust command allowing HTTP, HTTPS and mailto, rejecting URL user-info and the active Workbench origin, and launching LaunchServices without a shell.
+- Do not set CSP to \`null\`, use wildcard network sources, or broadly expand plugin permissions to conceal an IPC/CSP problem.
+- The Workbench response CSP is generated by the REH HTTP server. Tauri IPC sources are added only for the Tauri-owned REH process through \`VSCODE_TAURI_ENABLE_IPC_CSP=1\`; ordinary browser/REH sessions retain upstream policy.
 
-## v0.0.56 Tauri IPC Content Security Policy
+## Process ownership and shared runtime
 
-- The Workbench HTML is served by the localhost REH HTTP server and receives its own CSP response header from `webClientServer.ts`. Do not assume that the CSP in `tauri.conf.json` replaces or extends this response header.
-- The Tauri overlay adds only the Tauri IPC connect sources (`ipc:` and `http://ipc.localhost`) and only when the Rust-owned server process receives `VSCODE_TAURI_ENABLE_IPC_CSP=1`.
-- Normal REH/browser launches must not receive this environment flag and must retain the upstream `connect-src` policy.
-- Do not solve the IPC error with `connect-src *`, `default-src *`, CSP disabling, or broader Tauri plugin permissions.
+- Keep runtime ownership records and locks in app-private data. A second Tauri window joins only after verifying the recorded owner process, PID/PGID, session and canonical server executable.
+- Maintain independent native window leases over one shared REH runtime. Closing one window must not terminate a runtime still used by another; the last lease triggers shared shutdown.
+- On shutdown/recovery, act only on the verified owned process group; retain ownership state when termination cannot be confirmed.
+- Never use broad \`pkill node\` or process-name-only termination to manage REH descendants.
+- Keep REH stdout/stderr in per-session files so a Tauri owner window can exit without closing streams still used by another process.
 
-## v0.0.13 native bridge
+## Credentials and Keychain
 
-- The remote Dialog plugin capability is scoped to the `main` window and the app's `http://127.0.0.1:*` Workbench origin. It grants only the Dialog open/save/message commands, not `core:default`; do not broaden it to public origins.
-- Expose only the Dialog plugin's open, save and message APIs to the Workbench; do not add a general filesystem or shell plugin.
-- External URL dispatch is a narrow Rust command allowlisting HTTP, HTTPS and mailto. It rejects URL user-info and the active Workbench origin, and launches `/usr/bin/open` without invoking a shell.
-- Keep the VS Code Workbench's external URL bridge restricted to HTTP/HTTPS and mailto. Other schemes must continue through their existing application protocol path or be rejected by the backend.
-- Native dialog selections are converted into the Workbench's configured URI scheme and remote authority; do not return arbitrary `file://` URIs when the active server expects `vscode-remote://` resources.
+- In Tauri, extension secrets (including GitHub Authentication session secrets) are stored through the scoped native Keychain-backed provider, not WebView localStorage or plaintext files.
+- Do not add a transparent localStorage/plaintext fallback for the Tauri target.
+- Keep the custom secret-storage permission restricted to the main window and localhost origin. It must not grant filesystem, shell or general Keychain access.
+- Never log secret values, access tokens, connection tokens or supplied credential values.
+- Keep the stable macOS development signing identity and bundle identifier so the Keychain continues to recognize rebuilt development binaries. Never use an allow-all Keychain ACL or grant access to all applications.
+- A changed signing identity may require an explicit one-time user approval; do not weaken the ACL to hide the prompt.
 
+## Production distribution constraints
 
-## v0.0.13 — Native Workbench integration
+These are Phase 5 artifact acceptance tasks, not an audit phase:
 
-- The localhost Workbench receives only the dialog plugin's open/save/message permissions plus the narrowly scoped `allow-open-external-url` application command permission.
-- `open_external_url` validates schemes, rejects credentials, blocks the active Workbench origin, and invokes `/usr/bin/open` without a shell.
-- No `core:default`, shell plugin, or broad filesystem permission is granted.
+- Use a valid Developer ID Application identity and hardened runtime for the distributed macOS app.
+- Notarize and staple the app; sign, separately notarize and staple the final DMG.
+- Verify signatures strictly, validate stapled tickets, assess app and DMG with Gatekeeper, and verify the DMG container.
+- Keep Apple credentials and private key material outside the repository, build artifacts, release manifest and logs.
+- Confirm that clean-machine execution uses only the embedded REH package and that upgrade/rollback/uninstall preserve unrelated user data.
 
-
-## v0.0.15 macOS integration
-
-- Finder file associations are limited to declared document extensions, `.code-workspace`, and the `public.folder` Open With handler. Source formats are registered as alternate handlers; the app does not claim ownership of ordinary source-file defaults.
-- Finder and drag/drop paths are canonicalized before use. Missing paths in mixed batches are ignored; a batch with no valid path is rejected. Files are opened through the fixed local Workbench origin using `vscode-remote` payload URIs, not by exposing a general filesystem API to the WebView.
-- The notification plugin permission is scoped to the `main` window and the localhost Workbench origin. The plugin owns its injected Notification Web API adapter; do not replace `window.Notification`, because the plugin guest binding delegates to that global. No shell, arbitrary filesystem, or external network permissions are added.
-- The standard Dock reopen behavior reuses the existing single Workbench/server instance. Closing the main window hides it; Cmd+Q remains the explicit exit path and invokes process-group cleanup.
+See \`../ROADMAP.md\`, \`RELEASE-BUNDLE-INTEGRITY.md\` and \`STRICT-MACOS-VALIDATION.md\` for executable acceptance steps.
