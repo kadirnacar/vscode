@@ -107,7 +107,7 @@ The current local Ad-Hoc app signature verification and DMG integrity check pass
 
 The Rust shell keeps one platform-neutral application/runtime model and delegates operating-system behavior to small native adapters. The shared model retains the established product behavior: one loopback REH origin and random connection token, one shared REH process across independent Tauri window processes, per-window leases, last-window shutdown, stable user-data and extension locations, and preservation of credentials across ordinary app replacement.
 
-Platform-specific services are separated around process-tree ownership and shutdown, inter-process locking, private profile/file permissions, credential storage, external URL launching, native menus and lifecycle events, notifications, filesystem associations, and application packaging. Existing macOS behavior stays on its current implementation path rather than being replaced by broad abstractions.
+Platform-specific services are separated around process-tree ownership and shutdown, inter-process locking, private profile/file permissions, credential storage, external URL launching, native menus and lifecycle events, notifications, filesystem associations, and application packaging. The shared file-lock implementation is in place, and target-specific native credential providers are configured. Existing macOS behavior stays on its current implementation path rather than being replaced by broad abstractions.
 
 ### Linux port
 
