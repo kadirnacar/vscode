@@ -1,6 +1,6 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.84**
+**Overlay version: v0.0.85**
 
 ## Normal VS Code New Window behavior (v0.0.76)
 
