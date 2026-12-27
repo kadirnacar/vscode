@@ -5,7 +5,7 @@
 | Project information | Value |
 |---|---|
 | Repository | [kadirnacar/vscode](https://github.com/kadirnacar/vscode) |
-| Development branch | [`feat/tauri-shell-clean-start`](https://github.com/kadirnacar/vscode/tree/feat/tauri-shell-clean-start) |
+| Development branch | [`feat/tauri-multi-instance-new-window`](https://github.com/kadirnacar/vscode/tree/feat/tauri-multi-instance-new-window) |
 | Overlay revision | `0.0.74` |
 | Native shell | Tauri v2 + Rust |
 | Workbench runtime | VS Code Web / Remote Extension Host (REH) |
