@@ -2,7 +2,7 @@
 
 **Authoritative plan:** this file defines the only active development phases and their acceptance gates. Historical implementation and operator evidence are retained in the linked architecture, changelog, validation and acceptance documents; they are not an active pre-release backlog.
 
-**Roadmap revision:** 0.0.123  
+**Roadmap revision:** 0.0.124  
 **Branch:** `feat/tauri-shell-clean-start`  
 **Repository:** https://github.com/kadirnacar/vscode  
 **Target sequence:** macOS Apple Silicon production release → Linux/Windows ports → GitHub Release publication  
@@ -85,7 +85,8 @@ The current local Ad-Hoc app signature verification and DMG integrity check pass
 - [x] Same-Mac baseline app-bundle installation — operator PASS (2026-12-28): the read-only dry run discovers `~/Applications/Code - OSS (Tauri).app` and the preserved `~/Code-Tauri-lifecycle-backup-20261228-020321/AdHoc-Baseline.app`. The former is the intended per-user installation; the latter is the archived backup copy, not a second active installation.
 - [x] Non-empty app-specific Keychain SecretStorage baseline — operator PASS (2026-12-28): dry run reports **2 indexed entries plus the index item** under the app-specific Keychain service. This establishes a non-empty baseline inventory only; secret values were not inspected or shared, and post-reinstall continuity remains pending.
 - [ ] **Next active step:** verify settings/theme, workspaces/recent projects, installed extensions, REH startup and in-app GitHub behavior on the installed baseline. Preserve the two indexed Keychain entries; do not export or print their values.
-- [ ] Test app-only uninstall/reinstall while preserving Application Support and the existing Keychain index/entries. After reinstall, rerun the read-only dry run and verify the app can still use the relevant authenticated/secret-backed feature. Keep bundle presence, Keychain inventory continuity and app-level secret access as separate acceptance assertions.
+- [x] App-only bundle uninstall/reinstall — operator PASS (2026-12-28): the operator backed up Application Support to `~/Code-Tauri-app-only-20261228-020910`, confirmed the pre-removal Keychain inventory at 2 indexed entries plus the index item, removed only `~/Applications/Code - OSS (Tauri).app`, reinstalled the archived Ad-Hoc baseline with `ditto`, and passed strict `codesign --verify --deep --strict` verification (`valid on disk`; `satisfies its Designated Requirement`). The post-install dry run again discovers the installed app and reports 2 indexed entries plus the index item. This confirms bundle reinstall and unchanged Keychain inventory count; actual secret retrieval/authenticated feature behavior and UI-level profile continuity remain pending.
+- [ ] **Next active step:** verify in the reinstalled app that settings/theme, workspaces/recent projects, extensions and REH work; check GitHub sign-in and an actual secret-backed feature. Do not expose secret values. Record those UI/runtime outcomes separately from the bundle and Keychain-count evidence.
 - [ ] After a distinguishable later app build exists, run the true app-bundle upgrade and app-binary rollback checks. Keep full data purge separate and explicit. Follow `docs/MACOS-UPGRADE-ROLLBACK-ACCEPTANCE.md`.
 - [ ] Record machine/OS versions, artifact hashes, package identities, signature/notarization/Gatekeeper output and runtime logs.
 
