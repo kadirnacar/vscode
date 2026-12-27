@@ -2,7 +2,7 @@
 
 **Authoritative plan:** this file defines the only active development phases and their acceptance gates. Historical implementation and operator evidence are retained in the linked architecture, changelog, validation and acceptance documents; they are not an active pre-release backlog.
 
-**Roadmap revision:** 0.0.111  
+**Roadmap revision:** 0.0.112  
 **Branch:** `feat/tauri-shell-clean-start`  
 **Repository:** https://github.com/kadirnacar/vscode  
 **Target sequence:** macOS Apple Silicon production release → Linux/Windows ports → GitHub Release publication  
@@ -28,15 +28,16 @@ Phases 0–3 describe completed implementation history and accepted product beha
 
 ## Phase 5 — Production packaging and release
 
-**Current phase.** The previous pnpm 12 remote NodeWorker failure (`ERR_PNPM_PNPMFILE_FAIL` / `Broken pipe (os error 32)`) did not reproduce in the operator's latest diagnostic run. The operator reports `bash ./tauri-shell/scripts/diagnose-remote-pnpm-hook.sh` completed successfully; that script exercises the direct hook smoke test, CommonJS worker, minimal ESM worker, real `nativeBuildEnv.ts` worker and the actual remote frozen-lockfile install. No pnpm hook, pinned toolchain or lockfile change was made. Record this as a successful diagnostic/install run, not proof that the earlier failure's root cause has been identified.
+**Current phase.** The isolated remote pnpm NodeWorker diagnostic and standalone remote frozen-lockfile install passed according to the operator. However, the subsequent root `corepack pnpm install --frozen-lockfile` attempt **failed** in the root `postinstall.ts`: it started the two native installs in parallel, the `build` install completed, and the nested `remote` install failed while running `remote/.pnpmfile.mjs` (`ERR_PNPM_PNPMFILE_FAIL`). The supplied output does not include the full inner hook exception, so the failure's root cause is not yet established. A standalone remote install does not cover this root-postinstall/parallel execution path.
 
-The next dependency gate is the root workspace `corepack pnpm install --frozen-lockfile`, followed by the ordered Web/REH compile and staging steps. Do not bypass the pnpmfile hook, silently switch package managers, alter pinned Node/pnpm versions, or rewrite lockfiles.
+`postinstall.ts` already supports `VSCODE_SEQUENTIAL_NATIVE_INSTALLS` to run native installs one at a time. The next controlled test is to retry the root install sequentially while explicitly exporting the frozen-lockfile setting to nested installs. Keep the pinned pnpm version at `12.26.0`; do not bypass hooks, change toolchain pins, or rewrite lockfiles.
 
 ### 5.1 — Reproducible Web/REH inputs
 
 - [x] Run the isolated CommonJS, minimal ESM and real `nativeBuildEnv.ts` NodeWorker probes; operator reports the diagnostic command completed successfully and the real remote frozen-lockfile install passed.
 - [x] Re-run the real remote frozen-lockfile install successfully. The previous Broken pipe failure did not reproduce in this run; no hook/toolchain/lockfile workaround was introduced.
-- [ ] Run the root workspace `corepack pnpm install --frozen-lockfile` without modifying the committed lockfiles.
+- [x] Attempt the root workspace `corepack pnpm install --frozen-lockfile`; operator result: **FAIL** in `postinstall.ts` during the parallel native-install path (`build` finished, nested `remote` pnpmfile hook failed). This is failure evidence, not gate acceptance.
+- [ ] Retry root installation with `VSCODE_SEQUENTIAL_NATIVE_INSTALLS=1` and `PNPM_CONFIG_FROZEN_LOCKFILE=true`; require both nested roots and the root command to exit zero without changing committed lockfiles.
 - [ ] Apply the Tauri Workbench integrations using the repository-owned patchers and inspect the resulting source diff.
 - [ ] Run `pnpm run compile-web` before the macOS Web/REH package task; confirm the TypeScript browser entry and `typescript/tsserver.web.js` are included.
 - [ ] Build the Web/REH server from the exact checkout commit, stage it with `copy-server-bundle.sh`, and verify staged identity, launcher, Node runtime, server entrypoint, browser extensions and executable permissions.
