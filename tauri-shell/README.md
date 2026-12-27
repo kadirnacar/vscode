@@ -1,12 +1,16 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.114**
+**Overlay version: v0.0.115**
 
-## Phase 5 current dependency gate (2026-12-28)
+## Phase 5 production packaging — next gate (2026-12-28)
 
-The root and standalone remote frozen-lockfile installs pass on pinned pnpm `12.26.0`. The operator then ran the Web/REH build and staging scripts. The supplied output verifies 20 browser entrypoints, both required TypeScript web assets, and a 4,354-file staged REH package with matching source/destination identity `4c4de530fa87e6f7391c3e7e89d96ed4446bbfaa` / `1.152.0`. The full `compile-web`/Gulp completion and explicit launcher `--help` smoke lines were not included in the excerpt; see `docs/VALIDATION.md` for the evidence boundary.
+The operator confirms the Web/REH build and staging scripts passed again after updating the checkout. The new checkout SHA and staged REH identity were not supplied. Run the full strict release pipeline, which repeats dependency/build/staging checks and enforces exact source/REH identity before packaging:
 
-The package commit predates the latest remote documentation-only overlay commits. Before the final app/DMG build, pull the latest overlay commit, review the Workbench patcher `git diff`, then rebuild and restage so the REH `product.json` commit matches the exact checkout HEAD.
+```bash
+./tauri-shell/scripts/validate-all-macos-no-skip.sh
+```
+
+Requires Apple Silicon macOS, a valid `Developer ID Application` identity in `APPLE_SIGNING_IDENTITY`, and a complete Apple notarization credential tuple. The pipeline runs all no-skip test gates, creates `.app` and `.dmg`, notarizes the app through Tauri and separately signs/notarizes/staples the DMG, then verifies both and writes a release manifest/checksums. See `docs/STRICT-MACOS-VALIDATION.md`.
 
 ## Normal VS Code New Window behavior (v0.0.76)
 
@@ -460,4 +464,4 @@ The TypeScript Workbench bridge sends `actionToken` in camelCase. The Rust nativ
 
 The active sequence is Phase 5 production packaging/release, Phase 6 Linux/Windows ports, then Phase 7 GitHub Release publication. Phase 4 security/privacy review is cancelled and removed, not deferred. Existing Tauri permission, token, process-ownership, Keychain and user-data boundaries remain technical implementation invariants.
 
-The remote pnpm diagnostic, remote frozen-lockfile install and subsequent root frozen-lockfile install all report PASS. The operator has staged a verified 4,354-file REH package with 20 browser entrypoints and matching source/destination identity; the latest-checkout rebuild and exact identity alignment remain required before release. The release pipeline builds, signs, notarizes and verifies both the Apple Silicon `.app` and `.dmg`, then runs clean-machine and data-preservation acceptance. See `ROADMAP.md`, `docs/IMPLEMENTATION-PLAN.md` and `docs/VALIDATION.md`.
+The remote pnpm diagnostic, remote frozen-lockfile install and subsequent root frozen-lockfile install all report PASS. The operator confirms a subsequent latest-checkout REH build/staging PASS; the strict pipeline now rechecks exact source identity and runs all production release gates before `.app`/`.dmg` acceptance. The release pipeline builds, signs, notarizes and verifies both the Apple Silicon `.app` and `.dmg`, then runs clean-machine and data-preservation acceptance. See `ROADMAP.md`, `docs/IMPLEMENTATION-PLAN.md` and `docs/VALIDATION.md`.
