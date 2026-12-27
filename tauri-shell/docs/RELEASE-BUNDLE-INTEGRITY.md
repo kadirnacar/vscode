@@ -53,7 +53,7 @@ The strict runner builds both bundles for \`aarch64-apple-darwin\`, runs the exi
 The final verifier is also available for a previously generated pair:
 
 \`\`\`bash
-./tauri-shell/scripts/verify-macos-release-artifacts.sh \\
+./tauri-shell/scripts/verify-macos-release-artifacts.py \\
   "tauri-shell/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Code - OSS (Tauri).app" \\
   "tauri-shell/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/Code - OSS (Tauri).dmg" \\
   "tauri-shell/src-tauri/resources/vscode-server-web"
