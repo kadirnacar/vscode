@@ -1,3 +1,10 @@
+## v0.0.94 — make Rust documentation-test validation target-aware
+
+- Inspect `cargo metadata` before invoking `cargo test --doc`.
+- Run documentation tests, including ignored tests, when the package declares a library or proc-macro doctest target.
+- Report the documentation-test stage as not applicable for the current binary-only Tauri crate instead of failing with Cargo's "no library targets found" error.
+- Keep the stage fail-closed when Cargo metadata is unavailable or the package cannot be identified.
+
 ## v0.0.93 — remove needless borrows from single-path test slices
 
 - Pass `std::slice::from_ref(...)` directly to `build_open_target_url`; do not add a second reference around its slice result.
