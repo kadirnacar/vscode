@@ -1,3 +1,8 @@
+## v0.0.87 — align workspace route test names with coverage validator
+
+- Name the empty-workspace, folder and workspace route regression tests with the exact contract labels used by the overlay validator.
+- Preserve all existing assertions and URL-navigation behavior; this is a test-discovery/coverage-contract correction only.
+
 ## v0.0.86 — make workspace-navigation fixture directory setup idempotent
 
 - Create the BrowserHostService fixture parent with `exist_ok=True`; the shared Workbench navigation-helper setup has already created the same directory.
