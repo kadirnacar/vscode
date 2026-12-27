@@ -1,6 +1,6 @@
 # Workbench workspace navigation and empty-window startup
 
-**Status: IN PROGRESS — v0.0.98 narrows the white-screen hang to BrowserStorageService initialization; the exact storage database operation and runtime correction remain pending.**
+**Status: INITIAL PRIMARY-WINDOW RUNTIME PASS after rebuild — repeat Close Folder/open-folder acceptance in the secondary Tauri process remains pending.**
 
 ## Behavior contract
 
@@ -23,14 +23,9 @@ The operator's runtime reached `http://127.0.0.1:61939/?ew=true` after File → 
 - No `.monaco-workbench` element was created.
 - The supplied REH sample showed Extension Host exits with code 0 following graceful management-connection disconnects; it did not reproduce the earlier code 55 mismatch.
 
-The latest operator trace after File → Close Folder adds these completed/pending stages:
+A later operator follow-up (2026-12-27) supersedes the pre-rebuild failure above: after rebuilding and relaunching the app, File → Close Folder renders the empty Workbench and no longer leaves a white screen. The operator has not reported a separate storage-code change that caused the pass. The earlier trace in which `storage.applicationShared.cache.load` lacked completion was collected before this successful rebuild; it is not treated as a current IndexedDB failure. No cursor tracing, fallback or storage reset is added.
 
-- `domContentLoaded`, `indexedDB.open`, `profile.resolve` and `profile.bindToWorkspace` all complete.
-- `workspaceService.initialize` completes, including its Remote Agent management socket connection.
-- `storageService.initialize` starts but has no matching completion or failure.
-- The Workbench is therefore still not constructed; `code/willStartWorkbench` and `.monaco-workbench` remain absent in the previously supplied inspection.
-
-Source inspection of `BrowserStorageService.doInitialize()` shows four concurrent operations: application storage, application-shared storage, profile storage and workspace storage. Default profile storage also waits for the application-storage promise. Each operation opens an IndexedDB database and then loads its key/value cache. The existing outer trace cannot distinguish a blocked database open from a stalled cache read. No timeout, in-memory fallback, storage reset or data-loss workaround is justified.
+The initial primary-window behavior is therefore operator-verified PASS. The acceptance matrix still requires another folder open/close cycle and the same behavior in a secondary Tauri process. No successful multi-window repeat is claimed.
 
 ## v0.0.83 implementation
 
@@ -45,7 +40,7 @@ Source inspection of `BrowserStorageService.doInitialize()` shows four concurren
 
 After rebuilding Web/REH, find the last `[Code - OSS Tauri][Workbench startup]` stage that reports `started` without a matching `completed` or `failed`. This identifies the pending asynchronous operation. The stages include DOM readiness, IndexedDB setup, profile resolution/binding, workspace and storage services, and user-data initialization.
 
-A stage reporting `failed` must be diagnosed from its attached error. A stage reporting `started` but never completing requires a focused investigation of that operation. In v0.0.98 the Tauri build adds the following storage stages: `storage.application.database.open`, `storage.application.cache.load`, `storage.applicationShared.database.open`, `storage.applicationShared.cache.load`, `storage.profile.waitForApplicationStorage`, `storage.profile.database.open`, `storage.profile.cache.load`, `storage.workspace.database.open` and `storage.workspace.cache.load`. Also record the matching `*.initialize` wrapper lines. Do not clear IndexedDB, user-data, profile databases, Keychain items or shared server data as a diagnostic shortcut.
+A stage reporting `failed` must be diagnosed from its attached error. The v0.0.98 per-scope storage events remain useful only if the white screen recurs on a freshly rebuilt package. If it does, inspect the first stage without a matching completion/failure and preserve all user data; the prior `storage.applicationShared.cache.load` trace alone is not sufficient to justify clearing or changing IndexedDB.
 
 ## Automated tests and static validation
 
@@ -56,11 +51,11 @@ A stage reporting `failed` must be diagnosed from its attached error. A stage re
 
 ## macOS acceptance matrix
 
-1. Start with Folder A open. File → Close Folder must navigate the same native WKWebView to the empty route and render the empty Workbench. A white page is a failure.
-2. Open Folder B without restarting. Close Folder again; the empty Workbench must render.
-3. Reopen a folder, then use File → New Window. A second native Tauri application process/window must appear while the originating process remains on its original folder.
+1. **PASS on primary window (operator-confirmed after rebuild):** with Folder A open, File → Close Folder navigates the same WKWebView to the empty route and the empty Workbench renders.
+2. **PENDING:** open Folder B without restarting and close it again; then repeat both operations in the secondary Tauri process.
+3. **Basic launch PASS; process contract pending:** the operator reports that File → New Window opens a second native Tauri window. Verify it is a distinct Tauri process/WKWebView while the originating process remains on its original folder.
 4. Confirm application windows share the same REH server, localhost origin, connection-token path, user data and extension directory, while each process holds its own window lease.
 5. Close one app process and verify the other continues to operate. Quit the last app process and verify the shared REH process group is stopped and reaped.
 6. Repeat workspace emptying in both primary and secondary windows; confirm the selected REH package identity matches the Workbench source commit.
 
-**Acceptance state:** route/source fixtures and startup-stage helper tests are authored in v0.0.83. They have not yet been run on the operator's checkout. Overlay validation, Web/REH rebuild, `cargo fmt --check`, `cargo test` and interactive macOS acceptance remain pending.
+**Acceptance state:** initial primary-window File → Close Folder runtime PASS is user-confirmed after rebuild. Repeated folder navigation and secondary-window acceptance remain pending. v0.0.99 adds a read-only shared-origin runtime snapshot; no storage behavior workaround is included.

@@ -2,13 +2,13 @@
 
 The current empty-workspace navigation and blank Workbench startup acceptance is maintained in [WORKBENCH-WORKSPACE-NAVIGATION.md](WORKBENCH-WORKSPACE-NAVIGATION.md). Superseded route patcher experiments and old contradictory workspace-navigation PASS/FAIL history have been removed from this acceptance file.
 
-## Current status — v0.0.83
+## Current status — v0.0.99
 
-- The same-WebView route reaches `/?ew=true`, but the resulting page is blank.
-- The operator supplied valid Workbench configuration and authentication cookie, existing IndexedDB databases, and the `code/didLoadWorkbenchMain` mark.
-- `code/willStartWorkbench` and `.monaco-workbench` are absent, so Workbench construction has not yet occurred.
-- BrowserMain stage diagnostics, route tests and startup helper tests have been added; local validation and runtime retest are pending.
-- No workspace-navigation runtime PASS is claimed.
+- Operator reports that after rebuilding and relaunching, File → Close Folder now renders the empty Workbench. Initial primary-window route acceptance is PASS.
+- Operator also reports that File → New Window opens a second native Tauri window.
+- Still pending: prove the windows are distinct Tauri processes sharing one REH server, port, token file, origin and user-data directories; repeat folder open/close in both windows; verify owner detachment and last-window process-group shutdown.
+- v0.0.99 adds a read-only multi-instance runtime inspector and a fixture for two active leases, shared origin, token redaction and no state mutation.
+- No full multi-window lifecycle runtime PASS is claimed.
 
 ---
 

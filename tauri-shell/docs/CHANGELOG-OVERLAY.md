@@ -1,3 +1,12 @@
+## v0.0.99 — add read-only multi-instance runtime acceptance diagnostics
+
+- Record the operator-confirmed File → Close Folder pass after rebuilding and relaunching; mark the earlier white-screen/storage trace as pre-rebuild evidence, not a current failure.
+- Record the operator-confirmed second native-window launch while keeping shared-origin/process lifecycle acceptance open.
+- Add `inspect-multi-instance-runtime.sh` to report primary/secondary kernel window leases, the shared runtime lock, persisted port/listener, REH process group, visible Tauri processes and a SHA-256 token-file fingerprint without printing the token.
+- Extend `validate-overlay.sh` with an isolated two-window lock fixture that checks active leases, common origin, token redaction and that the inspector does not modify lock or identity files.
+- Update §2.19/§2.20, multi-instance acceptance, runtime validation and current acceptance records; explicitly distinguish the red close button (hide) from Cmd+Q (process exit) on macOS.
+- Do not add new runtime behavior or IndexedDB workarounds; next acceptance is operator-side shared-origin and last-window lifecycle verification.
+
 ## v0.0.98 — identify the pending browser storage bootstrap operation
 
 - Record the operator's latest empty-workspace trace: workspace service initialization completes, while the outer storage service initialization remains pending.

@@ -66,6 +66,22 @@ Workspace empty-route behavior is specified separately in [WORKBENCH-WORKSPACE-N
 
 From the VS Code repository root, run the standard static validator, Rust format/tests, Web/REH build and staging commands.
 
+Before the interactive lifecycle sequence, run the read-only snapshot tool:
+
+```bash
+./tauri-shell/scripts/inspect-multi-instance-runtime.sh
+```
+
+Capture a snapshot with both windows open, after quitting one application process, and after quitting the final process. Expected states:
+
+- Both windows open: primary and secondary `window.lock` leases are `ACTIVE`; exactly one shared `runtime.lock` owner is `HELD`; both windows use the same `shared_origin`, port and token-file fingerprint; one REH process group/listener is present.
+- After the REH-owner process quits while a sibling remains: the owner's lease and runtime lock are released, the sibling lease remains `ACTIVE`, and the same REH process group/listener remains usable.
+- After the last process quits: no window lease is `ACTIVE`, the shared REH process group is gone, and no listener remains on the persisted port.
+
+The tool only probes kernel locks and reads metadata/process tables. It never signals processes, changes lock files or prints the connection-token value. The fingerprint is a SHA-256 hash of the shared token file and may be compared across snapshots.
+
+**Important macOS behavior:** clicking the red close button hides the native window but intentionally keeps the application process and lease alive. To test process exit and lease release, use **Code - OSS → Quit** or **Cmd+Q**, not the red close button.
+
 Acceptance matrix:
 
 1. Open a project in the primary instance, then use File → New Window. A second native Tauri process/window must appear while the original remains on its project.

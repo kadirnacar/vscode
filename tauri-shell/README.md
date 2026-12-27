@@ -1,14 +1,14 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.98**
+**Overlay version: v0.0.99**
 
 ## Normal VS Code New Window behavior (v0.0.76)
 
 File → New Window keeps the upstream `workbench.action.newWindow` action and opens a separate Tauri application process with its own native window and WKWebView. All windows attach to one shared REH server, persistent localhost origin, connection token, `server-data`, `user-data` and installed extensions, preserving origin-scoped Workbench state instead of appearing as a reset profile. Each native process has an independent window lease; only the last application process to exit stops the shared REH server.
 
-Workspace empty-workspace navigation is a Tauri-only same-WebView transition and remains under runtime acceptance; see [WORKBENCH-WORKSPACE-NAVIGATION.md](docs/WORKBENCH-WORKSPACE-NAVIGATION.md).
+File → Close Folder now has an operator-confirmed initial runtime pass after a fresh rebuild: the empty Workbench renders instead of remaining white. Repeat navigation in both windows remains part of acceptance; see [WORKBENCH-WORKSPACE-NAVIGATION.md](docs/WORKBENCH-WORKSPACE-NAVIGATION.md).
 
-See `docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md` for the shared-origin multi-process design. Native runtime acceptance remains pending.
+File → New Window has opened a second native Tauri window in the operator's run. The shared-origin/process and last-window lifecycle checks remain pending. Run `./tauri-shell/scripts/inspect-multi-instance-runtime.sh` to capture a read-only snapshot of window leases, the shared REH owner, origin, listener and token fingerprint. See `docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md` for the acceptance sequence.
 
 ## Open VSX gallery package selection (v0.0.71)
 

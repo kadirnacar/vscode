@@ -1,5 +1,5 @@
 Tauri Shell overlay inventory
-Overlay version: v0.0.98
+Overlay version: v0.0.99
 Baseline branch: feat/tauri-shell-clean-start
 Baseline commit: bec937b615796a34883bad40427d3127aabb484d
 
@@ -16,7 +16,7 @@ VS Code source integrations:
   src/vs/workbench/services/host/test/browser/tauriWorkspaceNavigation.test.ts
   src/vs/workbench/services/host/test/browser/browserHostService.test.ts
 
-Tauri shell files (150):
+Tauri shell files (151):
   tauri-shell/.gitignore
   tauri-shell/OVERLAY-VERSION
   tauri-shell/PACKAGE-CONTENTS.txt
@@ -63,6 +63,7 @@ Tauri shell files (150):
   tauri-shell/scripts/diagnose-server-startup.sh
   tauri-shell/scripts/diagnose-typescript-web-extension.sh
   tauri-shell/scripts/inspect-runtime-ownership.sh
+  tauri-shell/scripts/inspect-multi-instance-runtime.sh
   tauri-shell/scripts/inspect-server-output.sh
   tauri-shell/scripts/prepare-icons.sh
   tauri-shell/scripts/register-macos-associations.sh
@@ -175,4 +176,4 @@ Tauri shell files (150):
 
 Archive hygiene:
 - __MACOSX/ and AppleDouble ._* metadata entries are not included.
-- All 20 shell scripts are tracked with executable mode (100755).
+- All 21 shell scripts are tracked with executable mode (100755).

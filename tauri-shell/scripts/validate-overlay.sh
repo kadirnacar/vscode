@@ -36,6 +36,73 @@ rm -rf "$DIAG_FIXTURE"
 trap - EXIT
 pass 'startup diagnostics runtime smoke test'
 
+MULTI_INSTANCE_FIXTURE="$(mktemp -d)"
+python3 - "$SCRIPT_DIR/inspect-multi-instance-runtime.sh" "$MULTI_INSTANCE_FIXTURE" <<'PY'
+import fcntl
+import hashlib
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+script = Path(sys.argv[1])
+root = Path(sys.argv[2])
+instances = root / "instances" / "fixture-secondary"
+instances.mkdir(parents=True)
+runtime = root / "runtime.lock"
+primary_lease = root / "window.lock"
+secondary_lease = instances / "window.lock"
+for path in (runtime, primary_lease, secondary_lease):
+    path.touch()
+(runtime).write_text(
+    "state=running\npid=999999\npgid=999999\nsession=fixture-session\n"
+    "server_executable=/fixture/bin/code-server-oss\n",
+    encoding="utf-8",
+)
+(root / "server-port").write_text("52991\n", encoding="utf-8")
+token = "fixture-token-must-not-appear-in-output"
+(root / "connection-token").write_text(token, encoding="utf-8")
+original = {path: path.read_bytes() for path in (
+    runtime, primary_lease, secondary_lease, root / "server-port", root / "connection-token"
+)}
+
+held = []
+try:
+    for path in (runtime, primary_lease, secondary_lease):
+        fd = os.open(path, os.O_RDWR)
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        held.append(fd)
+
+    result = subprocess.run(
+        [str(script)],
+        env={**os.environ, "VSCODE_TAURI_APP_DATA": str(root)},
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    output = result.stdout
+    assert "primary: ACTIVE" in output, output
+    assert "fixture-secondary: ACTIVE" in output, output
+    assert "Active window leases: 2" in output, output
+    assert "runtime.lock kernel lock: HELD" in output, output
+    assert "shared_origin=http://127.0.0.1:52991/" in output, output
+    assert hashlib.sha256(token.encode()).hexdigest() in output, output
+    assert token not in output, "the token value must never be printed"
+    assert "Read-only snapshot complete" in output, output
+finally:
+    for fd in held:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+        finally:
+            os.close(fd)
+
+current = {path: path.read_bytes() for path in original}
+assert current == original, "runtime inspection must not modify lock or identity files"
+print("[PASS] multi-instance runtime inspector reports live leases, shared origin and token fingerprint without exposing or modifying state")
+PY
+rm -rf "$MULTI_INSTANCE_FIXTURE"
+pass 'multi-instance runtime inspector fixture'
+
 python3 - "$SCRIPT_DIR/tauri-macos-cargo-runner.sh" "$SCRIPT_DIR/sign-macos-dev-binary.sh" "$TAURI_ROOT/tauri.macos.conf.json" <<'PY'
 import json
 import os

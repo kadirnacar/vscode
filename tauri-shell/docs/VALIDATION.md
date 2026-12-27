@@ -2,7 +2,14 @@
 
 This document contains the current operator validation procedure and current evidence only. Superseded workspace-navigation route experiments, contradictory historical PASS/FAIL reports and temporary Close Folder tracing procedures have been removed. The authoritative behavior contract is [WORKBENCH-WORKSPACE-NAVIGATION.md](WORKBENCH-WORKSPACE-NAVIGATION.md).
 
-## Current evidence — 2026-12-27
+## Latest operator runtime update — 2026-12-27
+
+- The operator rebuilt and relaunched the app, then confirmed that File → Close Folder now renders the empty Workbench instead of a white screen. This is an initial primary-window runtime PASS; repeated navigation in the secondary window remains pending.
+- The operator also reports that File → New Window opens a second native Tauri window. The distinct-process, shared REH/origin, one-owner, owner-exit and last-window shutdown checks remain pending.
+- The earlier pre-rebuild trace stopped at `storage.applicationShared.cache.load`, but the successful rebuild/retest means this is not a current failure. No root cause beyond the rebuild has been established, and no IndexedDB cursor change or data reset was made.
+- Use `./tauri-shell/scripts/inspect-multi-instance-runtime.sh` to capture read-only lease, shared runtime, listener, origin and token-fingerprint evidence while both windows are open and after each quit transition. The script never prints the token.
+
+## Historical pre-rebuild observations — 2026-12-27
 
 The operator confirmed during the v0.0.83 investigation:
 
@@ -12,7 +19,7 @@ The operator confirmed during the v0.0.83 investigation:
 - The route then remained white. Web Inspector showed valid configuration, a present `vscode-tkn` cookie, existing IndexedDB databases, `code/didLoadWorkbenchMain`, no `code/willStartWorkbench`, and no `.monaco-workbench`.
 - The supplied current REH sample showed Extension Host exits with code 0 after graceful management-connection disconnects; it did not reproduce code 55.
 
-The evidence localizes the unresolved blank screen to the asynchronous `BrowserMain.open()/initServices()` boundary before Workbench construction. The exact pending operation is not yet known. No successful workspace-navigation runtime acceptance is claimed.
+This paragraph records the pre-rebuild failure only. It is superseded by the successful operator retest above.
 
 The operator reran dependency installation with VSCODE_SEQUENTIAL_NATIVE_INSTALLS=1; the failure persisted when the remote install began. The standalone diagnostic also failed on the actual remote install, while direct Node invocation of remote/.pnpmfile.mjs and hooks.updateConfig({}) passed. The error remains ERR_PNPM_PNPMFILE_FAIL with Broken pipe (os error 32).
 
@@ -21,6 +28,13 @@ Source inspection of pnpm 12.26.0 shows that this HookError::Execution message c
 The preceding STEP 18 corrections from v0.0.95 remain in the branch; its TypeScript typecheck has not yet been rerun successfully.
 
 The preceding STEP 18 corrections from v0.0.95 remain in the branch; its TypeScript typecheck has not yet been rerun successfully.
+
+## v0.0.99 multi-instance runtime inspector
+
+- Add `inspect-multi-instance-runtime.sh` for primary/secondary window leases, shared runtime-lock state, persisted Workbench port, listener, REH process group and visible Tauri/REH processes.
+- The script fingerprints the connection-token file but never outputs the token value.
+- Extend `validate-overlay.sh` with an isolated two-window lease fixture that verifies lock reporting, shared origin, token redaction and no file mutation.
+- Local assistant-side checks passed for Bash syntax and the two-lease fixture. The full overlay validator and interactive macOS lifecycle matrix remain operator-pending.
 
 ## v0.0.83 implementation
 

@@ -2,7 +2,7 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.98  
+**Roadmap revision:** 0.0.99  
 **Baseline branch:** feat/tauri-shell-clean-start  
 **Latest operator-verified source baseline before v0.0.65:** 767205387302580d0c20d8ec740b91298736f197  
 **Audit date:** 2026-12-27  
@@ -10,9 +10,9 @@
 
 ---
 
-## Current focus — empty-workspace navigation and Workbench bootstrap (v0.0.98)
+## Current focus — shared-origin multi-process runtime acceptance (v0.0.99)
 
-The same-WebView route reaches `/?ew=true`, but the operator's current macOS runtime remains white. The latest 2026-12-27 trace shows `workspaceService.initialize` completes while `storageService.initialize` remains pending. Source inspection shows `BrowserStorageService.doInitialize()` waits for application, application-shared, profile and workspace storage initialization together; the outer trace cannot identify which database open or cache read is pending. v0.0.98 adds Tauri-only timings around each storage scope's IndexedDB open and cache load, including the default-profile dependency on application storage. No timeout, in-memory fallback or storage reset is introduced. See [WORKBENCH-WORKSPACE-NAVIGATION.md](docs/WORKBENCH-WORKSPACE-NAVIGATION.md).
+The operator reports that File → Close Folder now renders the empty Workbench after rebuilding and relaunching; the earlier white-screen trace is no longer reproducible. File → New Window has also opened a second native Tauri window. The next acceptance priority is to prove that the windows are distinct Tauri processes sharing one REH owner, origin, port, token file and data directories, then verify owner exit and last-window shutdown. v0.0.99 adds a read-only multi-instance runtime snapshot that checks kernel window leases, runtime.lock ownership, the shared listener and a token hash without printing the token. See [MULTI-INSTANCE-RUNTIME-V0.0.76.md](docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md).
 
 The strict macOS dependency-install failure persists after serializing the build and remote native pnpm roots. The direct Node smoke test of remote/.pnpmfile.mjs and hooks.updateConfig({}) passes, but the actual pnpm install still fails with ERR_PNPM_PNPMFILE_FAIL / Broken pipe (os error 32). pnpm 12.26.0 source shows that a broken pipe may arise while the CLI writes a request to its NodeWorker stdin; this indicates that the worker closed before accepting the request, rather than proving the hook body threw. v0.0.97 restores normal postinstall scheduling and adds minimal CommonJS, ESM, and real-TypeScript-import NodeWorker probes to diagnose-remote-pnpm-hook.sh. The operator must run the expanded diagnostic and share its probe matrix before a hook bypass or environment change is considered. The v0.0.95 STEP 18 source corrections remain in place and await operator validation.
 
@@ -382,9 +382,9 @@ The Rust secret-storage provider uses the macOS login Keychain. Keychain generic
 
 ## 2.19 New Window follows upstream VS Code behavior with a shared Workbench origin (v0.0.76)
 
-**Status: NEW WINDOW menu action USER-VERIFIED PASS; shared-origin/process lifecycle acceptance remains pending.**
+**Status: NEW WINDOW action and secondary-window launch USER-VERIFIED PASS; shared-origin/process lifecycle acceptance remains pending.**
 
-The original upstream `workbench.action.newWindow` Action2 and its MenuRegistry entry remain authoritative. It calls `hostService.openWindow({ remoteAuthority: null })`. The Tauri-only BrowserHostService adapter translates that original host request into the scoped Rust `open_new_window` command; it does not replace the menu action or route New Window through the current WKWebView.
+The original upstream `workbench.action.newWindow` Action2 and its MenuRegistry entry remain authoritative. It calls `hostService.openWindow({ remoteAuthority: null })`. The Tauri-only BrowserHostService adapter translates that original host request into the scoped Rust `open_new_window` command; it does not replace the menu action or route New Window through the current WKWebView. The operator confirmed that File → New Window opens a second native Tauri window (2026-12-27); distinct process identity and shared-server attachment still need direct runtime evidence.
 
 - [x] Preserve the original VS Code `workbench.action.newWindow` command, File menu contribution and `MenuItemAction.run()` dispatch.
 - [x] Open a separate Tauri application process with its own native window and WKWebView; start it with an empty workspace and leave the originating project/window unchanged.
@@ -402,11 +402,14 @@ The original upstream `workbench.action.newWindow` Action2 and its MenuRegistry 
 - [x] The two formatting-only differences reported by `cargo fmt --check` were corrected in [620db55](https://github.com/kadirnacar/vscode/commit/620db55c7acbb5cf73cdcb8e726c8df9af101500) and [01332ed](https://github.com/kadirnacar/vscode/commit/01332ed6404807e106d5316b84ac0683f18ceec0).
 - [ ] Operator reruns `cargo fmt --check` and confirms it emits no diff.
 - [ ] Rebuild/restage Web/REH and launch `cargo tauri dev`.
+- [x] Add `inspect-multi-instance-runtime.sh`, a read-only snapshot of per-window flock leases, shared runtime lock, port listener and token fingerprint; validator fixture confirms token redaction and no file mutation.
 - [x] Operator reports File → New Window successfully opens a second Tauri window (2026-12-27).
+- [ ] With both windows open, capture `inspect-multi-instance-runtime.sh`; verify two active window leases, two Tauri application PIDs, one shared runtime owner/process group, one listener/origin and matching token-file fingerprint.
 - [ ] Verify that the second window is a distinct Tauri process/WKWebView attached to the same shared REH server, origin, port and token; confirm no second REH server starts.
 - [ ] Verify the new window opens empty, original project window remains unchanged, and settings/theme/extensions/authentication/UI state are shared.
 - [ ] Verify different folders can be opened and closed independently while the shared origin/backend remains usable.
-- [ ] Verify closing/quitting one app process leaves the other usable, and quitting the last app process stops the shared REH process group.
+- [ ] Quit the current REH-owner app process with Cmd+Q while the secondary is open; verify its lease is released, the secondary stays usable and the existing server/listener survives.
+- [ ] Quit the last app process with Cmd+Q; verify no window lease remains, the shared REH process group is stopped/reaped and the listener is gone.
 
 **Architecture policy:** every New Window is a separate Tauri application process with one native window/WKWebView and one window lease. The REH server and browser origin are app-wide, not process-local. Do not create per-window server ports or origins: they split the Workbench's origin-scoped browser state.
 
@@ -414,17 +417,17 @@ The original upstream `workbench.action.newWindow` Action2 and its MenuRegistry 
 
 ## 2.20 Empty-workspace navigation and Workbench bootstrap diagnosis (v0.0.83)
 
-**Status: IMPLEMENTED; storage substage diagnosis IN PROGRESS (v0.0.98).**
+**Status: INITIAL PRIMARY-WINDOW RUNTIME PASS after rebuild; repeated multi-window acceptance pending.**
 
-The direct route reaches the authenticated REH origin with `ew=true`, but the new Workbench remains blank. The latest trace establishes that `workspaceService.initialize` completes and `storageService.initialize` does not. `BrowserStorageService.doInitialize()` initializes four storage scopes concurrently, so the first blocked database-open or cache-load operation is not yet identified. v0.0.98 adds per-scope timings without altering storage behavior.
+The operator reports that after rebuilding and relaunching, File → Close Folder now renders the empty Workbench rather than leaving a white page. A previous pre-rebuild trace had shown `storage.applicationShared.cache.load` pending, but the successful rebuild/retest means that trace is not a current failure and does not prove an IndexedDB defect. No cursor-tracing or storage-behavior workaround is being added. Still verify repeated close/open cycles and the same behavior in the secondary Tauri window.
 
 - [x] Consolidate Tauri empty-workspace and New Window routing into one idempotent patcher.
 - [x] Remove action-specific native-menu tracing; preserve standard `MenuItemAction.run().catch(...)`.
 - [x] Add focused route URL and startup-stage helper tests.
 - [x] Add Tauri-only timings for BrowserMain, IndexedDB, profile, workspace/storage and user-data stages.
-- [ ] Run static validation and rebuild/restage the Web/REH package with v0.0.98 storage substage timings.
-- [x] Capture stage output after File → Close Folder; identify `storageService.initialize` as the unresolved outer stage while `workspaceService.initialize` completes.
-- [ ] Identify the first pending storage scope/database-open/cache-load stage and implement a narrow correction.
+- [x] Operator rebuilt/relaunched and reports File → Close Folder now renders the empty Workbench (2026-12-27); no root cause beyond the rebuild is established.
+- [ ] Repeat open/close navigation with another folder in the primary window and in the secondary Tauri window.
+- [ ] Confirm `cargo fmt --check`, static validation and runtime acceptance on the same current source/package identity.
 - [ ] Verify the empty Workbench renders, another folder opens, and repeated navigation works in primary and secondary windows.
 
 See [WORKBENCH-WORKSPACE-NAVIGATION.md](docs/WORKBENCH-WORKSPACE-NAVIGATION.md) for the acceptance matrix.
@@ -794,17 +797,17 @@ The user runs local Git/build/test commands in the Mac checkout unless they expl
 
 ## 7. Current execution queue
 
-Continue Phase 1. The immediate native-shell acceptance priority is shared-origin multi-process New Window plus the empty-workspace/Workbench-startup contract in §2.20.
+Continue Phase 1. The immediate native-shell acceptance priority is shared-origin multi-process New Window lifecycle acceptance in §2.19. File → Close Folder has an initial operator-confirmed pass after rebuild; repeated acceptance in primary and secondary windows remains in §2.20.
 
 1. **Rust foundation — historical operator PASS:** earlier formatting/test results exist, but v0.0.83 does not change Rust sources. Use fresh output for any current release claim.
-2. **Shared-origin New Window — IMPLEMENTED; runtime acceptance pending:** preserve one shared REH server/origin and one lease per native Tauri process. Verify repeated launch, close-one, quit-last and orphan recovery.
-3. **Empty-workspace navigation — IMPLEMENTED; CURRENT RUNTIME FAIL:** route reaches `/?ew=true`; `workspaceService.initialize` completes but `storageService.initialize` remains pending. v0.0.98 adds per-scope storage timings; next identify the exact IndexedDB open/cache load. See §2.20 and [WORKBENCH-WORKSPACE-NAVIGATION.md](docs/WORKBENCH-WORKSPACE-NAVIGATION.md).
+2. **Shared-origin New Window — IMPLEMENTED; RUNTIME ACCEPTANCE NEXT:** the operator confirms a second native window opens, but process identity, shared origin/server, owner detachment and last-window shutdown remain unverified. Use `inspect-multi-instance-runtime.sh` for read-only snapshots before and after each lifecycle transition.
+3. **Empty-workspace navigation — INITIAL PRIMARY-WINDOW PASS after rebuild:** File → Close Folder renders the empty Workbench. Repeat the open/close matrix in primary and secondary windows; the prior storage-stage stall is treated as pre-rebuild evidence, not a confirmed current defect. See §2.20 and [WORKBENCH-WORKSPACE-NAVIGATION.md](docs/WORKBENCH-WORKSPACE-NAVIGATION.md).
 4. **Workbench startup diagnostics — IMPLEMENTED in v0.0.83:** stage instrumentation and helper tests have been added; local static validation and runtime logs are pending.
 5. **GitHub Authentication persistence — USER-VERIFIED PASS:** the operator reported persistence through a full application restart with the Keychain-backed provider.
 6. **Native menubar — PARTIAL USER-VERIFIED SMOKE:** preserve upstream actions, canonical File menu entries, action-token transport and standard action callback execution. Continue per-item macOS acceptance.
 7. **Platform expansion — ANALYSIS DOCUMENTED, IMPLEMENTATION PENDING:** Linux x86_64 is the first additional candidate; Windows x86_64/MSVC requires its own process and credential-store implementation.
 
-No compilation, test, Web/REH build or runtime acceptance is claimed for v0.0.83 until the operator supplies current-revision output.
+For v0.0.99, the new inspector passed Bash syntax and an isolated two-lease/token-redaction fixture in assistant-side validation. The full `validate-overlay.sh`, Cargo checks and multi-window macOS runtime acceptance have not yet been run for this revision.
 
 ## 8. Key project documentation
 
