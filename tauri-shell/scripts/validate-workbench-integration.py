@@ -420,6 +420,23 @@ class BrowserHostService {
           and "mainWindow.open(targetHref)" in patched)
     run_patcher(MULTI_INSTANCE_NEW_WINDOW_PATCHER, root)
     run_patcher(CLOSE_FOLDER_HOST_PATCHER, root)
+    # Recreate the marker-tagged legacy implementation that caused the
+    # previous patcher to skip its own fix, then prove the patcher migrates it.
+    legacy_route = host_service.read_text(encoding="utf-8").replace(
+        "const currentUrl = new URL(mainWindow.location.href);",
+        "await this.handleExpectedShutdown(ShutdownReason.LOAD);\n\t\t\t\tconst currentUrl = new URL(mainWindow.location.href);",
+        1,
+    )
+    if "await this.handleExpectedShutdown(ShutdownReason.LOAD)" not in legacy_route:
+        raise SystemExit("[FAIL] Could not construct the legacy Close Folder route fixture.")
+    host_service.write_text(legacy_route, encoding="utf-8")
+    run_patcher(CLOSE_FOLDER_HOST_PATCHER, root)
+    migrated_host = host_service.read_text(encoding="utf-8")
+    check("marker-tagged legacy Close Folder route is migrated instead of skipped",
+          "await this.handleExpectedShutdown(ShutdownReason.LOAD)" not in migrated_host
+          and "parsing current workspace URL" in migrated_host
+          and "preserving empty-window payload" in migrated_host
+          and "direct navigation failed before URL assignment" in migrated_host)
     run_patcher(CLOSE_FOLDER_TRACE_PATCHER, root)
     host_patched = host_service.read_text(encoding="utf-8")
     action_patched = workspace_actions.read_text(encoding="utf-8")
@@ -447,7 +464,8 @@ class BrowserHostService {
           and "TAURI_CLOSE_FOLDER_HOST_ENTRY_TRACE_V0_0_78" in host_patched
           and "doOpenEmptyWindow entered" in host_patched
           and "TAURI_CLOSE_FOLDER_HOST_ROUTE_TRACE_V0_0_78" in host_patched
-          and "assigning empty-workspace URL" in host_patched
+          and "parsing current workspace URL" in host_patched
+          and "preserving empty-window payload" in host_patched
           and "assigning empty-workspace URL" in host_patched)
     first_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in (source, host_service, workspace_actions, navigation, lifecycle_service, storage_common)]
     run_patcher(CLOSE_FOLDER_PATCHER, root)
