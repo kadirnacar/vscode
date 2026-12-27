@@ -9,8 +9,7 @@ pub(crate) use bundle::{resolve_server_directory, SERVER_EXECUTABLE};
 pub(crate) use instance::{
     acquire_if_last_live_instance, current_instance_id, has_live_other_instances,
     instance_data_directory, load_initial_payload, recover_inactive_instance_runtimes,
-    validate_initial_payload, InstanceLease, InstanceRegistryLock, INITIAL_PAYLOAD_ENV,
-    INSTANCE_ID_ENV,
+    validate_initial_payload, InstanceLease, INITIAL_PAYLOAD_ENV, INSTANCE_ID_ENV,
 };
 
 #[cfg(test)]
@@ -18,7 +17,7 @@ pub(crate) use instance::parse_initial_payload;
 
 pub(crate) use profile::{
     load_or_create_connection_token, load_or_create_server_port, prepare_private_directory,
-    read_persisted_server_port, restore_tauri_chat_features, set_file_permissions_private,
+    read_persisted_server_port, restore_tauri_chat_features,
 };
 
 pub(crate) use runtime::{
