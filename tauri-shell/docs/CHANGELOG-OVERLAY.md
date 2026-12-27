@@ -1,3 +1,10 @@
+## v0.0.134 — refine Windows remote workspace paths and port documentation
+
+- Normalize Windows drive-letter workspace/folder arguments to `/C:/...`, the simplified remote path form recognized by the Workbench `WorkspaceProvider`.
+- Document Linux/Windows startup path routing, while preserving macOS Launch Services file-open handling.
+- Refresh Phase 6 technical status and distinguish source implementation from native-host builds that have not yet been run.
+- No formal acceptance-criteria checklist or gate is added.
+
 ## v0.0.133 — route Linux and Windows startup file paths into Workbench
 
 - Collect existing file/folder paths from Linux and Windows process startup arguments, while ignoring command-line switches.
