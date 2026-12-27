@@ -1,3 +1,11 @@
+## v0.0.116 — record Developer ID signing preflight blocker
+
+- Record that the operator's Git worktree was clean, `git pull --ff-only` was already up to date, and checkout HEAD was `0847c30e213ec3cb3fd624f3ab0e33ffbfdb7661`.
+- Record the local code-signing identity check as BLOCKED: only an `Apple Development` identity was listed; no `Developer ID Application` identity was present.
+- Keep `.app`/`.dmg` production pipeline unstarted until Developer ID Application is installed and selected; notarization credential tuple has not yet been confirmed.
+- Document the Apple Developer certificate creation path and the Account Holder requirement, without storing credentials or private key material.
+- No production build/signing/notarization result is claimed.
+
 ## v0.0.115 — record repeat Web/REH build and prepare strict macOS release pipeline
 
 - Record the operator's confirmation that Web/REH build and staging both passed again after updating the checkout.
