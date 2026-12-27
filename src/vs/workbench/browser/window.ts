@@ -379,7 +379,7 @@ export class BrowserWindow extends BaseWindow {
 				    const isHttp = !!externalUrl && (externalUrl.protocol === 'http:' || externalUrl.protocol === 'https:');
 				    if (externalUrl && isHttp && externalUrl.origin === mainWindow.location.origin) {
 				        mainWindow.location.assign(externalUrl.href);
-				        return;
+				        return true;
 				    }
 				    const isHttpExternal = !!externalUrl && isHttp && externalUrl.origin !== mainWindow.location.origin;
 				    const isMailto = !!externalUrl && externalUrl.protocol === 'mailto:';
@@ -389,7 +389,7 @@ export class BrowserWindow extends BaseWindow {
 				        } catch (error) {
 				            console.error('[Code - OSS Tauri] Could not open external URL:', error);
 				        }
-				        return;
+				        return true;
 				    }
 				}
 				let isAllowedOpener = false;
