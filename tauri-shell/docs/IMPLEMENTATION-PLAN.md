@@ -122,7 +122,7 @@ printf 'APP: %s\nDMG: %s\n' "$APP" "$DMG"
 
 ## Lifecycle test scope decision (2026-12-28)
 
-The operator explicitly skips the separate clean-Mac installation test for the current local Ad-Hoc package. Record it as waived/skipped, not PASS. Continue with the current development-Mac upgrade, rollback and app-only uninstall/reinstall sequence using `MACOS-UPGRADE-ROLLBACK-ACCEPTANCE.md`. The app's durable data lives under `~/Library/Application Support/com.kadirnacar.code-tauri/`; extension secrets live separately in the `com.kadirnacar.code-tauri.vscode-secrets` Keychain service. Never remove either during upgrade/rollback or app-only uninstall.
+The operator explicitly skips the separate clean-Mac installation test for the current local Ad-Hoc package. Record it as waived/skipped, not PASS. The current Ad-Hoc app has now been copied into `~/Applications` as the same-Mac baseline; the read-only dry run confirms that bundle path and the preserved backup copy. The next step is to verify the installed app's profile/runtime behavior, not to perform a same-binary upgrade. The app's durable data lives under `~/Library/Application Support/com.kadirnacar.code-tauri/`; extension secrets live separately in the `com.kadirnacar.code-tauri.vscode-secrets` Keychain service. Never remove either during upgrade/rollback or app-only uninstall.
 
 ## Local runtime acceptance — operator PASS (2026-12-28)
 
@@ -134,3 +134,8 @@ The operator confirms successful macOS app launch and PASS for all three request
 - Phase 4 security/privacy review is **cancelled and removed**. It is not a deferred or release-prerequisite item.
 - Linux/Windows porting is Phase 6 work.
 - GitHub Release publication is Phase 7 work.
+
+
+## Same-Mac baseline bundle installation — operator PASS (2026-12-28)
+
+After backing up Application Support and the generated app bundle, the operator reran the read-only `reset-macos-first-run.sh` preflight. It now discovers `~/Applications/Code - OSS (Tauri).app` and `~/Code-Tauri-lifecycle-backup-20261228-020321/AdHoc-Baseline.app`. The first path is the intended per-user baseline installation; the second is the preserved backup copy, not another active installation. This confirms the app bundle is present at its intended location. The same dry run still reports no dedicated app-specific Keychain secret index. It does not, by itself, prove that the app has been launched successfully or that settings, workspaces, extensions and GitHub sign-in remain usable; those UI/runtime checks are the next acceptance step.
