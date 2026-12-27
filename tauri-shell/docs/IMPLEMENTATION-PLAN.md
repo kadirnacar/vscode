@@ -99,14 +99,14 @@ printf 'APP: %s\nDMG: %s\n' "$APP" "$DMG"
 **Acceptance:** local Ad-Hoc artifacts pass the checks above for the immediate request. A separate notarized public release remains unaccepted until its optional production-distribution gates are completed.
 ### P5.4 — Clean-machine and data-preservation acceptance
 
-- [x] Install/launch and exercise the app on the development Mac — operator runtime PASS (2026-12-28). [ ] Repeat installation and launch on a clean Apple Silicon Mac without the source checkout or sibling REH build output.
-- [ ] Verify the app starts solely from `Contents/Resources/resources/vscode-server-web/`.
+- [x] Install/launch and exercise the app on the development Mac — operator runtime PASS (2026-12-28). [SKIPPED — operator decision] Repeat installation and launch on a clean Apple Silicon Mac for this local Ad-Hoc build; this is not a PASS.
+- [x] Verify the app starts from the embedded `Contents/Resources/resources/vscode-server-web/` package on the development Mac — operator PASS. [SKIPPED — operator decision] Repeat this check on a separate clean Mac for this local build.
 - [ ] Exercise Finder/Launch Services, native menu/dialog actions, normal editor/terminal workflow, Dock/window behavior and Cmd+Q cleanup.
-- [ ] Upgrade from the previous accepted build; verify settings, workspaces, extensions, GitHub session and Keychain-backed secrets remain available.
-- [ ] Test downgrade/rollback and uninstall. Record the expected retention/removal of app-owned settings and user data; never delete workspace files or unrelated VS Code profiles.
+- [ ] **Next active step:** upgrade the installed app bundle and verify settings, workspaces, extensions, GitHub session and Keychain-backed secrets remain available. Follow `MACOS-UPGRADE-ROLLBACK-ACCEPTANCE.md`.
+- [ ] After upgrade PASS, test app-binary rollback and app-only uninstall/reinstall. Preserve Application Support and the app-specific Keychain service; do not run the destructive first-run reset as part of this test.
 - [ ] Retain OS version, hardware, artifact SHA-256, source/REH identity, logs and acceptance result.
 
-**Acceptance:** development-Mac runtime acceptance is PASS. Clean-machine installation without development files, upgrade/rollback and uninstall behavior remain pending and must not be inferred from the local runtime PASS.
+**Acceptance:** development-Mac runtime acceptance is PASS. Clean-Mac installation is explicitly skipped for the current local Ad-Hoc build and is not marked PASS. Upgrade, rollback and app-only uninstall/reinstall acceptance remain pending.
 
 ### P5.5 — Release notes and maintenance handoff
 
@@ -118,6 +118,10 @@ printf 'APP: %s\nDMG: %s\n' "$APP" "$DMG"
 **Phase 5 exit:** P5.1–P5.5 acceptance evidence is complete. A successful compile or a development-machine launch alone is insufficient.
 
 ---
+
+## Lifecycle test scope decision (2026-12-28)
+
+The operator explicitly skips the separate clean-Mac installation test for the current local Ad-Hoc package. Record it as waived/skipped, not PASS. Continue with the current development-Mac upgrade, rollback and app-only uninstall/reinstall sequence using `MACOS-UPGRADE-ROLLBACK-ACCEPTANCE.md`. The app's durable data lives under `~/Library/Application Support/com.kadirnacar.code-tauri/`; extension secrets live separately in the `com.kadirnacar.code-tauri.vscode-secrets` Keychain service. Never remove either during upgrade/rollback or app-only uninstall.
 
 ## Local runtime acceptance — operator PASS (2026-12-28)
 
