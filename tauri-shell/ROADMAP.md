@@ -2,7 +2,7 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.81  
+**Roadmap revision:** 0.0.82  
 **Baseline branch:** feat/tauri-shell-clean-start  
 **Latest operator-verified source baseline before v0.0.65:** 767205387302580d0c20d8ec740b91298736f197  
 **Audit date:** 2026-12-27  
@@ -10,11 +10,14 @@
 
 ---
 
-## Current focus — Close Folder legacy-route migration (v0.0.81)
+## Current focus — Close Folder clean-checkout patch ordering (v0.0.82)
 
 The latest operator trace reaches the native menu callback, `CloseWorkspaceAction.run()`, `BrowserHostService.doOpenEmptyWindow()` and its Tauri `forceReuseWindow` route. The WebView then stops before URL assignment. Source inspection found that the tracked host service still contains `await this.handleExpectedShutdown(ShutdownReason.LOAD)`. The route patcher incorrectly treated the historical v0.0.77 marker as proof that the corrected implementation was already present and returned `[SKIP]`, leaving that awaited storage flush in place.
 
+The operator's subsequent `validate-overlay.sh` run exposed a second patcher defect: on a clean source path, the host-route patcher required `buildTauriWorkspaceNavigationUrl()` to exist in `BrowserHostService.ts` before the patcher had added the helper import and route call. The navigation helper file itself is the correct prerequisite. v0.0.82 changes the prerequisite to the existing New Window route anchor and lets the host-route patcher add the helper import.
+
 - [x] Make the host-route patcher inspect the implementation behind an existing marker instead of trusting the marker alone.
+- [x] Remove the invalid prerequisite that required `buildTauriWorkspaceNavigationUrl()` to already appear in `BrowserHostService.ts`; verify the helper file exists, then add its import and call in the host-route patcher.
 - [x] Migrate the legacy marker-tagged route by replacing the awaited LOAD shutdown/storage flush with direct same-WKWebView navigation.
 - [x] Preserve the current REH URL origin, `tkn` connection token, unrelated query values and existing empty-workspace URL helper.
 - [x] Add route-stage logs around URL parsing, payload preservation, URL construction and assignment; log synchronous failures before rethrowing.
