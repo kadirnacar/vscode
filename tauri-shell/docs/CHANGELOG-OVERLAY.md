@@ -1,3 +1,11 @@
+## v0.0.95 — restore strict VS Code client TypeScript typecheck
+
+- Make both Tauri-intercepted external URL paths return `true`, satisfying the `IExternalOpener.openExternal(): Promise<boolean>` contract without changing ordinary browser fallback behavior.
+- Update the Remote Agent Host Marketplace provider creation call to pass `undefined` for the optional authentication-change event, which is supplied only by the local Agent Host server-distro auth-refresh integration.
+- Update the Marketplace provider constructor test for the same parameter order.
+- Extend the Workbench integration validator to assert the boolean opener contract and both constructor call-site arguments.
+- Keep the external URL patcher able to normalize an already-patched checkout, so a rebuild repairs sources that contain the earlier bare returns.
+
 ## v0.0.94 — make Rust documentation-test validation target-aware
 
 - Inspect `cargo metadata` before invoking `cargo test --doc`.
