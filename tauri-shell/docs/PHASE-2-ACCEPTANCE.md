@@ -1,3 +1,23 @@
+## v0.0.77 interactive runtime report and Close Folder correction — 2026-12-27
+
+Operator-reported result:
+
+- [x] File → New Window opens a second Tauri window successfully.
+- [ ] File → Close Folder fails to transition to the empty workspace; this remains a runtime failure.
+- [ ] Shared REH origin/process, independent folders, close-one/quit-last and orphan-recovery behavior are not implied by the New Window smoke result.
+
+Corrective source path: the Tauri BrowserHostService now intercepts the upstream empty-window `forceReuseWindow` request, performs the expected `ShutdownReason.LOAD` transition, creates the token-preserving `ew=true` URL with `buildTauriWorkspaceNavigationUrl`, and navigates the current WKWebView directly. It preserves the Tauri New Window process-spawn branch and generic browser behavior.
+
+- [x] Add the dedicated host-route patcher, build integration and static fixture coverage.
+- [ ] Operator confirms the new fixture in `./tauri-shell/scripts/validate-overlay.sh`.
+- [ ] Rebuild/restage the Web/REH runtime and relaunch Tauri.
+- [ ] Confirm Close Folder from an initially empty app after a folder has been opened; then open another folder without restarting.
+- [ ] Confirm Close Folder does not create another Tauri process or REH server.
+
+Evidence boundary: no overlay-validator rerun, Web/REH build or macOS runtime retest has been supplied for the v0.0.77 correction.
+
+---
+
 ## v0.0.76 shared-origin New Window and Close Folder acceptance — 2026-12-27
 
 Source changes are implemented on `feat/tauri-shell-clean-start`. Operator-reported static and Rust unit-test evidence is now available; interactive macOS multi-window acceptance remains open.
