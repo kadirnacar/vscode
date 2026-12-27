@@ -1,3 +1,9 @@
+## v0.0.88 — validate the installed workspace-navigation test
+
+- Point the final workspace-route coverage check at the Tauri-specific test file installed by the preceding Workbench integration validator.
+- Stop reading the unrelated upstream `browserHostService.test.ts`, which does not contain the empty/folder/workspace route cases.
+- Keep the source test and the installed test identical; the validator now checks the file that enters the VS Code test tree.
+
 ## v0.0.87 — align workspace route test names with coverage validator
 
 - Name the empty-workspace, folder and workspace route regression tests with the exact contract labels used by the overlay validator.
