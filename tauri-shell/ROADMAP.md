@@ -2,7 +2,7 @@
 
 **Authoritative plan:** this file defines the only active development phases and their acceptance gates. Historical implementation and operator evidence are retained in the linked architecture, changelog, validation and acceptance documents; they are not an active pre-release backlog.
 
-**Roadmap revision:** 0.0.113  
+**Roadmap revision:** 0.0.114  
 **Branch:** `feat/tauri-shell-clean-start`  
 **Repository:** https://github.com/kadirnacar/vscode  
 **Target sequence:** macOS Apple Silicon production release → Linux/Windows ports → GitHub Release publication  
@@ -28,7 +28,7 @@ Phases 0–3 describe completed implementation history and accepted product beha
 
 ## Phase 5 — Production packaging and release
 
-**Current phase.** The standalone remote NodeWorker diagnostic and remote frozen-lockfile install passed, and the root `corepack pnpm install --frozen-lockfile` has now also completed successfully on a subsequent operator run (2026-12-28) using the pinned pnpm `12.26.0`. The earlier root `ERR_PNPM_PNPMFILE_FAIL` did not reproduce. The successful output reports all three project scripts ran, the lockfile passed supply-chain policy checks, and resolution was skipped because the lockfile was up to date. The operator did not state whether `VSCODE_SEQUENTIAL_NATIVE_INSTALLS` was set, so no sequential-mode claim or root-cause conclusion is made. Keep pinned tool versions and lockfiles unchanged.
+**Current phase.** The standalone remote NodeWorker diagnostic, remote frozen-lockfile install and subsequent root `corepack pnpm install --frozen-lockfile` all passed according to the operator. The ordered Web/REH build and staging commands were then run. The supplied output verifies 20 browser extension entrypoints, both required TypeScript browser assets, and a completed copy into `tauri-shell/src-tauri/resources/vscode-server-web` with 4,354 files. Source and staged package metadata match at REH commit `4c4de530fa87e6f7391c3e7e89d96ed4446bbfaa`, version `1.152.0`; the `bin/code-server-oss` launcher is present and executable. The excerpt does not include the `compile-web`/Gulp completion summaries or the explicit `[PASS] Server launcher smoke check` line, so those individual build assertions remain to be confirmed from the full build log. The package was built from commit `4c4de...`; the remote branch subsequently advanced to `e4f9edc...` through seven documentation-only commits (no runtime/build source files changed). Because the release identity gate requires the packaged REH commit to match the checkout HEAD, rebuild and restage once the latest overlay documentation commit is pulled. Review the Workbench patcher `git diff` before accepting the build inputs.
 
 ### 5.1 — Reproducible Web/REH inputs
 
@@ -36,9 +36,10 @@ Phases 0–3 describe completed implementation history and accepted product beha
 - [x] Re-run the real remote frozen-lockfile install successfully. The previous Broken pipe failure did not reproduce in this run; no hook/toolchain/lockfile workaround was introduced.
 - [x] Record the initial root workspace `corepack pnpm install --frozen-lockfile` failure in `postinstall.ts` (parallel `build`/`remote` native installs; nested remote hook failed) as non-reproducing failure evidence.
 - [x] Re-run `corepack pnpm install --frozen-lockfile`; operator reports **PASS** with pnpm `12.26.0`, all three project scripts completed, supply-chain lockfile checks passed, and resolution was skipped because the lockfile was up to date. The operator did not specify whether sequential mode was enabled; no root-cause or sequential-mode claim is made.
-- [ ] Run `./tauri-shell/scripts/build-web-runtime-macos-arm64.sh`; inspect the Tauri Workbench patcher changes in `git diff`, confirm `compile-web`, REH Gulp packaging, browser-entry verification and launcher smoke all pass.
-- [ ] Run `./tauri-shell/scripts/copy-server-bundle.sh`; verify staged `product.json` commit/version identity, launcher, Node runtime, server entrypoint, browser extensions and executable permissions.
-- [ ] Record source commit, REH commit/version, Node/pnpm versions and build logs. The staged REH `product.json.commit` must match the source checkout commit.
+- [x] Operator ran `./tauri-shell/scripts/build-web-runtime-macos-arm64.sh`; supplied output verifies 20 browser entrypoints plus the two required TypeScript browser assets. The excerpt omits `compile-web`/Gulp completion summaries and explicit launcher `--help` PASS output; retain the complete log to close those individual assertions.
+- [x] Operator ran `./tauri-shell/scripts/copy-server-bundle.sh`; 4,354 files were staged and source/destination `product.json` identity matched at commit `4c4de530fa87e6f7391c3e7e89d96ed4446bbfaa`, version `1.152.0`; the staged `bin/code-server-oss` launcher is present and executable.
+- [ ] Inspect and record the Tauri Workbench patcher changes in `git diff`; retain full build logs and record Node/pnpm versions.
+- [ ] Pull the latest overlay documentation commit and rebuild/restage so the staged REH `product.json.commit` matches the exact checkout HEAD used for the final release build.
 
 ### 5.2 — macOS Apple Silicon application and DMG
 
