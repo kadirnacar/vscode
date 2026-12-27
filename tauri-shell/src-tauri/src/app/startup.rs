@@ -4,8 +4,8 @@ use crate::server::{
     load_or_create_connection_token, load_or_create_server_port, prepare_private_directory,
     read_persisted_server_port, recover_inactive_instance_runtimes, resolve_server_directory,
     restore_tauri_chat_features, stop_managed_server, stop_server, verify_active_runtime_lock,
-    wait_for_tcp_listener, InstanceLease, RuntimeLock, ServerProcess, RUNTIME_LOCK_FILE,
-    SERVER_EXECUTABLE, STARTUP_TIMEOUT,
+    wait_for_tcp_listener, InstanceLease, RuntimeLock, ServerBoundaryError,
+    ServerBoundaryErrorKind, ServerProcess, RUNTIME_LOCK_FILE, SERVER_EXECUTABLE, STARTUP_TIMEOUT,
 };
 use crate::workspace::build_open_target_url;
 use std::fs::{self, File, OpenOptions};
@@ -75,7 +75,7 @@ impl StartupContext {
         let server_dir = match resolve_server_directory(app.handle()) {
             Ok(directory) => directory,
             Err(error) => {
-                eprintln!("VS Code server bundle is not staged: {error}");
+                error.report();
                 #[cfg(debug_assertions)]
                 {
                     let _ = window.eval(
@@ -90,17 +90,26 @@ impl StartupContext {
             }
         };
 
-        let server_dir = fs::canonicalize(server_dir)?;
+        let server_dir = fs::canonicalize(&server_dir).map_err(|source| {
+            let error = ServerBoundaryError::from_io(
+                ServerBoundaryErrorKind::PackageResolution,
+                "canonicalize_server_package",
+                Some(&server_dir),
+                source,
+            );
+            error.report();
+            error
+        })?;
         eprintln!("Using VS Code server package: {}", server_dir.display());
         let executable = server_dir.join("bin").join(SERVER_EXECUTABLE);
         if !executable.is_file() {
-            let error = io::Error::new(
-                io::ErrorKind::NotFound,
-                format!(
-                    "VS Code server executable not found: {}",
-                    executable.display()
-                ),
+            let error = ServerBoundaryError::from_io(
+                ServerBoundaryErrorKind::PackageValidation,
+                "verify_server_executable",
+                Some(&executable),
+                io::Error::new(io::ErrorKind::NotFound, "VS Code server executable is missing"),
             );
+            error.report();
             #[cfg(debug_assertions)]
             {
                 eprintln!("{error}");
@@ -115,7 +124,16 @@ impl StartupContext {
             }
         }
 
-        let executable = fs::canonicalize(executable)?;
+        let executable = fs::canonicalize(&executable).map_err(|source| {
+            let error = ServerBoundaryError::from_io(
+                ServerBoundaryErrorKind::PackageValidation,
+                "canonicalize_server_executable",
+                Some(&executable),
+                source,
+            );
+            error.report();
+            error
+        })?;
         let app_data_dir = app
             .path()
             .app_data_dir()
@@ -310,7 +328,16 @@ impl StartupContext {
                     });
                 }
 
-                let child = command.spawn()?;
+                let child = command.spawn().map_err(|source| {
+                    let error = ServerBoundaryError::from_io(
+                        ServerBoundaryErrorKind::ProcessSpawn,
+                        "spawn_reh_process",
+                        Some(&executable),
+                        source,
+                    );
+                    error.report();
+                    error
+                })?;
                 let child_pid = child.id();
                 if let Err(error) = runtime_lock.mark_running(child_pid, &session_id, &executable) {
                     let mut unregistered_child = Some(child);
@@ -324,7 +351,15 @@ impl StartupContext {
 
                 let app_handle = app.handle().clone();
                 thread::spawn(move || {
-                    let startup = wait_for_tcp_listener(server_port, STARTUP_TIMEOUT);
+                    let startup = wait_for_tcp_listener(server_port, STARTUP_TIMEOUT)
+                        .map_err(|source| {
+                            ServerBoundaryError::from_io(
+                                ServerBoundaryErrorKind::ProcessReadiness,
+                                "wait_for_reh_listener",
+                                None,
+                                source,
+                            )
+                        });
 
                     match startup {
                         Ok(()) => match build_workbench_url(
@@ -356,10 +391,12 @@ impl StartupContext {
                             }
                         },
                         Err(error) => {
-                            eprintln!("VS Code server startup failed: {error}");
-                            let _ = window.eval(
-                                "document.getElementById('status').textContent = 'VS Code sunucusu başlatılamadı. Son oturum günlüklerini kontrol edin.';",
-                            );
+                            error.report();
+                            let message = serde_json::to_string(error.user_message())
+                                .unwrap_or_else(|_| "\"VS Code sunucusu başlatılamadı.\"".to_string());
+                            let _ = window.eval(&format!(
+                                "document.getElementById('status').textContent = {message};"
+                            ));
                             stop_managed_server(&app_handle);
                         }
                     }

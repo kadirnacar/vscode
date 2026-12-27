@@ -5,6 +5,8 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use tauri::Manager;
 
+use super::{ServerBoundaryError, ServerBoundaryErrorKind};
+
 pub(crate) const SERVER_EXECUTABLE: &str = "code-server-oss";
 const SERVER_DIRECTORY_NAME: &str = "vscode-server-web";
 
@@ -158,13 +160,30 @@ pub(crate) fn validate_server_bundle_directory(
     Ok(identity)
 }
 
-fn validate_and_canonicalize_server_directory(directory: &Path) -> io::Result<PathBuf> {
-    let canonical = fs::canonicalize(directory)?;
+fn validate_and_canonicalize_server_directory(
+    directory: &Path,
+) -> Result<PathBuf, ServerBoundaryError> {
+    let canonical = fs::canonicalize(directory).map_err(|source| {
+        ServerBoundaryError::from_io(
+            ServerBoundaryErrorKind::PackageResolution,
+            "canonicalize_server_directory",
+            Some(directory),
+            source,
+        )
+    })?;
     let identity = validate_server_bundle_directory(
         &canonical,
         EXPECTED_SERVER_COMMIT,
         EXPECTED_SERVER_VERSION,
-    )?;
+    )
+    .map_err(|source| {
+        ServerBoundaryError::from_io(
+            ServerBoundaryErrorKind::PackageValidation,
+            "validate_server_bundle_directory",
+            Some(&canonical),
+            source,
+        )
+    })?;
     eprintln!(
         "Validated VS Code server package identity: commit={} version={}",
         identity.commit, identity.version
@@ -172,7 +191,9 @@ fn validate_and_canonicalize_server_directory(directory: &Path) -> io::Result<Pa
     Ok(canonical)
 }
 
-pub(crate) fn resolve_server_directory(handle: &tauri::AppHandle) -> io::Result<PathBuf> {
+pub(crate) fn resolve_server_directory(
+    handle: &tauri::AppHandle,
+) -> Result<PathBuf, ServerBoundaryError> {
     #[cfg(debug_assertions)]
     {
         if let Some(explicit) = std::env::var_os("VSCODE_TAURI_SERVER_DIR") {
@@ -185,43 +206,54 @@ pub(crate) fn resolve_server_directory(handle: &tauri::AppHandle) -> io::Result<
 
     #[cfg(not(debug_assertions))]
     if std::env::var_os("VSCODE_TAURI_SERVER_DIR").is_some() {
-        return Err(io::Error::new(
-            io::ErrorKind::PermissionDenied,
-            "VSCODE_TAURI_SERVER_DIR is disabled in production; the app must use its bundled server resources",
+        return Err(ServerBoundaryError::from_io(
+            ServerBoundaryErrorKind::PackageResolution,
+            "resolve_server_directory",
+            None,
+            io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "VSCODE_TAURI_SERVER_DIR is disabled in production; the app must use its bundled server resources",
+            ),
         ));
     }
 
-    let resource_dir = handle.path().resource_dir().map_err(|error| {
-        io::Error::other(format!(
-            "could not resolve the Tauri application resource directory: {error}"
-        ))
+    let resource_dir = handle.path().resource_dir().map_err(|source| {
+        ServerBoundaryError::from_io(
+            ServerBoundaryErrorKind::PackageResolution,
+            "resolve_tauri_resource_directory",
+            None,
+            io::Error::other(source.to_string()),
+        )
     })?;
-    let canonical_resource_dir = fs::canonicalize(&resource_dir).map_err(|error| {
-        io::Error::new(
-            error.kind(),
-            format!(
-                "Tauri application resource directory is unavailable: {}: {error}",
-                resource_dir.display()
-            ),
+    let canonical_resource_dir = fs::canonicalize(&resource_dir).map_err(|source| {
+        ServerBoundaryError::from_io(
+            ServerBoundaryErrorKind::PackageResolution,
+            "canonicalize_tauri_resource_directory",
+            Some(&resource_dir),
+            source,
         )
     })?;
     let packaged = canonical_resource_dir
         .join("resources")
         .join(SERVER_DIRECTORY_NAME);
-    let canonical_packaged = fs::canonicalize(&packaged).map_err(|error| {
-        io::Error::new(
-            error.kind(),
-            format!(
-                "packaged VS Code server directory is unavailable: {}: {error}",
-                packaged.display()
-            ),
+    let canonical_packaged = fs::canonicalize(&packaged).map_err(|source| {
+        ServerBoundaryError::from_io(
+            ServerBoundaryErrorKind::PackageResolution,
+            "canonicalize_packaged_server_directory",
+            Some(&packaged),
+            source,
         )
     })?;
 
     if !canonical_packaged.starts_with(&canonical_resource_dir) {
-        return Err(io::Error::new(
-            io::ErrorKind::PermissionDenied,
-            "packaged VS Code server directory resolves outside the application resource directory",
+        return Err(ServerBoundaryError::from_io(
+            ServerBoundaryErrorKind::PackageValidation,
+            "verify_packaged_server_containment",
+            Some(&canonical_packaged),
+            io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "packaged VS Code server directory resolves outside the application resource directory",
+            ),
         ));
     }
 

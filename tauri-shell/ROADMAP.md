@@ -2,7 +2,7 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.106  
+**Roadmap revision:** 0.0.107  
 **Baseline branch:** feat/tauri-shell-clean-start  
 **Latest operator-verified source baseline before v0.0.65:** 767205387302580d0c20d8ec740b91298736f197  
 **Audit date:** 2026-12-27  
@@ -10,7 +10,7 @@
 
 ---
 
-## Current focus — typed domain errors and boundary diagnostics (Phase 1) (v0.0.106)
+## Current focus — Rust module visibility and shared-state audit (Phase 1) (v0.0.107)
 
 The shared-origin multi-instance process lifecycle in §2.19 is now **USER-VERIFIED PASS (2026-12-27)**. Operator snapshots proved two distinct Tauri processes holding separate window leases against one REH process, one localhost origin/listener and one stable connection-token fingerprint. Both shutdown orders were exercised: closing the secondary while the primary remained, and closing the REH-owner/primary first while the secondary remained. In both cases the shared REH stayed available to the surviving window; quitting the final window released all leases, stopped the REH process group and removed the listener. See [MULTI-INSTANCE-RUNTIME-V0.0.76.md](docs/MULTI-INSTANCE-RUNTIME-V0.0.76.md) and [VALIDATION.md](docs/VALIDATION.md).
 
@@ -609,7 +609,7 @@ Statuses: **DONE** means implementation and acceptance evidence exist; **IN PROG
 
 ### Phase 1 — Rust shell architecture and lifecycle hardening
 
-**Status: PARTIALLY IMPLEMENTED — modularization landed; full architecture and acceptance review pending.**
+**Status: PARTIALLY IMPLEMENTED — module extraction and typed package/process boundary errors implemented; operator validation and remaining architecture review pending.**
 
 Current module tree:
 
@@ -647,10 +647,10 @@ Next steps:
 - [x] Extract server startup orchestration into the cohesive `app/startup.rs` module. `app.rs` is now the composition root and delegates setup to `startup::initialize`; the source boundary is documented in `ARCHITECTURE-MODULAR-RUST.md`.
 - [x] Keep server bundle identity, private profile management and process supervision in distinct modules (`server/bundle.rs`, `server/profile.rs`, `server/runtime.rs` and its submodules).
 - [x] Encapsulate child process ownership, runtime lock, Workbench URL and pending Finder-open queue behind `ServerProcess`, `RuntimeLock`, `InstanceLease` and `workspace` APIs; keep their fields private and lifecycle transitions inside their owning modules.
-- [ ] **NEXT IMPLEMENTATION:** add typed domain errors and consistent structured diagnostics at process/package boundaries. Preserve source errors, identify the failing operation and resource, and keep user-facing Tauri command errors sanitized.
+- [x] Add typed domain errors for package resolution/validation and REH process spawn/readiness boundaries. Preserve the original source error, operation and resource context; emit a stable diagnostic line and sanitized user-facing status message. Two focused unit tests cover source preservation and message redaction. **Operator `cargo fmt --check`, `cargo test` and overlay validation are pending.**
 - [ ] Define traits only for genuine replacement points (for example runtime backend or test doubles).
 - [x] Narrow production module surfaces: package/runtime validators and state-parsing helpers are test-only re-exports; native-menu DTOs are imported through their owning module; process-group waiting remains internal. v0.0.43 operator validation PASS (2026-12-26: `cargo fmt --check`, 41/41 tests, and successful debug compilation).
-- [ ] Avoid broad public visibility, shared mutable state and direct mutex-field manipulation across features.
+- [ ] **NEXT IMPLEMENTATION:** audit production visibility, shared mutable state and mutex access across feature boundaries. Keep ownership private and expose narrow methods; add static/source regression checks for any corrected boundary.
 - [ ] Add unit tests for JSONC settings migration, package identity, runtime lock, crash recovery, process ownership, readiness and shutdown.
 - [ ] Verify repeated launch/quit, second-instance rejection, controlled crash/recovery and no orphan processes on macOS.
 
@@ -850,7 +850,7 @@ The user runs local Git/build/test commands in the Mac checkout unless they expl
 
 ## 7. Current execution queue
 
-Continue Phase 1 native-shell work. §2.16 native macOS menubar, §2.17 stable Keychain identity, §2.19 shared-origin/cross-window Workbench behavior, §2.20 repeated empty-workspace navigation and §2.21 Reload Window runtime acceptance are USER-VERIFIED FULL PASS. The next implementation item is Phase 1 typed domain errors and structured diagnostics at process/package boundaries. Exact staged Web/REH package identity and the previously recorded macOS dependency-install diagnostic remain separate items.
+Continue Phase 1 native-shell work. §2.16 native macOS menubar, §2.17 stable Keychain identity, §2.19 shared-origin/cross-window Workbench behavior, §2.20 repeated empty-workspace navigation and §2.21 Reload Window runtime acceptance are USER-VERIFIED FULL PASS. Typed package/process boundary errors are implemented in v0.0.107 with focused unit coverage; operator Rust/static validation is pending. The next implementation item is the Phase 1 production-visibility/shared-state audit. Exact staged Web/REH package identity and the previously recorded macOS dependency-install diagnostic remain separate items.
 
 1. **Rust foundation — operator PASS (2026-12-27, v0.0.103 source baseline):** the operator reports `cargo fmt --check` and `cargo test` both passed. No test count was supplied.
 2. **Shared-origin New Window — MULTI-PROCESS LIFECYCLE USER-VERIFIED PASS:** two distinct Tauri processes share one REH server/origin/token; secondary-first and owner-first exit both preserve the shared server for the surviving window; the last exit stops it. Cross-window settings/theme/extensions/authentication and independent folder workflows remain pending.

@@ -1,3 +1,12 @@
+## v0.0.107 — add typed package/process boundary errors
+
+- Add `ServerBoundaryError` with stable categories for package resolution, package validation, REH process spawn and listener readiness.
+- Preserve the underlying source error, operation and optional resource path.
+- Emit structured `[Code - OSS Tauri][boundary]` diagnostics and sanitized user-facing status messages.
+- Add unit tests for error-source/context preservation and non-disclosure of internal details in user messages.
+- Keep runtime supervision, lock ownership and package-validation internals within their existing modules.
+- Operator `cargo fmt --check`, `cargo test` and `validate-overlay.sh` remain pending; no local test/build result is claimed.
+- Advance the Phase 1 focus to production visibility and shared-state boundary audit.
 ## v0.0.106 — accept cross-window Workbench state and Reload Window
 
 - Record operator-confirmed §2.19 FULL PASS for empty New Window behavior, shared settings/theme/extensions/GitHub authentication and independent folder workflows.

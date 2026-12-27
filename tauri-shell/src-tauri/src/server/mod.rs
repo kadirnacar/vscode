@@ -1,4 +1,5 @@
 mod bundle;
+mod error;
 mod instance;
 mod profile;
 mod runtime;
@@ -6,6 +7,7 @@ mod runtime;
 #[cfg(test)]
 pub(crate) use bundle::validate_server_bundle_directory;
 pub(crate) use bundle::{resolve_server_directory, SERVER_EXECUTABLE};
+pub(crate) use error::{ServerBoundaryError, ServerBoundaryErrorKind};
 pub(crate) use instance::{
     acquire_if_last_live_instance, current_instance_id, has_live_other_instances,
     instance_data_directory, load_initial_payload, recover_inactive_instance_runtimes,

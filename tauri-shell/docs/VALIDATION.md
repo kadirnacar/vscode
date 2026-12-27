@@ -1,3 +1,24 @@
+## v0.0.107 typed process/package boundary errors — implementation handoff
+
+Implemented in the current source:
+- Added `ServerBoundaryError` and categories for package resolution, package validation, process spawn and process readiness.
+- Preserve the underlying source error and attach a stable operation name plus optional resource path.
+- Emit structured diagnostics with `[Code - OSS Tauri][boundary]` fields for kind, operation, resource and cause.
+- Keep user-facing status text sanitized; it does not contain internal filesystem paths or source-error details.
+- Add focused unit tests for source/context preservation and sanitized user messages.
+
+**Validation required on the operator Mac (not run by this source update):**
+```bash
+./tauri-shell/scripts/validate-overlay.sh
+cd tauri-shell/src-tauri
+cargo fmt --check
+cargo test
+```
+
+Expected new unit tests: `typed_boundary_error_preserves_operation_resource_and_source` and `user_message_does_not_expose_internal_paths_or_source_details`.
+
+The package identity, REH build and runtime launch gates remain separate. Do not mark this Phase 1 item accepted until the commands above pass on this source revision.
+
 ## v0.0.106 §2.19 and §2.21 runtime acceptance — 2026-12-27
 
 **§2.19 — cross-window Workbench behavior: USER-VERIFIED FULL PASS.**
