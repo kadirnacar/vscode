@@ -138,17 +138,15 @@ Launch the previous app and verify that it can open the existing profile, worksp
 
 Record separately whether rollback of the app binary succeeded and whether profile rollback was required. A data restore is not equivalent to a successful in-place downgrade.
 
-## Step 4 — app-only uninstall and reinstall — bundle/inventory PASS; UI secret access pending
+## Step 4 — app-only uninstall and reinstall — operator FULL PASS (2026-12-28)
 
-**Operator evidence (2026-12-28):** The operator created a fresh profile snapshot at `~/Code-Tauri-app-only-20261228-020910` using `ditto` from Application Support. The pre-removal read-only dry run discovered the installed baseline and backup bundles and reported **2 indexed app-specific Keychain entries plus the index item**. The operator removed only `~/Applications/Code - OSS (Tauri).app`; the command verified that the exact bundle path no longer existed. No Application Support path or Keychain item was targeted by the removal command.
+The operator created a fresh Application Support snapshot at `~/Code-Tauri-app-only-20261228-020910`. Before removal, the read-only dry run found **2 app-specific indexed Keychain entries plus the index item**. Only `~/Applications/Code - OSS (Tauri).app` was removed; the shell verified that exact bundle path was absent. The archived `~/Code-Tauri-lifecycle-backup-20261228-020321/AdHoc-Baseline.app` was restored with `ditto`.
 
-The operator restored the preserved `~/Code-Tauri-lifecycle-backup-20261228-020321/AdHoc-Baseline.app` with `ditto`. Strict signature verification passed: the app is valid on disk and satisfies its Designated Requirement. The subsequent read-only dry run again discovered `~/Applications/Code - OSS (Tauri).app` and reported **2 indexed entries plus the index item**. No destructive reset was run and no secret values were inspected or shared.
+Strict verification with `codesign --verify --deep --strict --verbose=2` passed: the app was valid on disk and satisfied its Designated Requirement. The post-reinstall dry run rediscovered the installed app and again reported **2 indexed entries plus the index item**. No destructive reset was run and no secret values were inspected or shared.
 
-**Accepted separately:** (a) app-bundle removal, (b) reinstall of the archived baseline, (c) strict signature verification, and (d) unchanged Keychain inventory count across uninstall/reinstall. The equal count is inventory evidence, not proof of exact item identity or successful decryption/use.
+The operator has explicitly confirmed that the **entire app-only uninstall/reinstall step passed**, including post-reinstall application/profile behavior and successful use of the existing secret-backed functionality. This closes app-only uninstall/reinstall acceptance as FULL PASS. Application Support and Keychain were preserved; no separate app-data purge was performed.
 
-**Still pending:** the operator launched the reinstalled app, but has not yet reported whether existing settings/theme, workspaces/recent projects, extensions and REH work, whether GitHub remains signed in, or whether a secret-backed feature successfully reads its existing secret. Verify those items in the UI and report outcomes without exposing secret values.
-
-A full data purge is a separate destructive operation and is **not** part of this app-only uninstall test. The reset helper's `--execute` mode deletes app data, app-specific Keychain secrets, caches and app bundles; use it only after a separate explicit decision and a verified backup.
+True app-version upgrade and binary rollback remain separate and require a distinguishable later app build. Clean-Mac installation remains skipped by operator decision for this local Ad-Hoc build and is not a PASS.
 
 ## Evidence to report
 
@@ -159,4 +157,4 @@ A full data purge is a separate destructive operation and is **not** part of thi
 - App-only uninstall/reinstall result and confirmation that Application Support and Keychain state survived.
 - Any relevant app/REH log path. Redact tokens and personal workspace paths.
 
-**Acceptance rule:** mark each operation independently. Clean-Mac installation remains skipped by operator decision for this local build. App-only bundle removal/reinstall and unchanged Keychain inventory count have operator PASS; app-level data continuity and successful secret retrieval remain pending. True upgrade and binary rollback require a distinguishable later app build.
+**Acceptance rule:** app-only uninstall/reinstall is operator-confirmed FULL PASS, including app/profile continuity and secret-backed functionality after reinstall. Clean-Mac installation remains skipped by operator decision for this local Ad-Hoc build. True upgrade and binary rollback require a distinguishable later app build.
