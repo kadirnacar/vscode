@@ -1,17 +1,17 @@
 # Phase 5 implementation plan and release acceptance
 
-This document is the detailed execution checklist for the active production-release phase. The only active roadmap sequence is Phase 5 → Phase 6 → Phase 7; Phase 4 security/privacy review is cancelled and removed, not pending or deferred. See \`../ROADMAP.md\` for authoritative phase sequencing.
+This document is the detailed execution checklist for the active production-release phase. The only active roadmap sequence is Phase 5 → Phase 6 → Phase 7; Phase 4 security/privacy review is cancelled and removed, not pending or deferred. See `../ROADMAP.md` for authoritative phase sequencing.
 
 ## Phase 5 — Production packaging and release
 
 ### P5.1 — Resolve the frozen-lockfile pnpm NodeWorker blocker
 
-- [ ] Record \`node --version\`, Corepack pnpm version, root/remote packageManager fields and the exact checkout commit.
-- [ ] Run \`./tauri-shell/scripts/diagnose-remote-pnpm-hook.sh\`.
-- [ ] Compare the isolated CommonJS worker, minimal ESM worker and ESM worker importing the real \`build/npm/pnpm/nativeBuildEnv.ts\` module.
+- [ ] Record `node --version`, Corepack pnpm version, root/remote packageManager fields and the exact checkout commit.
+- [ ] Run `./tauri-shell/scripts/diagnose-remote-pnpm-hook.sh`.
+- [ ] Compare the isolated CommonJS worker, minimal ESM worker and ESM worker importing the real `build/npm/pnpm/nativeBuildEnv.ts` module.
 - [ ] Preserve probe files/logs and the real remote install log; identify the first failing boundary.
-- [ ] Fix the actual hook/worker incompatibility. Do not bypass \`.pnpmfile.mjs\`, replace pnpm, change pinned versions or regenerate lockfiles as a workaround.
-- [ ] Re-run \`corepack pnpm install --frozen-lockfile\` successfully from the repository root and the appropriate remote workspace install with its frozen lockfile.
+- [ ] Fix the actual hook/worker incompatibility. Do not bypass `.pnpmfile.mjs`, replace pnpm, change pinned versions or regenerate lockfiles as a workaround.
+- [ ] Re-run `corepack pnpm install --frozen-lockfile` successfully from the repository root and the appropriate remote workspace install with its frozen lockfile.
 
 **Acceptance:** both locked installs exit zero without changing lockfiles; the real pnpm NodeWorker path is exercised and the source of the previous Broken pipe is documented.
 
@@ -19,26 +19,26 @@ This document is the detailed execution checklist for the active production-rele
 
 - [ ] Run overlay/static validation and the Rust format/unit-test checks.
 - [ ] Apply the Tauri Workbench patchers and inspect the tracked diff.
-- [ ] Run \`pnpm run compile-web\` before \`pnpm run gulp vscode-reh-web-darwin-arm64-min\`.
-- [ ] Confirm browser extension entrypoints, including TypeScript \`dist/browser/extension.js\` and \`dist/browser/typescript/tsserver.web.js\`, exist in the generated package.
-- [ ] Run the REH launcher \`--help\` smoke test and package verifier.
-- [ ] Stage with \`scripts/copy-server-bundle.sh\`; verify source/staged \`product.json\` commit and version, launcher, Node runtime, \`server-main.js\`, \`node_modules\`, \`extensions\` and executable bits.
+- [ ] Run `pnpm run compile-web` before `pnpm run gulp vscode-reh-web-darwin-arm64-min`.
+- [ ] Confirm browser extension entrypoints, including TypeScript `dist/browser/extension.js` and `dist/browser/typescript/tsserver.web.js`, exist in the generated package.
+- [ ] Run the REH launcher `--help` smoke test and package verifier.
+- [ ] Stage with `scripts/copy-server-bundle.sh`; verify source/staged `product.json` commit and version, launcher, Node runtime, `server-main.js`, `node_modules`, `extensions` and executable bits.
 - [ ] Record exact repository commit, REH commit/version, Node/pnpm versions and complete build logs.
 
 **Acceptance:** the staged REH server is built from the exact checkout commit, complete and identity-matched; no stale sibling package is selected.
 
 ### P5.3 — Build the Apple Silicon app and DMG
 
-- [ ] Confirm the active checkout is macOS Apple Silicon and the staged REH identity matches \`git rev-parse HEAD\`.
-- [ ] Confirm a valid Developer ID Application certificate is installed and selected through \`APPLE_SIGNING_IDENTITY\`.
-- [ ] Configure one complete Apple notarization credential set: API key (\`APPLE_API_KEY\`, \`APPLE_API_ISSUER\`, readable \`APPLE_API_KEY_PATH\`) or Apple ID (\`APPLE_ID\`, \`APPLE_PASSWORD\`, \`APPLE_TEAM_ID\`). Prefer API-key authentication where available.
-- [ ] Run \`./tauri-shell/scripts/validate-all-macos-no-skip.sh\`.
-- [ ] Build for \`aarch64-apple-darwin\` with both \`app\` and \`dmg\` bundles from the same checkout and staged REH package.
-- [ ] Verify the \`.app\` resource layout, bundle ID/version, embedded REH identity and app/Node arm64 architecture.
+- [ ] Confirm the active checkout is macOS Apple Silicon and the staged REH identity matches `git rev-parse HEAD`.
+- [ ] Confirm a valid Developer ID Application certificate is installed and selected through `APPLE_SIGNING_IDENTITY`.
+- [ ] Configure one complete Apple notarization credential set: API key (`APPLE_API_KEY`, `APPLE_API_ISSUER`, readable `APPLE_API_KEY_PATH`) or Apple ID (`APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID`). Prefer API-key authentication where available.
+- [ ] Run `./tauri-shell/scripts/validate-all-macos-no-skip.sh`.
+- [ ] Build for `aarch64-apple-darwin` with both `app` and `dmg` bundles from the same checkout and staged REH package.
+- [ ] Verify the `.app` resource layout, bundle ID/version, embedded REH identity and app/Node arm64 architecture.
 - [ ] Verify Developer ID authority, team identifier and hardened runtime; strictly verify the app signature.
 - [ ] Confirm the Tauri build's app notarization and stapled ticket.
-- [ ] Sign the final DMG separately, submit it with \`notarytool\`, staple and validate the DMG ticket.
-- [ ] Run Gatekeeper assessment for app and DMG, \`hdiutil verify\`, and final artifact verification.
+- [ ] Sign the final DMG separately, submit it with `notarytool`, staple and validate the DMG ticket.
+- [ ] Run Gatekeeper assessment for app and DMG, `hdiutil verify`, and final artifact verification.
 - [ ] Generate SHA-256 checksum files and a JSON release manifest containing source/REH identity, target, signature/notarization state and artifact hashes.
 
 **Acceptance:** both app and DMG pass strict signature verification, app and DMG have independently validated notarization tickets, Gatekeeper accepts both, the DMG verifies, and the manifest/checksums are generated without embedding secrets.
@@ -46,7 +46,7 @@ This document is the detailed execution checklist for the active production-rele
 ### P5.4 — Clean-machine and data-preservation acceptance
 
 - [ ] Install and launch the app on the development machine and a clean Apple Silicon Mac without the source checkout or sibling REH build output.
-- [ ] Verify the app starts solely from \`Contents/Resources/resources/vscode-server-web/\`.
+- [ ] Verify the app starts solely from `Contents/Resources/resources/vscode-server-web/`.
 - [ ] Exercise Finder/Launch Services, native menu/dialog actions, normal editor/terminal workflow, Dock/window behavior and Cmd+Q cleanup.
 - [ ] Upgrade from the previous accepted build; verify settings, workspaces, extensions, GitHub session and Keychain-backed secrets remain available.
 - [ ] Test downgrade/rollback and uninstall. Record the expected retention/removal of app-owned settings and user data; never delete workspace files or unrelated VS Code profiles.
