@@ -154,3 +154,22 @@ The pipeline intentionally fails early when Developer ID signing identity or a c
 ## Evidence policy
 
 Each new result must include the exact source commit, overlay version, staged REH commit/version, command, exit status and relevant log/artifact path. Runtime acceptance must identify the machine and OS version. Redact tokens, passwords, API-key values and other secrets from all pasted output.
+
+## Local Ad-Hoc app/DMG build attempt — Rust compile FAIL and source correction (2026-12-28)
+
+The operator selected a local Tauri Ad-Hoc build, explicitly skipping Apple Developer account registration, Developer ID, App Store Connect API credentials and notarization. The attempted command used `cargo tauri build --target aarch64-apple-darwin --bundles app,dmg --config '{"bundle":{"macOS":{"signingIdentity":"-"}}}'` with Apple credential environment variables unset.
+
+The command reached Rust crate compilation but stopped before producing either artifact. Compiler output:
+
+```text
+error[E0599]: no method named `current_workbench_url` found for struct `State<'_, ServerProcess>`
+  --> src/commands/external_url.rs:29:14
+```
+
+Root cause: `ServerProcess::current_workbench_url()` existed in `src/server/runtime/process.rs` but was guarded by `#[cfg(test)]`, while the production `open_external_url` command calls it. This made the accessor available to unit tests but absent from normal application builds.
+
+**Correction committed:** removed the `#[cfg(test)]` guard from the existing read-only accessor in commit `11e4efd32a58d12aab49e48fc74346a954936cdb`. Its mutex-protected clone/error behavior is unchanged. This source correction has not yet been compiled on the operator's Mac.
+
+**Next operator action:** pull the branch update, then rerun the same Ad-Hoc build command documented in `docs/IMPLEMENTATION-PLAN.md`. If it succeeds, run the app-bundle verifier, `codesign --verify --deep --strict`, `hdiutil verify`, and record both artifact paths and SHA-256 hashes. The `.app`/`.dmg` result remains **pending**; no build, signature or artifact PASS is inferred from the source edit.
+
+Ad-Hoc signing deliberately does not satisfy the separate Developer ID/notarized public-production release gate. The strict `validate-all-macos-no-skip.sh` runner remains for that optional future distribution path and must not be used for the current no-Apple-credentials request.
