@@ -1,3 +1,11 @@
+## v0.0.126 — activate Linux and Windows porting
+
+- Move Phase 6 implementation into active work by operator direction; remaining macOS public-distribution tasks continue separately and do not block platform engineering.
+- Replace Phase 6 acceptance checklists/exit gate with a concise technical porting scope and implementation order.
+- Document current OS-specific Rust boundaries in process supervision, locking, profile permissions, credentials, URL launching and native lifecycle/menu integration.
+- Preserve the macOS implementation as the reference path; do not reuse the macOS arm64 REH package for Linux or Windows.
+- Continue without adding formal acceptance-criteria checklists to subsequent porting tasks.
+
 ## v0.0.125 — app-only uninstall/reinstall full PASS
 
 - Record the operator's explicit FULL PASS for the entire app-only uninstall/reinstall acceptance step.
