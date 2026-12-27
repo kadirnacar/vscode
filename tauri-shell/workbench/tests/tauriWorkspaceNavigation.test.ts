@@ -5,7 +5,7 @@
 import assert from 'assert';
 import { buildTauriWorkspaceNavigationUrl } from '../../browser/tauriWorkspaceNavigation.js';
 suite('Tauri workspace navigation', () => {
-	test('empty-workspace transition replaces only workspace-owned query state', () => {
+	test('Tauri close-workspace route replaces only workspace-owned query state', () => {
 		const current = new URL('http://127.0.0.1:61939/?tkn=secret-token&theme=dark&folder=%2FUsers%2Ftest%2Fproject&payload=%5B%5D#editor');
 		const target = buildTauriWorkspaceNavigationUrl(current, undefined);
 		assert.strictEqual(target.origin, current.origin);
@@ -17,7 +17,7 @@ suite('Tauri workspace navigation', () => {
 		assert.strictEqual(target.searchParams.has('workspace'), false);
 		assert.strictEqual(target.searchParams.has('payload'), false);
 	});
-	test('folder navigation replaces the previous workspace and retains session query state', () => {
+	test('Tauri folder route replaces the previous workspace and retains session query state', () => {
 		const current = new URL('http://127.0.0.1:61939/?tkn=secret-token&theme=dark&workspace=%2FUsers%2Ftest%2Fproject.code-workspace');
 		const target = buildTauriWorkspaceNavigationUrl(current, { kind: 'folder', value: '/Users/test/next project' });
 		assert.strictEqual(target.searchParams.get('tkn'), 'secret-token');
@@ -26,7 +26,7 @@ suite('Tauri workspace navigation', () => {
 		assert.strictEqual(target.searchParams.has('workspace'), false);
 		assert.strictEqual(target.searchParams.has('ew'), false);
 	});
-	test('workspace navigation replaces the folder route and preserves payload', () => {
+	test('Tauri workspace route replaces the folder route and preserves payload', () => {
 		const current = new URL('http://127.0.0.1:61939/?tkn=secret-token&folder=%2FUsers%2Ftest%2Fold-project');
 		const target = buildTauriWorkspaceNavigationUrl(current, { kind: 'workspace', value: '/Users/test/project.code-workspace' }, { profile: 'Default' });
 		assert.strictEqual(target.searchParams.get('tkn'), 'secret-token');
