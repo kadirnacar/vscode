@@ -482,22 +482,15 @@ export class BrowserHostService extends Disposable implements IHostService {
 	private async doOpenEmptyWindow(options?: IOpenEmptyWindowOptions): Promise<void> {
 		// TAURI_EMPTY_WORKSPACE_NAVIGATION_V1
 		const tauri = (mainWindow as Window & { __TAURI__?: { core?: { invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> } } }).__TAURI__;
-
 		if (tauri?.core?.invoke && options?.forceReuseWindow) {
-			const targetUrl = buildTauriWorkspaceNavigationUrl(
-				new URL(mainWindow.location.href),
-				undefined,
-				this.preservePayload(true /* empty window */, options)
-			);
+			const targetUrl = buildTauriWorkspaceNavigationUrl(new URL(mainWindow.location.href), undefined, this.preservePayload(true /* empty window */, options));
 			mainWindow.location.href = targetUrl.toString();
 			return;
 		}
-
 		if (tauri?.core?.invoke && !options?.forceReuseWindow) {
 			await tauri.core.invoke<void>('open_new_window', { payload: this.preservePayload(true /* empty window */, options) });
 			return;
 		}
-
 		return this.doOpen(undefined, {
 			reuse: options?.forceReuseWindow,
 			payload: this.preservePayload(true /* empty window */, options)

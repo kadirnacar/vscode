@@ -536,7 +536,6 @@ class WorkspaceProvider implements IWorkspaceProvider {
 		if (options?.reuse && !options.payload && this.isSame(this.workspace, workspace) && (!isTauriWorkspaceNavigation || !!workspace)) {
 			return true;
 		}
-
 		const targetHref = this.createTargetUrl(workspace, options);
 		if (targetHref) {
 			if (!workspace && isTauriWorkspaceNavigation) {
@@ -547,7 +546,6 @@ class WorkspaceProvider implements IWorkspaceProvider {
 				mainWindow.location.href = targetHref;
 				return true;
 			}
-
 			let result;
 			if (isStandalone()) {
 				result = mainWindow.open(targetHref, '_blank', 'toolbar=no');

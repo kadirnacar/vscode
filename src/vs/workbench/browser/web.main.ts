@@ -98,6 +98,7 @@ import { IEncryptionService } from '../../platform/encryption/common/encryptionS
 import { ISecretStorageService } from '../../platform/secrets/common/secrets.js';
 import { TunnelSource } from '../services/remote/common/tunnelModel.js';
 import { mainWindow } from '../../base/browser/window.js';
+import { runWorkbenchStartupStage } from './tauriWorkbenchStartup.js';
 import { INotificationService, Severity } from '../../platform/notification/common/notification.js';
 import { IDefaultAccountService } from '../../platform/defaultAccount/common/defaultAccount.js';
 import { DefaultAccountService } from '../services/accounts/browser/defaultAccount.js';
@@ -129,10 +130,22 @@ export class BrowserMain extends Disposable {
 		setFullscreen(!!detectFullscreen(mainWindow), mainWindow);
 	}
 
+	// TAURI_WORKBENCH_STARTUP_DIAGNOSTICS_V1
+	private runTauriStartupStage<T>(name: string, operation: () => Promise<T>): Promise<T> {
+		const enabled = !!(mainWindow as Window & { __TAURI__?: unknown }).__TAURI__;
+		return runWorkbenchStartupStage(name, operation, enabled, {
+			info: (message, details) => console.info(message, details),
+			error: (message, details) => console.error(message, details)
+		});
+	}
+
 	async open(): Promise<IWorkbench> {
 
 		// Init services and wait for DOM to be ready in parallel
-		const [services] = await Promise.all([this.initServices(), domContentLoaded(getWindow(this.domElement))]);
+		const [services] = await Promise.all([
+			this.runTauriStartupStage('initServices', () => this.initServices()),
+			this.runTauriStartupStage('domContentLoaded', () => domContentLoaded(getWindow(this.domElement)))
+		]);
 
 		// Create Workbench
 		const workbench = this.createWorkbench(this.domElement, services.serviceCollection, services.logService);
@@ -321,7 +334,7 @@ export class BrowserMain extends Disposable {
 
 		// Register File System Providers depending on IndexedDB support
 		// Register them early because they are needed for the profiles initialization
-		await this.registerIndexedDBFileSystemProviders(environmentService, fileService, logService, loggerService, logsPath);
+		await this.runTauriStartupStage('indexedDB.open', () => this.registerIndexedDBFileSystemProviders(environmentService, fileService, logService, loggerService, logsPath));
 
 
 		const connectionToken = environmentService.options.connectionToken || getCookieValue(connectionTokenCookieName);
@@ -358,8 +371,8 @@ export class BrowserMain extends Disposable {
 		const userDataProfilesService = new BrowserUserDataProfilesService(environmentService, fileService, uriIdentityService, logService);
 		serviceCollection.set(IUserDataProfilesService, userDataProfilesService);
 
-		const currentProfile = await this.getCurrentProfile(workspace, userDataProfilesService, environmentService);
-		await userDataProfilesService.setProfileForWorkspace(workspace, currentProfile);
+		const currentProfile = await this.runTauriStartupStage('profile.resolve', () => this.getCurrentProfile(workspace, userDataProfilesService, environmentService));
+		await this.runTauriStartupStage('profile.bindToWorkspace', () => userDataProfilesService.setProfileForWorkspace(workspace, currentProfile));
 		const userDataProfileService = new UserDataProfileService(currentProfile);
 		serviceCollection.set(IUserDataProfileService, userDataProfileService);
 
@@ -385,7 +398,7 @@ export class BrowserMain extends Disposable {
 		serviceCollection.set(IAccountPolicyGateService, policyService);
 		serviceCollection.set(IManagedSettingsService, policyService);
 
-		const configurationService = await this.createWorkspaceAndDependentServices(serviceCollection, workspace, environmentService, userDataProfileService, userDataProfilesService, fileService, remoteAgentService, uriIdentityService, policyService, logService, loggerService, remoteAuthorityResolverService, productService);
+		const configurationService = await this.runTauriStartupStage('workspaceAndDependentServices', () => this.createWorkspaceAndDependentServices(serviceCollection, workspace, environmentService, userDataProfileService, userDataProfilesService, fileService, remoteAgentService, uriIdentityService, policyService, logService, loggerService, remoteAuthorityResolverService, productService));
 
 		return { serviceCollection, configurationService, logService };
 	}
@@ -452,7 +465,7 @@ export class BrowserMain extends Disposable {
 			await Promise.race([
 				// Do not block more than 5s
 				timeout(5000),
-				this.initializeUserData(userDataInitializationService, configurationService)]
+				this.runTauriStartupStage('userData.initialize', () => this.initializeUserData(userDataInitializationService, configurationService))]
 			);
 		} catch (error) {
 			logService.error(error);
@@ -479,12 +492,12 @@ export class BrowserMain extends Disposable {
 		remoteAuthorityResolverService: IRemoteAuthorityResolverService,
 	): Promise<{ configurationService: IWorkbenchConfigurationService; storageService: IStorageService }> {
 		const [configurationService, storageService] = await Promise.all([
-			this.createWorkspaceService(workspace, environmentService, userDataProfileService, userDataProfilesService, fileService, remoteAgentService, uriIdentityService, policyService, logService).then(service => {
+			this.runTauriStartupStage('workspaceService.initialize', () => this.createWorkspaceService(workspace, environmentService, userDataProfileService, userDataProfilesService, fileService, remoteAgentService, uriIdentityService, policyService, logService)).then(service => {
 				serviceCollection.set(IWorkspaceContextService, service);
 				serviceCollection.set(IWorkbenchConfigurationService, service);
 				return service;
 			}),
-			this.createStorageService(workspace, logService, userDataProfileService).then(service => {
+			this.runTauriStartupStage('storageService.initialize', () => this.createStorageService(workspace, logService, userDataProfileService)).then(service => {
 				serviceCollection.set(IStorageService, service);
 				return service;
 			})
