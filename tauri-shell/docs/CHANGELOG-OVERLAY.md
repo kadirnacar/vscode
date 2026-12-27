@@ -1,3 +1,10 @@
+## v0.0.136 — restrict Windows Job Object attachment handles
+
+- Open the shared Windows REH Job Object with query-only rights for attached Tauri windows and runtime verification.
+- Keep the owner-created handle for process assignment/termination; attached windows retain independent query-only handles for shared Job lifetime.
+- Refresh platform notes to distinguish implemented Linux/Windows staging and ACL paths from native-host build work that has not yet been run.
+- No formal acceptance-criteria checklist or gate is added.
+
 ## v0.0.135 — use Linux/Windows-compatible native menu roles
 
 - Remove Tauri predefined Undo/Redo roles unsupported on Windows/Linux and Minimize/Maximize/Close Window roles unsupported on Linux.
