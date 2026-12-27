@@ -20,9 +20,12 @@ use super::windows_job::WindowsRuntimeJob;
 use crate::server::profile::set_file_permissions_private;
 
 pub(crate) struct RuntimeLock {
-    file: File,
+    // Drop the Job Object handle before releasing runtime.lock. On Windows this
+    // keeps new owners from acquiring the lock until KILL_ON_JOB_CLOSE has
+    // finished terminating the previous shared REH process tree.
     #[cfg(windows)]
     job: WindowsRuntimeJob,
+    file: File,
 }
 
 #[cfg(windows)]
