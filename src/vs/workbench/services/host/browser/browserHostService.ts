@@ -479,6 +479,14 @@ export class BrowserHostService extends Disposable implements IHostService {
 	}
 
 	private async doOpenEmptyWindow(options?: IOpenEmptyWindowOptions): Promise<void> {
+		// TAURI_MULTI_INSTANCE_NEW_WINDOW_V0_0_74
+		// Match desktop VS Code: an empty New Window is a distinct application
+		// instance, not a route change in the current WKWebView.
+		const tauri = (mainWindow as Window & { __TAURI__?: { core?: { invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> } } }).__TAURI__;
+		if (tauri?.core?.invoke && !options?.forceReuseWindow) {
+			await tauri.core.invoke<void>('open_new_window', { payload: this.preservePayload(true /* empty window */, options) });
+			return;
+		}
 		return this.doOpen(undefined, {
 			reuse: options?.forceReuseWindow,
 			payload: this.preservePayload(true /* empty window */, options)

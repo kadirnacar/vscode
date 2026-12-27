@@ -183,6 +183,12 @@
           "markdownDescription": "Allows the local VS Code Workbench to open validated HTTP, HTTPS, and mailto URLs with the macOS default handler."
         },
         {
+          "description": "Allows the local VS Code Workbench to launch an independent Tauri application instance for File > New Window.",
+          "type": "string",
+          "const": "allow-open-new-window",
+          "markdownDescription": "Allows the local VS Code Workbench to launch an independent Tauri application instance for File > New Window."
+        },
+        {
           "description": "Allows the local Tauri Workbench to store and retrieve extension secrets in the macOS Keychain.",
           "type": "string",
           "const": "allow-secret-storage",

@@ -1,1 +1,0 @@
-This tracked placeholder keeps the Tauri resource directory present in fresh checkouts. Debug Rust tests can run before the VS Code Web/REH server package is staged. Before launching the desktop app, run build-web-runtime-macos-arm64.sh and copy-server-bundle.sh to replace this placeholder with the complete, identity-verified server package.
