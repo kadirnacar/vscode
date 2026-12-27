@@ -494,7 +494,7 @@ This corrective overlay imports `NativeMenuModel` into the Rust test module, cop
 The TypeScript Workbench bridge sends `actionToken` in camelCase. The Rust native-menu action variant explicitly maps this JSON property to `action_token` (and retains the snake_case alias). Its deserialization regression test verifies tokens in top-level, nested and Preferences menu actions. Run `cargo test` on macOS; the expected suite contains 28 tests.
 
 
-## Current development phase — Phase 5 production packaging and release (v0.0.113)
+## Current development work — Phase 5 macOS distribution and Phase 6 Linux/Windows ports (v0.0.134)
 
 The active work includes the separate Phase 5 macOS public-distribution path and Phase 6 Linux/Windows ports, now active in parallel by operator direction. The Rust shell has a shared file-lock layer, native keyring providers, Tauri system opener, separate native menu layouts and a common New Window process launcher. Windows REH supervision is wired through a named Job Object with per-window handles, user-scoped app-data ACLs and direct Node startup from the bundled Windows server package. Target-specific REH build/staging wrappers and Tauri package overlays are present for Linux x64 and Windows x64; native host builds have not yet been run. Linux/Windows startup arguments now feed the shared Workbench file/folder opening logic. Phase 7 GitHub Release publication follows later. Phase 4 security/privacy review is cancelled and removed, not deferred. Existing Tauri permission, token, process-ownership, Keychain and user-data boundaries remain technical implementation invariants.
 
@@ -518,4 +518,4 @@ cargo tauri build --target x86_64-unknown-linux-gnu --config tauri.linux.conf.js
 cargo tauri build --target x86_64-pc-windows-msvc --config tauri.windows.conf.json
 ```
 
-Windows starts the bundled REH Node runtime directly rather than invoking the packaged `.cmd` shim through a shell. Linux uses the Unix process-group backend; Windows uses a per-profile Job Object whose handles follow the shared window leases. Linux and Windows file/folder paths are accepted from startup arguments and routed to the existing Workbench navigation logic. The source and build entry points are in place, but Linux and Windows packages have not yet been built on their native hosts.
+Windows starts the bundled REH Node runtime directly rather than invoking the packaged `.cmd` shim through a shell. Linux uses the Unix process-group backend; Windows uses a per-profile Job Object whose handles follow the shared window leases. Linux and Windows file/folder paths are accepted from startup arguments and routed to the existing Workbench navigation logic; Windows drive-letter folders/workspaces are normalized to `/C:/...` for remote Workbench URI parsing. The source and build entry points are in place, but Linux and Windows packages have not yet been built on their native hosts.
