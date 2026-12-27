@@ -1,3 +1,11 @@
+## v0.0.112 — record root frozen-install failure and isolate parallel native installs
+
+- Record the operator's root `corepack pnpm install --frozen-lockfile` attempt as FAIL; `postinstall.ts` started two native installs in parallel, the `build` install completed, and the nested `remote/.pnpmfile.mjs` hook failed with `ERR_PNPM_PNPMFILE_FAIL`.
+- Distinguish the successful standalone remote diagnostic from the root postinstall execution path; do not infer a root-cause fix from the isolated pass.
+- Identify the existing `VSCODE_SEQUENTIAL_NATIVE_INSTALLS` mode and define a controlled sequential retry with `PNPM_CONFIG_FROZEN_LOCKFILE=true` so nested installs are also frozen.
+- Keep the project-pinned pnpm version at 12.26.0; do not change hooks, lockfiles or toolchain pins before the sequential experiment.
+- Update the Phase 5 roadmap, implementation checklist, validation evidence and README; no source-code workaround or successful root install is claimed.
+
 ## v0.0.111 — record successful remote pnpm NodeWorker diagnostics
 
 - Record the operator-reported successful `diagnose-remote-pnpm-hook.sh` run, covering direct hook smoke, CommonJS/ESM/real `nativeBuildEnv.ts` worker probes and the remote frozen-lockfile install.
