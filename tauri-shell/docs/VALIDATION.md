@@ -26,13 +26,16 @@ The diagnostic script's successful exit requires the direct remote hook smoke te
 
 No pnpmfile hook, package-manager version, pinned Node version or lockfile workaround was introduced. The operator did not include the exact local `git rev-parse HEAD`, Node/pnpm output or probe log paths, so those identities are not inferred.
 
-**Next dependency step:** run the root workspace install separately:
+**Subsequent root-install result — operator PASS (2026-12-28):** the operator re-ran `corepack pnpm install --frozen-lockfile` and reported successful completion using pnpm `12.26.0`. Output confirms the supply-chain lockfile check passed, three project scripts completed (`. postinstall`, `. preinstall` and `extensions/copilot postinstall`), and the lockfile was up to date with resolution skipped. The earlier root postinstall failure did not reproduce. The output does not say whether `VSCODE_SEQUENTIAL_NATIVE_INSTALLS` was set; no claim is made about that. It also does not include `git status`/`git diff`, so a separate working-tree lockfile diff is not asserted.
+
+**Next dependency/build step:** run the ordered macOS Web/REH build and staging commands from the exact checkout:
 
 ```bash
-corepack pnpm install --frozen-lockfile
+./tauri-shell/scripts/build-web-runtime-macos-arm64.sh
+./tauri-shell/scripts/copy-server-bundle.sh
 ```
 
-A successful remote install alone does not establish that root workspace install or Web/REH generation has passed.
+The first script applies the Tauri Workbench patchers, runs `compile-web`, packages the macOS ARM64 REH server, verifies browser entrypoints and runs the launcher smoke test. Inspect `git diff` after the patcher stage as the script requests. The second script copies the package into Tauri resources and validates source/staged product identity.
 
 
 ## Root workspace frozen-lockfile install attempt — operator FAIL (2026-12-28)
