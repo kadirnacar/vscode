@@ -1,3 +1,26 @@
+## v0.0.109 attribute-tolerant visibility assertions — 2026-12-28
+
+The operator supplied the following current-source results on the v0.0.108 validator revision (remote branch tip at the time: `ef4295c5c89f234376f91a1b71b68c276c238e2c`):
+- `validate-overlay.sh`: all checks passed except the bundle validation facade and runtime ownership facade visibility assertions.
+- `cargo fmt --check`: PASS.
+- `cargo test`: 55 passed, 0 failed.
+
+The two static failures were false negatives. The crate-level `ServerBundleIdentity` and `RuntimeRecord` test adapters place a Rust derive attribute between `#[cfg(test)]` and `pub(crate) struct`; the old validator compared those lines as an exact adjacent literal. The Rust production visibility boundaries themselves were already scoped as intended.
+
+v0.0.109 replaces those adjacent-string checks with a Rust-attribute-tolerant matcher. A fixture verifies that a derived `#[cfg(test)]` facade is accepted and an unguarded `pub(crate)` struct is rejected. No Rust runtime implementation or lifecycle behavior is changed.
+
+**Validation required on the operator Mac for v0.0.109 (not yet supplied):**
+```bash
+./tauri-shell/scripts/validate-overlay.sh
+cd tauri-shell/src-tauri
+cargo fmt --check
+cargo test
+```
+
+The previously supplied 55/55 Rust result applies to the v0.0.108 source, not this new static-validator revision. Do not mark the visibility slice accepted until the static validator passes on v0.0.109.
+
+---
+
 ## v0.0.108 production/test visibility audit — implementation handoff
 
 Implemented in the current source:

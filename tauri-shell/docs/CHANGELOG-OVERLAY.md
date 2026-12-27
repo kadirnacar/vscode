@@ -1,3 +1,12 @@
+## v0.0.109 — make production/test visibility assertions attribute-tolerant
+
+- Fix false-negative static checks for the `ServerBundleIdentity` and `RuntimeRecord` test-only crate facades when Rust attributes such as `#[derive(...)]` appear between `#[cfg(test)]` and the struct declaration.
+- Match the test-only facade structurally while retaining the requirement that `#[cfg(test)]` guards the crate-visible struct.
+- Add positive and negative matcher fixtures: derived test-only facade accepted; unguarded production struct rejected.
+- Record operator evidence for v0.0.108: the two visibility assertions failed, while `cargo fmt --check` and 55/55 Rust tests passed.
+- The v0.0.109 static validator and full operator command sequence remain pending rerun; no static PASS or new Rust test result is claimed.
+- No Rust runtime behavior, process ownership, locking or lifecycle semantics change.
+
 ## v0.0.108 — narrow production and test-helper visibility
 
 - Keep server-bundle identity and validation implementation scoped to the server module; expose a small crate-level adapter only under cfg(test).

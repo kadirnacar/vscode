@@ -2,7 +2,7 @@
 
 **Authoritative project plan:** this document is the source of truth for sequencing, implementation status and acceptance. Detailed historical notes remain in CHANGELOG-OVERLAY.md, implementation gates in docs/IMPLEMENTATION-PLAN.md, operator evidence in docs/VALIDATION.md and docs/PHASE-2-ACCEPTANCE.md, and architectural decisions in docs/DECISIONS.md.
 
-**Roadmap revision:** 0.0.108  
+**Roadmap revision:** 0.0.109  
 **Baseline branch:** feat/tauri-shell-clean-start  
 **Latest operator-verified source baseline before v0.0.65:** 767205387302580d0c20d8ec740b91298736f197  
 **Audit date:** 2026-12-28  
@@ -10,9 +10,11 @@
 
 ---
 
-## Current focus — production visibility and test-only helper boundary (Phase 1) (v0.0.108)
+## Current focus — production visibility and test-only helper boundary (Phase 1) (v0.0.109)
 
 The operator supplied a clean local checkout at commit 4c0754d02478e30fd12d7a04a1bc8a284ed99b2e on feat/tauri-shell-clean-start, with validate-overlay.sh, cargo fmt --check and cargo test all passing (55 passed, 0 failed). The staged REH identity reported for that parent source baseline is commit 8dd63f6ccfeace3ad4f52d8003ead52878ac5c23, version 1.152.0.
+
+The operator then ran the current v0.0.108 source checks on 2026-12-28 while the remote branch tip was `ef4295c5c89f234376f91a1b71b68c276c238e2c`. The report showed the two bundle/runtime facade visibility assertions failing, while `cargo fmt --check` and all 55 Rust unit tests passed. The failures were validator false negatives: both test-only crate structs have a Rust derive attribute between `#[cfg(test)]` and `pub(crate) struct`. v0.0.109 makes the validator attribute-tolerant and adds a matcher fixture that accepts the derived test facade while rejecting an unguarded production struct. The new validator revision still requires an operator rerun.
 
 v0.0.108 implements the first visibility-audit slice: internal bundle-validation and runtime-record helpers are scoped to their owning server/runtime modules; crate-level test access is provided only through explicit cfg(test) adapters; low-level file-permission and process-group helpers are restricted to their nearest parent module; and the Workbench URL observation accessor is omitted from production builds. The existing shared REH ownership model and user-visible behavior are unchanged.
 
@@ -22,10 +24,11 @@ v0.0.108 implements the first visibility-audit slice: internal bundle-validation
 - [x] Restrict child shutdown, process-group coordination and private-file-permission helpers to their owning parent modules.
 - [x] Compile the Workbench URL observation accessor only for tests.
 - [x] Extend validate-overlay.sh to detect accidental widening of these visibility boundaries.
-- [ ] Run validate-overlay.sh, cargo fmt --check and cargo test against the v0.0.108 commit on the operator Mac.
+- [x] Make test-only struct detection attribute-tolerant and cover derived test facades plus an unguarded production negative fixture.
+- [ ] Run validate-overlay.sh, cargo fmt --check and cargo test against the v0.0.109 source on the operator Mac.
 - [ ] Continue the Phase 1 audit of mutable shared state and ownership across startup, the Tauri-managed ServerProcess, instance leases and runtime locks.
 
-Acceptance state: this visibility slice is IMPLEMENTED, not yet operator-validated on its own commit. The supplied 55/55 Rust test result and static-validator PASS belong to the parent commit, not v0.0.108.
+Acceptance state: the v0.0.109 validator false-negative correction is IMPLEMENTED. The supplied current-source run confirms cargo fmt and 55/55 Rust tests pass, but the static validator still failed two checks on v0.0.108. Rerun all three commands against v0.0.109 before accepting the visibility slice.
 
 Separate build diagnostic: the strict macOS dependency install still reports ERR_PNPM_PNPMFILE_FAIL / Broken pipe (os error 32) after serializing the build and remote native pnpm roots. The direct Node hook smoke passes, but the actual pnpm install remains blocked; the NodeWorker probe matrix from diagnose-remote-pnpm-hook.sh is still required. This is separate from the Rust visibility work.
 
@@ -852,7 +855,7 @@ The user runs local Git/build/test commands in the Mac checkout unless they expl
 
 ## 7. Current execution queue
 
-Continue Phase 1 native-shell work. §2.16 native macOS menubar, §2.17 stable Keychain identity, §2.19 shared-origin/cross-window Workbench behavior, §2.20 repeated empty-workspace navigation and §2.21 Reload Window runtime acceptance are USER-VERIFIED FULL PASS. The operator has validated the v0.0.107 parent baseline with static validation and 55/55 Rust tests. The v0.0.108 production/test visibility slice is IMPLEMENTED; current-source validation is pending. Next, continue the mutable shared-state and ownership audit across startup, managed ServerProcess state, instance leases and runtime locks. The strict macOS pnpm Worker diagnostic remains a separate blocker.
+Continue Phase 1 native-shell work. §2.16 native macOS menubar, §2.17 stable Keychain identity, §2.19 shared-origin/cross-window Workbench behavior, §2.20 repeated empty-workspace navigation and §2.21 Reload Window runtime acceptance are USER-VERIFIED FULL PASS. The operator has validated the v0.0.107 parent baseline with static validation and 55/55 Rust tests. The v0.0.108 production/test visibility slice and v0.0.109 validator matcher correction are IMPLEMENTED; current-source static validation is pending. Next, continue the mutable shared-state and ownership audit across startup, managed ServerProcess state, instance leases and runtime locks. The strict macOS pnpm Worker diagnostic remains a separate blocker.
 
 1. **Rust foundation — operator PASS (2026-12-27, v0.0.103 source baseline):** the operator reports `cargo fmt --check` and `cargo test` both passed. No test count was supplied.
 2. **Shared-origin New Window — MULTI-PROCESS LIFECYCLE USER-VERIFIED PASS:** two distinct Tauri processes share one REH server/origin/token; secondary-first and owner-first exit both preserve the shared server for the surviving window; the last exit stops it. Cross-window settings/theme/extensions/authentication and independent folder workflows are also USER-VERIFIED FULL PASS; see §2.19.

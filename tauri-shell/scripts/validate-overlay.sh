@@ -340,6 +340,7 @@ PY
 
 python3 - "$TAURI_ROOT/Cargo.toml" "$TAURI_ROOT/src" <<'PY'
 from pathlib import Path
+import re
 import sys
 cargo = Path(sys.argv[1]).read_text(encoding="utf-8")
 rust_root = Path(sys.argv[2])
@@ -356,6 +357,25 @@ profile_source = (rust_root / "server" / "profile.rs").read_text(encoding="utf-8
 runtime_source = (rust_root / "server" / "runtime.rs").read_text(encoding="utf-8")
 ownership_source = (rust_root / "server" / "runtime" / "ownership.rs").read_text(encoding="utf-8")
 readiness_source = (rust_root / "server" / "runtime" / "readiness.rs").read_text(encoding="utf-8")
+
+def has_test_only_crate_struct(source, struct_name):
+    pattern = (
+        r"#\[cfg\(test\)\]\s*"
+        r"(?:#\[[^\]]+\]\s*)*"
+        rf"pub\(crate\)\s+struct\s+{re.escape(struct_name)}\b"
+    )
+    return re.search(pattern, source) is not None
+
+
+matcher_fixture_with_derive = has_test_only_crate_struct(
+    "#[cfg(test)]\n#[derive(Debug, Clone)]\npub(crate) struct Fixture;",
+    "Fixture",
+)
+matcher_fixture_rejects_production_struct = not has_test_only_crate_struct(
+    "pub(crate) struct Fixture;",
+    "Fixture",
+)
+
 checks = {
     "tauri-plugin-dialog dependency": 'tauri-plugin-dialog = "2"' in cargo,
     "dialog plugin registration": '.plugin(tauri_plugin_dialog::init())' in rust,
@@ -449,9 +469,10 @@ checks = {
     "app.rs remains a thin application composition root": len(app_source.splitlines()) <= 60,
     "shared REH output is file-backed and survives Tauri owner exit": '.stdout(Stdio::from(stdout_log))' in startup_source and '.stderr(Stdio::from(stderr_log))' in startup_source and 'Stdio::piped()' not in startup_source,
     "Unix process-group helpers are platform-gated": '#[cfg(unix)]\nuse super::lifecycle::wait_for_process_group_exit' in rust and '#[cfg(unix)]\nuse super::ownership::terminate_owned_process_group' in rust,
-    "bundle validation data remains server-scoped with a test-only crate facade": 'pub(super) struct ServerBundleIdentity' in bundle_source and 'pub(super) fn validate_server_bundle_directory' in bundle_source and '#[cfg(test)]\npub(crate) struct ServerBundleIdentity' in server_source and '#[cfg(test)]\npub(crate) fn validate_server_bundle_directory' in server_source,
+    "test-only struct matcher accepts derived cfg(test) facades and rejects unguarded production structs": matcher_fixture_with_derive and matcher_fixture_rejects_production_struct,
+    "bundle validation data remains server-scoped with a test-only crate facade": 'pub(super) struct ServerBundleIdentity' in bundle_source and 'pub(super) fn validate_server_bundle_directory' in bundle_source and has_test_only_crate_struct(server_source, "ServerBundleIdentity") and '#[cfg(test)]\npub(crate) fn validate_server_bundle_directory' in server_source,
     "initial payload parser is server-scoped with a test-only crate facade": 'pub(super) fn parse_initial_payload' in instance_source and '#[cfg(test)]\npub(crate) fn parse_initial_payload' in server_source,
-    "runtime ownership record and parser are runtime-scoped": 'pub(super) struct RuntimeRecord' in ownership_source and 'pub(super) fn parse_runtime_record' in ownership_source and '#[cfg(test)]\npub(crate) struct RuntimeRecord' in runtime_source and '#[cfg(test)]\npub(crate) fn parse_runtime_record' in runtime_source,
+    "runtime ownership record and parser are runtime-scoped": 'pub(super) struct RuntimeRecord' in ownership_source and 'pub(super) fn parse_runtime_record' in ownership_source and has_test_only_crate_struct(runtime_source, "RuntimeRecord") and '#[cfg(test)]\npub(crate) fn parse_runtime_record' in runtime_source,
     "process identity matcher is exposed to crate tests only": 'pub(super) fn process_entry_matches_record' in ownership_source and '#[cfg(all(test, unix))]\npub(crate) fn process_entry_matches_record' in runtime_source,
     "child shutdown test helper is exposed to crate tests only": 'pub(super) fn stop_child_preserving_handle' in lifecycle_source and '#[cfg(test)]\npub(crate) fn stop_child_preserving_handle' in runtime_source,
     "readiness parsers are test-only and runtime-scoped": '#[cfg(test)]\npub(super) fn parse_listening_port' in readiness_source and '#[cfg(test)]\npub(super) fn parse_port_token' in readiness_source,

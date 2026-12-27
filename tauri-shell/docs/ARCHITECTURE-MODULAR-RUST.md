@@ -54,7 +54,7 @@ These source paths are listed explicitly as an operator-facing map as well as in
 - `server::bundle`, `server::profile` and `server::runtime` separate package identity, private profile management and process supervision.
 - Runtime ownership/recovery, process state, TCP endpoint readiness and shutdown are separate nested slices with explicit APIs. A new window adopts an existing listener only after PID/PGID, session ID and canonical server executable verification. The REH child writes stdout/stderr to durable per-session files rather than through readers owned by the first Tauri process, allowing that process to exit while the shared server remains alive.
 
-## Production visibility and test-only helper boundaries (v0.0.108)
+## Production visibility and test-only helper boundaries (v0.0.109)
 
 Production pub(crate) APIs are reserved for operations consumed across the crate's feature boundaries. Helpers used only inside one feature remain private or pub(super), so implementation details do not become general crate APIs.
 
@@ -65,7 +65,7 @@ Production pub(crate) APIs are reserved for operations consumed across the crate
 - server/runtime/readiness.rs keeps readiness parsers test-only and visible only to their runtime parent; test adapters preserve the existing root-level test call sites.
 - server/profile.rs limits the private-file-permission primitive to the server module and its descendants. ServerProcess::current_workbench_url is compiled only for tests because production consumers use the publish/queue/stop operations instead.
 
-These changes narrow compile-time visibility only. They do not change lock ownership, process supervision, shared-origin routing, payload validation, file permissions, or shutdown behavior. The static overlay validator checks these visibility constraints so accidental widening is detected.
+These changes narrow compile-time visibility only. They do not change lock ownership, process supervision, shared-origin routing, payload validation, file permissions, or shutdown behavior. The static overlay validator checks these visibility constraints so accidental widening is detected. Its test-only struct matcher permits intervening Rust attributes such as derive after cfg(test), and a positive/negative fixture guards against both false negatives and unguarded production structs.
 
 ## Object-oriented boundaries in idiomatic Rust
 
