@@ -37,9 +37,9 @@ pub(crate) fn open_new_window(payload: Option<Vec<(String, String)>>) -> Result<
             command.env(INITIAL_PAYLOAD_ENV, serialized);
         }
 
-        let mut child = command
-            .spawn()
-            .map_err(|error| format!("could not launch a new Code - OSS (Tauri) instance: {error}"))?;
+        let mut child = command.spawn().map_err(|error| {
+            format!("could not launch a new Code - OSS (Tauri) instance: {error}")
+        })?;
 
         // Reap the child if it exits while this app process remains alive.
         // Dropping Child without waiting can leave a zombie until its parent
