@@ -1,3 +1,9 @@
+## v0.0.91 — align startup architecture validation with boxed preparation state
+
+- Update the startup coordinator's structural contract to require `Ready(Box<StartupContext>)`.
+- Verify that preparation constructs the boxed context and the coordinator unwraps it only when dispatching to `launch`.
+- Preserve the explicit `Handled` state and the zero-launch path.
+
 ## v0.0.90 — strict Clippy and macOS reset portability
 
 - Box the large startup preparation payload so the enum does not carry a 1 KiB inline variant.
