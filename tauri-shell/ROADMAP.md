@@ -3,7 +3,7 @@
 **Authoritative plan:** this file defines the only active development phases and their acceptance gates. Historical implementation and operator evidence are retained in the linked architecture, changelog, validation and acceptance documents; they are not an active pre-release backlog.
 
 **Roadmap revision:** 0.0.110  
-**Branch:** \`feat/tauri-shell-clean-start\`  
+**Branch:** `feat/tauri-shell-clean-start`  
 **Repository:** https://github.com/kadirnacar/vscode  
 **Target sequence:** macOS Apple Silicon production release → Linux/Windows ports → GitHub Release publication  
 **Last plan review:** 2026-12-28
@@ -22,7 +22,7 @@ Only Phases 5, 6 and 7 are active.
 
 **Phase 4 security/privacy review is cancelled and removed.** It is not a prerequisite, deferred task, hidden subtask or release gate. No Phase 4 review backlog is retained in this roadmap. Existing Tauri permissions, localhost/token handling, process ownership, Keychain usage and user-data boundaries remain implementation invariants of the running product; maintaining those invariants is not a revived security/privacy audit.
 
-Phases 0–3 describe completed implementation history and accepted product behavior. They are not active development phases and are not to be reopened as a general backlog. Historical acceptance evidence remains available in \`docs/PHASE-2-ACCEPTANCE.md\`, \`docs/VALIDATION.md\`, \`docs/DECISIONS.md\` and \`docs/CHANGELOG-OVERLAY.md\`.
+Phases 0–3 describe completed implementation history and accepted product behavior. They are not active development phases and are not to be reopened as a general backlog. Historical acceptance evidence remains available in `docs/PHASE-2-ACCEPTANCE.md`, `docs/VALIDATION.md`, `docs/DECISIONS.md` and `docs/CHANGELOG-OVERLAY.md`.
 
 ---
 
@@ -30,40 +30,40 @@ Phases 0–3 describe completed implementation history and accepted product beha
 
 **Current phase.** The first unresolved build blocker is the pnpm 12 NodeWorker failure in the remote workspace install:
 
-\`ERR_PNPM_PNPMFILE_FAIL\` / \`Broken pipe (os error 32)\`.
+`ERR_PNPM_PNPMFILE_FAIL` / `Broken pipe (os error 32)`.
 
-The direct hook smoke test is not sufficient evidence because it does not exercise pnpm's NodeWorker. Diagnose the CommonJS, minimal ESM and real \`nativeBuildEnv.ts\` worker probes in \`scripts/diagnose-remote-pnpm-hook.sh\`. Do not bypass the pnpmfile hook, silently switch package managers, alter the pinned Node/pnpm versions, or rewrite the lockfile without evidence identifying the cause.
+The direct hook smoke test is not sufficient evidence because it does not exercise pnpm's NodeWorker. Diagnose the CommonJS, minimal ESM and real `nativeBuildEnv.ts` worker probes in `scripts/diagnose-remote-pnpm-hook.sh`. Do not bypass the pnpmfile hook, silently switch package managers, alter the pinned Node/pnpm versions, or rewrite the lockfile without evidence identifying the cause.
 
 ### 5.1 — Reproducible Web/REH inputs
 
 - [ ] Identify which isolated pnpm NodeWorker probe first fails and preserve its log and exact Node/pnpm/runtime identity.
-- [ ] Root-cause and correct the remote \`.pnpmfile.mjs\` / NodeWorker failure; rerun the real frozen-lockfile remote install.
+- [ ] Root-cause and correct the remote `.pnpmfile.mjs` / NodeWorker failure; rerun the real frozen-lockfile remote install.
 - [ ] Run the frozen-lockfile workspace install without modifying the committed lockfiles.
 - [ ] Apply the Tauri Workbench integrations using the repository-owned patchers and inspect the resulting source diff.
-- [ ] Run \`pnpm run compile-web\` before the macOS Web/REH package task; confirm the TypeScript browser entry and \`typescript/tsserver.web.js\` are included.
-- [ ] Build the Web/REH server from the exact checkout commit, stage it with \`copy-server-bundle.sh\`, and verify staged identity, launcher, Node runtime, server entrypoint, browser extensions and executable permissions.
-- [ ] Record source commit, REH commit/version, Node/pnpm versions and build logs. The staged REH \`product.json.commit\` must match the source checkout commit.
+- [ ] Run `pnpm run compile-web` before the macOS Web/REH package task; confirm the TypeScript browser entry and `typescript/tsserver.web.js` are included.
+- [ ] Build the Web/REH server from the exact checkout commit, stage it with `copy-server-bundle.sh`, and verify staged identity, launcher, Node runtime, server entrypoint, browser extensions and executable permissions.
+- [ ] Record source commit, REH commit/version, Node/pnpm versions and build logs. The staged REH `product.json.commit` must match the source checkout commit.
 
 ### 5.2 — macOS Apple Silicon application and DMG
 
-- [ ] Build both \`.app\` and \`.dmg\` from the same source checkout and staged REH package for \`aarch64-apple-darwin\`.
-- [ ] Verify bundle identifier \`com.kadirnacar.code-tauri\`, product/build version, app executable, embedded resource layout and arm64 architecture for the app executable and embedded Node runtime.
-- [ ] Verify the embedded REH \`product.json\` commit/version equals the staged package and the source checkout identity.
+- [ ] Build both `.app` and `.dmg` from the same source checkout and staged REH package for `aarch64-apple-darwin`.
+- [ ] Verify bundle identifier `com.kadirnacar.code-tauri`, product/build version, app executable, embedded resource layout and arm64 architecture for the app executable and embedded Node runtime.
+- [ ] Verify the embedded REH `product.json` commit/version equals the staged package and the source checkout identity.
 - [ ] Confirm required resource files, browser extension assets and Unix executable bits survive packaging.
 - [ ] Record exact source commit, REH identity, build toolchain, artifact paths and SHA-256 values.
 
 ### 5.3 — Developer ID signing, notarization and Gatekeeper
 
 - [ ] Sign the application with a valid **Developer ID Application** identity and hardened runtime.
-- [ ] Submit the \`.app\` to Apple notarization and staple/validate its ticket.
-- [ ] Sign the final \`.dmg\` with Developer ID, submit the DMG as a separate notarization submission, and staple/validate that ticket independently.
-- [ ] Run strict signature verification, Gatekeeper assessment for the app and DMG, and \`hdiutil verify\` for the disk image.
+- [ ] Submit the `.app` to Apple notarization and staple/validate its ticket.
+- [ ] Sign the final `.dmg` with Developer ID, submit the DMG as a separate notarization submission, and staple/validate that ticket independently.
+- [ ] Run strict signature verification, Gatekeeper assessment for the app and DMG, and `hdiutil verify` for the disk image.
 - [ ] Generate a release manifest and SHA-256 checksum files for the DMG and manifest. Never place Apple credentials, API keys, passwords or private key material in the repository, logs, manifest or artifacts.
 
 ### 5.4 — Clean-machine install and lifecycle acceptance
 
 - [ ] Install and launch the signed/notarized app on the development Mac and a clean Apple Silicon Mac that has no VS Code checkout or sibling REH build directory.
-- [ ] Prove the running app uses only \`Contents/Resources/resources/vscode-server-web/\`; no source checkout or adjacent REH fallback may be required.
+- [ ] Prove the running app uses only `Contents/Resources/resources/vscode-server-web/`; no source checkout or adjacent REH fallback may be required.
 - [ ] Verify Finder/Launch Services opening, native menus/dialogs, Dock/window behavior, notifications, normal editing/terminal smoke tests and Cmd+Q process cleanup.
 - [ ] Upgrade from the previous accepted build and confirm settings, workspaces, installed extensions, GitHub session/Keychain items and user data survive.
 - [ ] Test downgrade/rollback and uninstall. Explicitly document which app-owned data is retained or removed; unrelated projects and other VS Code profiles must remain untouched.
@@ -76,7 +76,7 @@ The direct hook smoke test is not sufficient evidence because it does not exerci
 - [ ] Prepare release notes with exact supported OS/architecture, installation, upgrade, rollback and uninstall behavior.
 - [ ] Confirm the release manifest, checksum files and published files are generated from the same verified artifacts.
 
-**Phase 5 exit gate:** reproducible frozen-lockfile install and Web/REH build; exact source/REH identity; signed and separately notarized \`.app\` and \`.dmg\`; strict codesign, stapler, Gatekeeper and DMG verification; clean-machine install; upgrade/rollback/uninstall data-preservation acceptance; manifest and checksums. A compile or developer-machine launch alone is not a release PASS.
+**Phase 5 exit gate:** reproducible frozen-lockfile install and Web/REH build; exact source/REH identity; signed and separately notarized `.app` and `.dmg`; strict codesign, stapler, Gatekeeper and DMG verification; clean-machine install; upgrade/rollback/uninstall data-preservation acceptance; manifest and checksums. A compile or developer-machine launch alone is not a release PASS.
 
 ---
 
@@ -94,7 +94,7 @@ Phase 6 begins only after Phase 5's macOS production release gate is accepted. K
 
 - [ ] Build and test x86_64 Linux using the supported WebKitGTK/Tauri toolchain.
 - [ ] Implement Linux process ownership/termination, file permissions, credential storage (Secret Service or documented fallback), native dialogs and notifications.
-- [ ] Produce and verify AppImage and/or \`.deb\` packages with dependencies and third-party notices.
+- [ ] Produce and verify AppImage and/or `.deb` packages with dependencies and third-party notices.
 - [ ] Test installation, launch, multi-window/shared REH lifecycle, upgrade, rollback and uninstall on a clean supported Linux machine.
 
 ### 6.3 — Windows
@@ -126,11 +126,11 @@ Phase 6 begins only after Phase 5's macOS production release gate is accepted. K
 
 These are continuing constraints on the existing implementation, not a separate review phase:
 
-- Keep Tauri implementation under \`tauri-shell/\`; preserve upstream VS Code/Electron/build paths.
+- Keep Tauri implementation under `tauri-shell/`; preserve upstream VS Code/Electron/build paths.
 - Preserve the shared REH architecture: separate Tauri window processes/leases may attach to one verified REH runtime and stable Workbench origin; only the last lease triggers shared runtime shutdown.
 - Bind the REH listener to loopback, require a random connection token, keep token values out of logs and keep application data isolated.
 - Retain narrowly scoped Tauri IPC/plugin permissions and the existing macOS Keychain-backed extension secret storage; never replace these with broad permissions or plaintext fallbacks.
 - Keep process recovery/shutdown tied to recorded PID/PGID, session and canonical executable identity; never use broad process-name kills.
 - Preserve user settings, workspaces, extensions and Keychain data across ordinary upgrades.
 
-For technical detail, see \`docs/SECURITY-NOTES.md\`, \`docs/ARCHITECTURE-MODULAR-RUST.md\`, \`docs/RELEASE-BUNDLE-INTEGRITY.md\` and \`docs/STRICT-MACOS-VALIDATION.md\`.
+For technical detail, see `docs/SECURITY-NOTES.md`, `docs/ARCHITECTURE-MODULAR-RUST.md`, `docs/RELEASE-BUNDLE-INTEGRITY.md` and `docs/STRICT-MACOS-VALIDATION.md`.
