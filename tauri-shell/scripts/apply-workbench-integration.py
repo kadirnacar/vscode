@@ -133,7 +133,7 @@ if window_marker not in window_ts:
         "    const isHttp = !!externalUrl && (externalUrl.protocol === 'http:' || externalUrl.protocol === 'https:');",
         "    if (externalUrl && isHttp && externalUrl.origin === mainWindow.location.origin) {",
         "        mainWindow.location.assign(externalUrl.href);",
-        "        return;",
+        "        return true;",
         "    }",
         "    const isHttpExternal = !!externalUrl && isHttp && externalUrl.origin !== mainWindow.location.origin;",
         "    const isMailto = !!externalUrl && externalUrl.protocol === 'mailto:';",
@@ -143,7 +143,7 @@ if window_marker not in window_ts:
         "        } catch (error) {",
         "            console.error('[Code - OSS Tauri] Could not open external URL:', error);",
         "        }",
-        "        return;",
+        "        return true;",
         "    }",
         "}",
     ]
@@ -155,7 +155,26 @@ if window_marker not in window_ts:
     if substitutions != 1:
         raise SystemExit(f"[FAIL] Expected one Workbench external opener anchor, found {substitutions}.")
 else:
-    print("[INFO] Workbench external URL bridge already present; leaving window.ts unchanged.")
+    print("[INFO] Workbench external URL bridge already present; checking its return contract.")
+
+# A checkout may already contain the bridge from an earlier build. Normalize
+# both intercepted branches so the adapter always satisfies IExternalOpener.
+if window_marker in window_ts:
+    bridge_start = window_ts.find(window_marker)
+    bridge_end = window_ts.find("let isAllowedOpener = false;", bridge_start)
+    if bridge_end < 0:
+        raise SystemExit("[FAIL] Could not locate the end of the Tauri external URL bridge.")
+    bridge = window_ts[bridge_start:bridge_end]
+    return_contracts = (
+        re.compile(r"(mainWindow\.location\.assign\(externalUrl\.href\);\r?\n[ \t]*)return(?: true)?;"),
+        re.compile(r"(console\.error\('\[Code - OSS Tauri\] Could not open external URL:', error\);\r?\n[ \t]*}\r?\n[ \t]*)return(?: true)?;"),
+    )
+    for pattern in return_contracts:
+        matches = list(pattern.finditer(bridge))
+        if len(matches) != 1:
+            raise SystemExit("[FAIL] Expected one intercepted Tauri URL path with a boolean return.")
+        bridge = pattern.sub(r"\1return true;", bridge, count=1)
+    window_ts = window_ts[:bridge_start] + bridge + window_ts[bridge_end:]
 
 # Tauri's notification plugin injects its own Notification Web API adapter into
 # the WebView at page-load time. Do not replace window.Notification here: the
