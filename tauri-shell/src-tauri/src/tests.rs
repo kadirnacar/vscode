@@ -712,16 +712,12 @@ fn native_menu_model_rejects_unknown_item_kinds() {
     );
 }
 
-
 #[cfg(unix)]
 #[test]
 fn new_tauri_instances_use_independent_runtime_locks_and_shared_profile_paths() {
     use std::fs;
 
-    let root = std::env::temp_dir().join(format!(
-        "code-tauri-instances-{}",
-        uuid::Uuid::new_v4()
-    ));
+    let root = std::env::temp_dir().join(format!("code-tauri-instances-{}", uuid::Uuid::new_v4()));
     let primary = instance_data_directory(&root, "primary");
     let secondary_id = uuid::Uuid::new_v4().simple().to_string();
     let secondary = instance_data_directory(&root, &secondary_id);

@@ -228,7 +228,6 @@ pub(crate) fn resolve_server_directory(handle: &tauri::AppHandle) -> io::Result<
     validate_and_canonicalize_server_directory(&canonical_packaged)
 }
 
-
 #[cfg(all(test, debug_assertions))]
 mod tests {
     use super::development_server_candidates;

@@ -196,6 +196,19 @@ impl RuntimeLock {
     }
 }
 
+#[cfg(unix)]
+impl Drop for RuntimeLock {
+    fn drop(&mut self) {
+        // Explicitly unlock before closing. A descriptor may briefly have been
+        // inherited by a child between fork and exec despite FD_CLOEXEC; LOCK_UN
+        // releases the shared flock state for every descriptor alias.
+        if unsafe { libc::flock(self.file.as_raw_fd(), libc::LOCK_UN) } == -1 {
+            let error = io::Error::last_os_error();
+            eprintln!("Could not explicitly release runtime lock: {error}");
+        }
+    }
+}
+
 pub(crate) fn parse_runtime_record(contents: &str) -> Option<RuntimeRecord> {
     let values: std::collections::HashMap<&str, &str> = contents
         .lines()

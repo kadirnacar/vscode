@@ -10,7 +10,9 @@ pub(crate) fn open_new_window(payload: Option<Vec<(String, String)>>) -> Result<
     #[cfg(not(target_os = "macos"))]
     {
         let _ = payload;
-        return Err("New Window application instances are currently supported on macOS only.".to_string());
+        return Err(
+            "New Window application instances are currently supported on macOS only.".to_string(),
+        );
     }
 
     #[cfg(target_os = "macos")]

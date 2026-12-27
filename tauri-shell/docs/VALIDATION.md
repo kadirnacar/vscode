@@ -1,3 +1,15 @@
+## Operator report — first v0.0.74 macOS build attempt and v0.0.75 correction — 2026-12-27
+
+The operator reported the following on the first checkout of the multi-instance branch:
+
+- [ ] `validate-overlay.sh` — FAIL because `build-web-runtime-macos-arm64.sh` was not executable in the Git tree.
+- [ ] `cargo fmt --check` — reported formatting differences in `app/startup.rs`, `commands/window.rs`, `server/bundle.rs`, `server/instance.rs` and `tests.rs`.
+- [ ] `cargo test` — 48/49 passed; `runtime_lock_is_exclusive_and_released_on_drop` failed when the third acquisition still observed `WouldBlock`.
+- [x] `cargo tauri dev` — the Rust dev binary compiled and launched the primary instance, selected the staged REH package, and started the persistent Workbench origin at `http://127.0.0.1:61939/`. This is startup evidence only, not New Window / Close Folder acceptance.
+- [ ] The unused `parse_initial_payload` production re-export warning must be cleared.
+
+The v0.0.75 source correction explicitly unlocks the runtime lock in `Drop`, fixes the reported formatting, corrects the executable Git mode and narrows the payload parser re-export to tests. Re-run all failed checks after pulling v0.0.75; no PASS is claimed until the operator supplies the new results.
+
 ## New Window multi-instance implementation — v0.0.74 — 2026-12-27
 
 Source changes prepared on `feat/tauri-multi-instance-new-window`:

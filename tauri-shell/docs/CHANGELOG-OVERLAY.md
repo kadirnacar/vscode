@@ -1,3 +1,11 @@
+## v0.0.75 — deterministic runtime lock release and validator correction
+
+- Explicitly issue `flock(LOCK_UN)` when a `RuntimeLock` is dropped, so inherited/duplicated descriptor references cannot extend an instance lock beyond its owner object's lifetime.
+- Keep `parse_initial_payload` as a test-only re-export to remove the unused production import warning.
+- Apply the exact rustfmt changes reported by the first macOS Cargo check.
+- Mark `build-web-runtime-macos-arm64.sh` executable so the overlay validator and documented direct invocation agree with the Git file mode.
+- Operator must rerun the overlay validator, `cargo fmt --check` and the complete Cargo test suite. This source correction does not claim those checks have passed.
+
 ## v0.0.74 — restore normal New Window behavior with independent Tauri application instances
 
 - Replace the v0.0.73 same-WKWebView BrowserHostService empty-window override with a Tauri-only BrowserHostService adapter that invokes the scoped `open_new_window` command.

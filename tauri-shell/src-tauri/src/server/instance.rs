@@ -16,10 +16,16 @@ pub(crate) fn current_instance_id() -> io::Result<String> {
         return Ok(PRIMARY_INSTANCE_ID.to_string());
     };
     let value = value.into_string().map_err(|_| {
-        io::Error::new(io::ErrorKind::InvalidInput, "Tauri instance ID is not valid UTF-8")
+        io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "Tauri instance ID is not valid UTF-8",
+        )
     })?;
     let id = uuid::Uuid::parse_str(&value).map_err(|error| {
-        io::Error::new(io::ErrorKind::InvalidInput, format!("invalid Tauri instance ID: {error}"))
+        io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!("invalid Tauri instance ID: {error}"),
+        )
     })?;
     Ok(id.simple().to_string())
 }
@@ -51,7 +57,9 @@ pub(crate) fn validate_initial_payload(payload: &[(String, String)]) -> io::Resu
             ));
         }
         if value.len() > MAX_INITIAL_PAYLOAD_VALUE_LENGTH
-            || value.chars().any(|character| matches!(character, '\n' | '\r' | '\0'))
+            || value
+                .chars()
+                .any(|character| matches!(character, '\n' | '\r' | '\0'))
         {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,

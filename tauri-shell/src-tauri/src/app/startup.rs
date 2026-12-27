@@ -1,11 +1,10 @@
 use crate::commands::install_native_menu;
 use crate::server::{
-    load_or_create_server_port, prepare_private_directory, resolve_server_directory,
+    current_instance_id, instance_data_directory, load_initial_payload, load_or_create_server_port,
+    prepare_private_directory, recover_inactive_instance_runtimes, resolve_server_directory,
     restore_tauri_chat_features, set_file_permissions_private, stop_managed_server, stop_server,
     stream_server_output, wait_for_server_port, wait_for_tcp_listener, RuntimeLock, ServerProcess,
-    current_instance_id, instance_data_directory, load_initial_payload,
-    recover_inactive_instance_runtimes, HTTP_READY_TIMEOUT, RUNTIME_LOCK_FILE,
-    SERVER_EXECUTABLE, STARTUP_TIMEOUT,
+    HTTP_READY_TIMEOUT, RUNTIME_LOCK_FILE, SERVER_EXECUTABLE, STARTUP_TIMEOUT,
 };
 use crate::workspace::build_open_target_url;
 use std::fs::{self, File, OpenOptions};
