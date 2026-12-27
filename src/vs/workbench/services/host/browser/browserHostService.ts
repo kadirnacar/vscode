@@ -45,6 +45,7 @@ import { VSBuffer } from '../../../../base/common/buffer.js';
 import { MarkdownString } from '../../../../base/common/htmlContent.js';
 import { CancellationToken } from '../../../../base/common/cancellation.js';
 import { showBrowserToast } from './toasts.js';
+import { raceTimeout } from '../../../../base/common/async.js';
 import { buildTauriWorkspaceNavigationUrl } from './tauriWorkspaceNavigation.js';
 
 enum HostShutdownReason {
@@ -638,11 +639,26 @@ export class BrowserHostService extends Disposable implements IHostService {
 	}
 
 	async reload(): Promise<void> {
+		// TAURI_WINDOW_RELOAD_V1
+		const isTauriWindow = !!(mainWindow as Window & { __TAURI__?: unknown }).__TAURI__;
+		if (isTauriWindow) {
+			const flush = this.handleExpectedShutdown(ShutdownReason.RELOAD).then(
+				() => true,
+				error => {
+					this.logService.error('[Code - OSS Tauri] Storage flush failed before Reload Window; continuing with reload.', error);
+					return true;
+				}
+			);
+			const flushCompleted = await raceTimeout(flush, 5000);
+			if (flushCompleted === undefined) {
+				this.logService.warn('[Code - OSS Tauri] Storage flush did not complete within 5000ms; continuing with Reload Window.');
+			}
+			mainWindow.location.reload();
+			return;
+		}
 		await this.handleExpectedShutdown(ShutdownReason.RELOAD);
-
 		mainWindow.location.reload();
 	}
-
 	async close(): Promise<void> {
 		await this.handleExpectedShutdown(ShutdownReason.CLOSE);
 
