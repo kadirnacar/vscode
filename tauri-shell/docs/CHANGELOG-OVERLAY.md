@@ -1,3 +1,11 @@
+## v0.0.113 — record root frozen-lockfile install PASS and advance to Web/REH build
+
+- Record the successful subsequent root `corepack pnpm install --frozen-lockfile` run on pinned pnpm `12.26.0`; three project scripts completed, supply-chain lockfile checks passed and resolution was skipped because the lockfile was current.
+- Preserve the earlier parallel native-install `ERR_PNPM_PNPMFILE_FAIL` as a non-reproducing failure; do not infer its root cause or claim that sequential mode was used.
+- Keep package-manager/runtime pins unchanged and advance Phase 5.1 to the exact-source Web/REH build and staging gate.
+- Document `build-web-runtime-macos-arm64.sh` followed by `copy-server-bundle.sh`, including Workbench patcher diff inspection, browser-extension verification, REH launcher smoke and staged source-identity checks.
+- No Web/REH build or staging PASS is claimed by this documentation update.
+
 ## v0.0.112 — record root frozen-install failure and isolate parallel native installs
 
 - Record the operator's root `corepack pnpm install --frozen-lockfile` attempt as FAIL; `postinstall.ts` started two native installs in parallel, the `build` install completed, and the nested `remote/.pnpmfile.mjs` hook failed with `ERR_PNPM_PNPMFILE_FAIL`.
