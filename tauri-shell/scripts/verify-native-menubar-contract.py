@@ -17,7 +17,7 @@ def main() -> int:
     workbench = (shell / "workbench/tauriNativeMenu.ts").read_text(encoding="utf-8")
     upstream_window_actions = (root / "src/vs/workbench/browser/actions/windowActions.ts").read_text(encoding="utf-8")
     browser_host = (root / "src/vs/workbench/services/host/browser/browserHostService.ts").read_text(encoding="utf-8")
-    new_window_patcher = (shell / "scripts/apply-tauri-multi-instance-new-window.py").read_text(encoding="utf-8")
+    workspace_navigation_patcher = (shell / "scripts/apply-tauri-workbench-navigation.py").read_text(encoding="utf-8")
     native = (shell / "src-tauri/src/commands/native_menu.rs").read_text(encoding="utf-8")
     startup = (shell / "src-tauri/src/app/startup.rs").read_text(encoding="utf-8")
     lifecycle = (shell / "src-tauri/src/app/lifecycle.rs").read_text(encoding="utf-8")
@@ -94,10 +94,9 @@ def main() -> int:
         "Tauri translates the original New Window host request into a separate app process",
         "private async doOpenEmptyWindow(options?: IOpenEmptyWindowOptions)" in browser_host
         and "this.preservePayload(true /* empty window */, options)" in browser_host
-        and "TAURI_MULTI_INSTANCE_NEW_WINDOW_V0_0_74" in new_window_patcher
-        and "tauri?.core?.invoke && !options?.forceReuseWindow" in new_window_patcher
-        and "tauri.core.invoke<void>('open_new_window'" in new_window_patcher
-        and "return this.doOpen(undefined" in new_window_patcher,
+        and "TAURI_EMPTY_WORKSPACE_NAVIGATION_V1" in workspace_navigation_patcher
+        and "open_new_window" in workspace_navigation_patcher
+        and "return this.doOpen(undefined" in workspace_navigation_patcher,
     )
     check(
         "leaf actions preserve command execution, enablement, checked state and accelerators",
@@ -115,11 +114,12 @@ def main() -> int:
         and "closeFolderSerialized" in workbench,
     )
     check(
-        "Tauri New Window launches a separate application process while Close Folder stays in the active WebView",
-        "apply-tauri-multi-instance-new-window.py" in (shell / "scripts/build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8")
-        and "TAURI_MULTI_INSTANCE_NEW_WINDOW_V0_0_74" in (shell / "scripts/apply-tauri-multi-instance-new-window.py").read_text(encoding="utf-8")
-        and "open_new_window" in (shell / "src-tauri/src/commands/window.rs").read_text(encoding="utf-8")
-        and "TAURI_SINGLE_WEBVIEW_CLOSE_FOLDER_V0_0_59" in (shell / "scripts/apply-tauri-single-webview-close-folder.py").read_text(encoding="utf-8"),
+        "New Window launches a separate Tauri process while empty-workspace navigation stays in the active WebView",
+        "apply-tauri-workbench-navigation.py" in (shell / "scripts/build-web-runtime-macos-arm64.sh").read_text(encoding="utf-8")
+        and "open_new_window" in workspace_navigation_patcher
+        and "if (!workspace && isTauriWorkspaceNavigation)" in workspace_navigation_patcher
+        and "mainWindow.location.href = targetHref;" in workspace_navigation_patcher
+        and "TAURI_EMPTY_WORKSPACE_NAVIGATION_V1" in browser_host,
     )
     check(
         "multi-stroke chords remain in Workbench and unsupported native accelerators fall back safely",

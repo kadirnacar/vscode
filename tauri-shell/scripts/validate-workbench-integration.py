@@ -12,10 +12,8 @@ MENU_PATCHER = SCRIPTS / "apply-menubar-integration.py"
 CSP_PATCHER = SCRIPTS / "apply-server-csp-integration.py"
 AUTH_PATCHER = SCRIPTS / "apply-server-distro-auth-activation.py"
 MARKETPLACE_AUTH_PATCHER = SCRIPTS / "apply-server-distro-marketplace-auth-refresh.py"
-CLOSE_FOLDER_PATCHER = SCRIPTS / "apply-tauri-single-webview-close-folder.py"
-MULTI_INSTANCE_NEW_WINDOW_PATCHER = SCRIPTS / "apply-tauri-multi-instance-new-window.py"
-CLOSE_FOLDER_HOST_PATCHER = SCRIPTS / "apply-tauri-close-folder-host-route.py"
-CLOSE_FOLDER_TRACE_PATCHER = SCRIPTS / "apply-tauri-close-folder-tracing.py"
+WORKBENCH_NAVIGATION_PATCHER = SCRIPTS / "apply-tauri-workbench-navigation.py"
+WORKBENCH_STARTUP_PATCHER = SCRIPTS / "apply-tauri-workbench-startup-diagnostics.py"
 KEYCHAIN_SECRET_STORAGE_PATCHER = SCRIPTS / "apply-tauri-keychain-secret-storage.py"
 DEFAULT_ACCOUNT_SOURCE = ROOT / "src/vs/workbench/services/accounts/browser/defaultAccount.ts"
 MENU_SOURCE = SHELL / "workbench" / "tauriNativeMenu.ts"
@@ -42,7 +40,7 @@ def run_patcher(script: Path, checkout: Path) -> None:
         print(result.stdout, end="" if result.stdout.endswith("\n") else "\n")
 
 
-for path in (DIALOG_PATCHER, MENU_PATCHER, CSP_PATCHER, AUTH_PATCHER, MARKETPLACE_AUTH_PATCHER, CLOSE_FOLDER_PATCHER, MULTI_INSTANCE_NEW_WINDOW_PATCHER, CLOSE_FOLDER_HOST_PATCHER, CLOSE_FOLDER_TRACE_PATCHER, KEYCHAIN_SECRET_STORAGE_PATCHER):
+for path in (DIALOG_PATCHER, MENU_PATCHER, CSP_PATCHER, AUTH_PATCHER, MARKETPLACE_AUTH_PATCHER, WORKBENCH_NAVIGATION_PATCHER, WORKBENCH_STARTUP_PATCHER, KEYCHAIN_SECRET_STORAGE_PATCHER):
     ast.parse(path.read_text(encoding="utf-8"))
 check("Workbench patcher Python syntax", True)
 
@@ -303,188 +301,144 @@ class AgentHostContribution {
           first_hashes == second_hashes)
 
 
-with tempfile.TemporaryDirectory(prefix="tauri-close-folder-and-multi-instance-fixture-") as temp:
+with tempfile.TemporaryDirectory(prefix="tauri-workspace-navigation-fixture-") as temp:
     root = Path(temp)
     (root / "src/vs/workbench").mkdir(parents=True)
-    source = root / "src/vs/code/browser/workbench/workbench.ts"
-    source.parent.mkdir(parents=True)
-    source.write_text(
-        """class WorkspaceProvider {
+    (root / "tauri-shell/workbench").mkdir(parents=True)
+    navigation_helper = (SHELL / "workbench/tauriWorkspaceNavigation.ts").read_text(encoding="utf-8")
+    (root / "tauri-shell/workbench/tauriWorkspaceNavigation.ts").write_text(navigation_helper, encoding="utf-8")
+
+    workspace_source = root / "src/vs/code/browser/workbench/workbench.ts"
+    workspace_source.parent.mkdir(parents=True)
+    workspace_source.write_text(
+        """import { create } from '../../../workbench/workbench.web.main.internal.js';
+class WorkspaceProvider {
 \tasync open(workspace: IWorkspace, options?: { reuse?: boolean; payload?: object }): Promise<boolean> {
-\t\tif (options?.reuse && !options.payload && this.isSame(this.workspace, workspace)) {
-\t\t\treturn true;
-\t\t}
+\t\tif (options?.reuse && !options.payload && this.isSame(this.workspace, workspace)) { return true; }
 \t\tconst targetHref = this.createTargetUrl(workspace, options);
 \t\tif (targetHref) {
-\t\t\tif (options?.reuse) {
-\t\t\t\tmainWindow.location.href = targetHref;
-\t\t\t\treturn true;
-\t\t\t} else {
-\t\t\t\tlet result;
-\t\t\t\tif (isStandalone()) {
-\t\t\t\t\tresult = mainWindow.open(targetHref, '_blank', 'toolbar=no');
-\t\t\t\t} else {
-\t\t\t\t\tresult = mainWindow.open(targetHref);
-\t\t\t\t}
-\t\t\t\treturn !!result;
-\t\t\t}
+\t\t\tif (options?.reuse) { mainWindow.location.href = targetHref; return true; }
+\t\t\treturn !!mainWindow.open(targetHref);
 \t\t}
 \t\treturn false;
 \t}
-\tprivate createTargetUrl(workspace: IWorkspace, options?: object): string | undefined {
-\t\tif ((mainWindow as Window & { __TAURI__?: unknown }).__TAURI__) {
-\t\t\treturn buildTauriWorkspaceNavigationUrl(new URL(mainWindow.location.href), undefined).toString();
-\t\t}
-\t}
+\tprivate createTargetUrl(workspace: IWorkspace, options?: object): string | undefined { return undefined; }
 }
-""",
-        encoding="utf-8",
-    )
-    host_service = root / "src/vs/workbench/services/host/browser/browserHostService.ts"
-    host_service.parent.mkdir(parents=True)
-    workspace_actions = root / "src/vs/workbench/browser/actions/workspaceActions.ts"
-    workspace_actions.parent.mkdir(parents=True)
-    workspace_actions.write_text("""class CloseWorkspaceAction extends Action2 {
-\tasync run(accessor: ServicesAccessor): Promise<void> {
-\t\tconst hostService = accessor.get(IHostService);
-\t\tconst environmentService = accessor.get(IWorkbenchEnvironmentService);
+""", encoding="utf-8")
 
-\t\treturn hostService.openWindow({ forceReuseWindow: true, remoteAuthority: environmentService.remoteAuthority });
-\t}
-}
-""", encoding="utf-8")
-    lifecycle_service = root / "src/vs/workbench/services/lifecycle/browser/lifecycleService.ts"
-    lifecycle_service.parent.mkdir(parents=True)
-    lifecycle_service.write_text("""class BrowserLifecycleService {
-\twithExpectedShutdown(reason: ShutdownReason): Promise<void> {
-\t\tif (typeof reason === 'number') {
-\t\t\tthis.shutdownReason = reason;
-\t\t\treturn this.storageService.flush(WillSaveStateReason.SHUTDOWN);
-\t\t}
-\t}
-}
-""", encoding="utf-8")
-    storage_common = root / "src/vs/platform/storage/common/storage.ts"
-    storage_common.parent.mkdir(parents=True)
-    storage_common.write_text("""class AbstractStorageService {
-\tasync flush(reason = WillSaveStateReason.NONE): Promise<void> {
-\t\t// Signal event to collect changes
-\t\tthis._onWillSaveState.fire({ reason });
-\t\tconst applicationStorage = this.getStorage(StorageScope.APPLICATION);
-\t\tconst applicationSharedStorage = this.getStorage(StorageScope.APPLICATION_SHARED);
-\t\tconst profileStorage = this.getStorage(StorageScope.PROFILE);
-\t\tconst workspaceStorage = this.getStorage(StorageScope.WORKSPACE);
-\t\tswitch (reason) {
-\t\t\tcase WillSaveStateReason.SHUTDOWN:
-\t\t\t\tawait Promises.settled([
-\t\t\t\t\tapplicationStorage?.flush(0) ?? Promise.resolve(),
-\t\t\t\t\tapplicationSharedStorage?.flush(0) ?? Promise.resolve(),
-\t\t\t\t\tprofileStorage?.flush(0) ?? Promise.resolve(),
-\t\t\t\t\tworkspaceStorage?.flush(0) ?? Promise.resolve()
-\t\t\t\t]);
-\t\t\t\tbreak;
-\t\t}
-\t}
-}
-""", encoding="utf-8")
-    navigation = root / "src/vs/workbench/services/host/browser/tauriWorkspaceNavigation.ts"
-    navigation.write_text("export function buildTauriWorkspaceNavigationUrl(current: URL, route: undefined, payload?: object): URL { return current; }\n", encoding="utf-8")
-    host_service.write_text(
+    host_source = root / "src/vs/workbench/services/host/browser/browserHostService.ts"
+    host_source.parent.mkdir(parents=True)
+    host_source.write_text(
         """import { showBrowserToast } from './toasts.js';
 class BrowserHostService {
 \tprivate async doOpenEmptyWindow(options?: IOpenEmptyWindowOptions): Promise<void> {
-\t\treturn this.doOpen(undefined, {
-\t\t\treuse: options?.forceReuseWindow,
-\t\t\tpayload: this.preservePayload(true /* empty window */, options)
-\t\t});
+\t\tawait this.handleExpectedShutdown(ShutdownReason.LOAD);
+\t\treturn this.doOpen(undefined, { reuse: options?.forceReuseWindow });
 \t}
-\tprivate async doOpen(workspace: IWorkspace, options?: IOpenWindowOptions): Promise<void> {
-\t\tif (options?.reuse) {
-\t\t\tawait this.handleExpectedShutdown(ShutdownReason.LOAD);
-\t\t}
+\tprivate async doOpen(workspace: IWorkspace, options?: IOpenWindowOptions): Promise<void> {}
+}
+""", encoding="utf-8")
+
+    action_source = root / "src/vs/workbench/browser/actions/workspaceActions.ts"
+    action_source.parent.mkdir(parents=True)
+    action_source.write_text(
+        """class CloseWorkspaceAction {
+\tasync run(accessor: ServicesAccessor): Promise<void> {
+\t\t// TAURI_CLOSE_FOLDER_ACTION_TRACE_V0_0_78
+\t\tconsole.info('[Code - OSS Tauri][Close Folder][action] CloseWorkspaceAction.run entered');
+\t\treturn hostService.openWindow({ forceReuseWindow: true, remoteAuthority });
 \t}
 }
-""",
-        encoding="utf-8",
-    )
-    run_patcher(CLOSE_FOLDER_PATCHER, root)
-    patched = source.read_text(encoding="utf-8")
-    check("Tauri Close Folder bypasses the stale initial-workspace early return",
-          "TAURI_CLOSE_FOLDER_STALE_INITIAL_WORKSPACE_GUARD_V0_0_76" in patched
-          and "(!isTauriWorkspaceNavigation || !!workspace)" in patched
-          and "this.isSame(this.workspace, workspace)" in patched)
-    check("Tauri Close Folder fixture keeps the empty-workspace transition in the current WKWebView",
-          "TAURI_SINGLE_WEBVIEW_CLOSE_FOLDER_V0_0_59" in patched
-          and "if (!workspace && (mainWindow as Window & { __TAURI__?: unknown }).__TAURI__)" in patched
-          and "mainWindow.location.href = targetHref;" in patched
-          and "mainWindow.open(targetHref)" in patched)
-    run_patcher(MULTI_INSTANCE_NEW_WINDOW_PATCHER, root)
-    run_patcher(CLOSE_FOLDER_HOST_PATCHER, root)
-    # Recreate the marker-tagged legacy implementation that caused the
-    # previous patcher to skip its own fix, then prove the patcher migrates it.
-    legacy_route = host_service.read_text(encoding="utf-8").replace(
-        "const currentUrl = new URL(mainWindow.location.href);",
-        "await this.handleExpectedShutdown(ShutdownReason.LOAD);\n\t\t\t\tconst currentUrl = new URL(mainWindow.location.href);",
-        1,
-    )
-    if "await this.handleExpectedShutdown(ShutdownReason.LOAD)" not in legacy_route:
-        raise SystemExit("[FAIL] Could not construct the legacy Close Folder route fixture.")
-    host_service.write_text(legacy_route, encoding="utf-8")
-    run_patcher(CLOSE_FOLDER_HOST_PATCHER, root)
-    migrated_host = host_service.read_text(encoding="utf-8")
-    try:
-        migrated_force_reuse_route = migrated_host.split(
-            "if (tauri?.core?.invoke && options?.forceReuseWindow)", 1
-        )[1].split("if (tauri?.core?.invoke && !options?.forceReuseWindow)", 1)[0]
-    except IndexError:
-        raise SystemExit("[FAIL] Migrated force-reuse route boundaries were not found.")
-    check("marker-tagged legacy Close Folder route is migrated instead of skipped",
-          "await this.handleExpectedShutdown(ShutdownReason.LOAD)" not in migrated_force_reuse_route
-          and "parsing current workspace URL" in migrated_force_reuse_route
-          and "preserving empty-window payload" in migrated_force_reuse_route
-          and "direct navigation failed before URL assignment" in migrated_force_reuse_route)
-    run_patcher(CLOSE_FOLDER_TRACE_PATCHER, root)
-    host_patched = host_service.read_text(encoding="utf-8")
-    action_patched = workspace_actions.read_text(encoding="utf-8")
-    check("Tauri New Window fixture invokes an independent Tauri application process",
-          "TAURI_MULTI_INSTANCE_NEW_WINDOW_V0_0_74" in host_patched
-          and "tauri.core.invoke<void>('open_new_window'" in host_patched
-          and "this.preservePayload(true /* empty window */, options)" in host_patched
-          and "tauri?.core?.invoke && !options?.forceReuseWindow" in host_patched
-          and "reuse: !!(mainWindow" not in host_patched)
-    host_force_reuse_route = host_patched.split(
-        "if (tauri?.core?.invoke && options?.forceReuseWindow)", 1
-    )[1].split("if (tauri?.core?.invoke && !options?.forceReuseWindow)", 1)[0]
-    check("Tauri Close Folder force-reuse request directly navigates the active WKWebView",
-          "TAURI_CLOSE_FOLDER_DIRECT_HOST_ROUTE_V0_0_77" in host_patched
-          and "import { buildTauriWorkspaceNavigationUrl } from './tauriWorkspaceNavigation.js';" in host_patched
-          and "if (tauri?.core?.invoke && options?.forceReuseWindow)" in host_patched
-          and "await this.handleExpectedShutdown(ShutdownReason.LOAD)" not in host_force_reuse_route
-          and "buildTauriWorkspaceNavigationUrl(" in host_patched
-          and "this.preservePayload(true /* empty window */, options)" in host_patched
-          and "new URL(mainWindow.location.href)" in host_patched
-          and "mainWindow.location.href = targetUrl.toString();" in host_patched
-          and "return this.doOpen(undefined, {" in host_patched)
-    lifecycle_patched = lifecycle_service.read_text(encoding="utf-8")
-    storage_patched = storage_common.read_text(encoding="utf-8")
-    check("Close Folder trace covers the upstream action and HostService routing",
-          "TAURI_CLOSE_FOLDER_ACTION_TRACE_V0_0_78" in action_patched
-          and "CloseWorkspaceAction.run entered" in action_patched
-          and "TAURI_CLOSE_FOLDER_HOST_ENTRY_TRACE_V0_0_78" in host_patched
-          and "doOpenEmptyWindow entered" in host_patched
-          and "TAURI_CLOSE_FOLDER_HOST_ROUTE_TRACE_V0_0_78" in host_patched
-          and "parsing current workspace URL" in host_patched
-          and "preserving empty-window payload" in host_patched
-          and "assigning empty-workspace URL" in host_patched)
-    first_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in (source, host_service, workspace_actions, navigation, lifecycle_service, storage_common)]
-    run_patcher(CLOSE_FOLDER_PATCHER, root)
-    run_patcher(MULTI_INSTANCE_NEW_WINDOW_PATCHER, root)
-    run_patcher(CLOSE_FOLDER_HOST_PATCHER, root)
-    run_patcher(CLOSE_FOLDER_TRACE_PATCHER, root)
-    second_hashes = [hashlib.sha256(path.read_bytes()).hexdigest() for path in (source, host_service, workspace_actions, navigation, lifecycle_service, storage_common)]
-    check("Close Folder and multi-instance New Window adapters are idempotent",
-          first_hashes == second_hashes)
+""", encoding="utf-8")
 
+    nav_script = SCRIPTS / "apply-tauri-workbench-navigation.py"
+    run_patcher(nav_script, root)
+    patched_workspace = workspace_source.read_text(encoding="utf-8")
+    patched_host = host_source.read_text(encoding="utf-8")
+    patched_action = action_source.read_text(encoding="utf-8")
+    check("empty-workspace navigation bypasses the stale initial-workspace fast path",
+          "TAURI_WORKBENCH_NAVIGATION_V1" in patched_workspace
+          and "(!isTauriWorkspaceNavigation || !!workspace)" in patched_workspace
+          and "if (!workspace && isTauriWorkspaceNavigation)" in patched_workspace
+          and "mainWindow.location.href = targetHref;" in patched_workspace)
+    check("normal browser popup/reuse behavior is preserved",
+          "mainWindow.open(targetHref, '_blank', 'toolbar=no')" in patched_workspace
+          and "mainWindow.open(targetHref)" in patched_workspace
+          and "if (options?.reuse)" in patched_workspace)
+    check("Tauri empty-workspace route navigates current WKWebView without awaiting shutdown flush",
+          "TAURI_EMPTY_WORKSPACE_NAVIGATION_V1" in patched_host
+          and "buildTauriWorkspaceNavigationUrl(" in patched_host
+          and "new URL(mainWindow.location.href)" in patched_host
+          and "mainWindow.location.href = targetUrl.toString();" in patched_host
+          and "await this.handleExpectedShutdown(ShutdownReason.LOAD)" not in patched_host)
+    check("New Window still invokes a separate Tauri application process",
+          "tauri.core.invoke<void>('open_new_window'" in patched_host
+          and "this.preservePayload(true /* empty window */, options)" in patched_host)
+    check("old Close Folder action-only tracing is removed",
+          "TAURI_CLOSE_FOLDER_ACTION_TRACE" not in patched_action
+          and "[Code - OSS Tauri][Close Folder]" not in patched_action)
+    before = [hashlib.sha256(p.read_bytes()).hexdigest() for p in (workspace_source, host_source, action_source)]
+    run_patcher(nav_script, root)
+    after = [hashlib.sha256(p.read_bytes()).hexdigest() for p in (workspace_source, host_source, action_source)]
+    check("workspace navigation patcher is idempotent", before == after)
+
+with tempfile.TemporaryDirectory(prefix="tauri-workbench-startup-diagnostics-fixture-") as temp:
+    root = Path(temp)
+    (root / "src/vs/workbench/browser").mkdir(parents=True)
+    (root / "tauri-shell/workbench/tests").mkdir(parents=True)
+    (root / "tauri-shell/workbench").mkdir(exist_ok=True)
+
+    helper = (SHELL / "workbench/tauriWorkbenchStartup.ts").read_text(encoding="utf-8")
+    helper_test = (SHELL / "workbench/tests/tauriWorkbenchStartup.test.ts").read_text(encoding="utf-8")
+    (root / "tauri-shell/workbench/tauriWorkbenchStartup.ts").write_text(helper, encoding="utf-8")
+    (root / "tauri-shell/workbench/tests/tauriWorkbenchStartup.test.ts").write_text(helper_test, encoding="utf-8")
+
+    web_main = root / "src/vs/workbench/browser/web.main.ts"
+    web_main.write_text(
+        """import { mainWindow } from '../../base/browser/window.js';
+class BrowserMain {
+\tasync open(): Promise<IWorkbench> {
+\t\tconst [services] = await Promise.all([this.initServices(), domContentLoaded(getWindow(this.domElement))]);
+\t}
+\tprivate async initServices() {
+\t\tawait this.registerIndexedDBFileSystemProviders(environmentService, fileService, logService, loggerService, logsPath);
+\t\tconst currentProfile = await this.getCurrentProfile(workspace, userDataProfilesService, environmentService);
+\t\tawait userDataProfilesService.setProfileForWorkspace(workspace, currentProfile);
+\t\tconst configurationService = await this.createWorkspaceAndDependentServices(serviceCollection, workspace, environmentService, userDataProfileService, userDataProfilesService, fileService, remoteAgentService, uriIdentityService, policyService, logService, loggerService, remoteAuthorityResolverService, productService);
+\t\tthis.initializeUserData(userDataInitializationService, configurationService)
+\t}
+\tprivate async createWorkspaceConfigAndStorageServices() {
+\t\tawait Promise.all([
+\t\t\tthis.createWorkspaceService(workspace, environmentService, userDataProfileService, userDataProfilesService, fileService, remoteAgentService, uriIdentityService, policyService, logService).then(service => { return service; }),
+\t\t\tthis.createStorageService(workspace, logService, userDataProfileService).then(service => { return service; })
+\t\t]);
+\t}
+}
+""", encoding="utf-8")
+    startup_script = SCRIPTS / "apply-tauri-workbench-startup-diagnostics.py"
+    run_patcher(startup_script, root)
+    instrumented = web_main.read_text(encoding="utf-8")
+    check("BrowserMain instrumentation records stages before Workbench construction",
+          "TAURI_WORKBENCH_STARTUP_DIAGNOSTICS_V1" in instrumented
+          and "runTauriStartupStage('initServices'" in instrumented
+          and "runTauriStartupStage('domContentLoaded'" in instrumented)
+    check("startup trace includes IndexedDB, profile, workspace, storage and user data",
+          all(stage in instrumented for stage in (
+              "runTauriStartupStage('indexedDB.open'",
+              "runTauriStartupStage('profile.resolve'",
+              "runTauriStartupStage('profile.bindToWorkspace'",
+              "runTauriStartupStage('workspaceAndDependentServices'",
+              "runTauriStartupStage('userData.initialize'",
+              "runTauriStartupStage('workspaceService.initialize'",
+              "runTauriStartupStage('storageService.initialize'",
+          )))
+    check("startup diagnostics are disabled for non-Tauri browser sessions",
+          "const enabled = !!(mainWindow as Window & { __TAURI__?: unknown }).__TAURI__;" in instrumented
+          and "if (!enabled)" in helper)
+    first_hash = hashlib.sha256(web_main.read_bytes()).hexdigest()
+    run_patcher(startup_script, root)
+    check("Workbench startup diagnostics patcher is idempotent",
+          hashlib.sha256(web_main.read_bytes()).hexdigest() == first_hash)
 
 with tempfile.TemporaryDirectory(prefix="tauri-keychain-secret-storage-fixture-") as temp:
     root = Path(temp)
