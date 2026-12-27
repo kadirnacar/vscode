@@ -191,7 +191,7 @@ fn install_native_menu_desktop<R: tauri::Runtime>(app: &tauri::App<R>) -> tauri:
     try {
     let granted = await api.isPermissionGranted();
     if (!granted) granted = (await api.requestPermission()) === 'granted';
-    if (granted) await api.sendNotification({ title: 'Code - OSS (Tauri)', body: 'macOS system notifications are working.' });
+    if (granted) await api.sendNotification({ title: 'Code - OSS (Tauri)', body: 'Desktop system notifications are working.' });
     } catch (error) { console.error('[Code - OSS Tauri] Native notification failed:', error); }
     })();"#;
     if let Err(error) = window.eval(script) {
