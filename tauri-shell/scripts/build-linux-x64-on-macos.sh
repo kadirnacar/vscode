@@ -17,8 +17,8 @@ if ! git -C "$REPO_ROOT" rev-parse --verify HEAD >/dev/null 2>&1; then
   fail "Could not determine the source checkout commit."
 fi
 SOURCE_COMMIT="$(git -C "$REPO_ROOT" rev-parse HEAD)"
-if [[ -n "$(git -C "$REPO_ROOT" status --porcelain --untracked-files=no)" ]]; then
-  printf '[WARN] Tracked working-tree changes will be included; BUILD_SOURCEVERSION remains HEAD=%s.\n' "$SOURCE_COMMIT" >&2
+if [[ -n "$(git -C "$REPO_ROOT" status --porcelain)" ]]; then
+  printf '[WARN] Local working-tree changes and untracked files are included; BUILD_SOURCEVERSION remains HEAD=%s.\n' "$SOURCE_COMMIT" >&2
 fi
 
 mkdir -p "$OUTPUT_DIR"

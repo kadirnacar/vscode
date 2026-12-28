@@ -10,6 +10,8 @@ mkdir -p /work/repo /output
 rm -rf /work/repo/*
 tar -C /source \
   --exclude='./.git' \
+  --exclude='./.build' \
+  --exclude='./.build/*' \
   --exclude='node_modules' \
   --exclude='*/node_modules' \
   --exclude='*/node_modules/*' \

@@ -3,11 +3,6 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-brew list llvm >/dev/null 2>&1 || {
-  printf "ERROR: LLVM is required. Install with: brew install llvm\n" >&2
-  exit 1
-}
-LLVM_BIN="$(brew --prefix llvm)/bin"
 CROSS_TOOLS="$SCRIPT_DIR/windows-cross-tools"
 TARGET="x86_64-pc-windows-msvc"
 
@@ -15,9 +10,12 @@ fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
 [[ "$(uname -s)" == "Darwin" ]] || fail "This entry point is for macOS."
 command -v brew >/dev/null 2>&1 || fail "Homebrew is required."
-for tool in wine osslsigncode makensis; do
-  command -v "$tool" >/dev/null 2>&1 || fail "Missing '$tool'. Install with: brew install $([ "$tool" = wine ] && printf '%s' '--cask wine-stable' || printf '%s' "$tool")"
+brew list llvm >/dev/null 2>&1 || fail "LLVM is required. Install with: brew install llvm."
+LLVM_BIN="$(brew --prefix llvm)/bin"
+for tool in wine wineboot osslsigncode makensis; do
+  command -v "$tool" >/dev/null 2>&1 || fail "Missing '$tool'. Install Rosetta 2, then install Wine with 'brew install --cask wine-stable'; install the other tools with Homebrew."
 done
+command -v rustup >/dev/null 2>&1 || fail "rustup is required to add the Windows Rust target."
 [[ -x "$LLVM_BIN/llvm-rc" ]] || fail "LLVM resource compiler missing. Install with: brew install llvm"
 [[ -x "$LLVM_BIN/lld-link" ]] || fail "LLD linker missing. Install with: brew install llvm"
 command -v cargo >/dev/null 2>&1 || fail "Rust/Cargo is required."
