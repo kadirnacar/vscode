@@ -21,22 +21,21 @@ fn required_string<'a>(product: &'a Value, field: &str, product_path: &Path) -> 
         })
 }
 
-fn require_executable(path: &Path) {
+fn require_file(path: &Path, description: &str, require_unix_executable: bool) {
     let metadata = fs::metadata(path).unwrap_or_else(|error| {
         fail(format!(
-            "required server executable {} is missing: {error}",
+            "required {description} {} is missing: {error}",
             path.display()
         ))
     });
     if !metadata.is_file() {
         fail(format!(
-            "required server executable is not a regular file: {}",
+            "required {description} is not a regular file: {}",
             path.display()
         ));
     }
 
-    #[cfg(unix)]
-    {
+    if require_unix_executable && cfg!(unix) {
         use std::os::unix::fs::PermissionsExt;
         if metadata.permissions().mode() & 0o111 == 0 {
             fail(format!(
@@ -47,7 +46,7 @@ fn require_executable(path: &Path) {
     }
 }
 
-fn require_architecture(path: &Path, expected_arch: &str) {
+fn require_macho_architecture(path: &Path, expected_arch: &str) {
     let output = Command::new("/usr/bin/lipo")
         .arg("-archs")
         .arg(path)
@@ -78,13 +77,55 @@ fn require_architecture(path: &Path, expected_arch: &str) {
     }
 }
 
+fn require_elf_x86_64(path: &Path) {
+    let bytes = fs::read(path).unwrap_or_else(|error| {
+        fail(format!("could not read Linux Node runtime {}: {error}", path.display()))
+    });
+    if bytes.len() < 20 || &bytes[..4] != b"\x7fELF" || bytes[5] != 1 {
+        fail(format!(
+            "{} is not a valid little-endian ELF runtime",
+            path.display()
+        ));
+    }
+    let machine = u16::from_le_bytes([bytes[18], bytes[19]]);
+    if machine != 0x003e {
+        fail(format!(
+            "{} is not an x86_64 ELF runtime (e_machine=0x{machine:04x})",
+            path.display()
+        ));
+    }
+}
+
+fn require_pe_x86_64(path: &Path) {
+    let bytes = fs::read(path).unwrap_or_else(|error| {
+        fail(format!("could not read Windows Node runtime {}: {error}", path.display()))
+    });
+    if bytes.len() < 0x40 || &bytes[..2] != b"MZ" {
+        fail(format!("{} is not a valid Windows PE runtime", path.display()));
+    }
+    let pe_offset = u32::from_le_bytes(bytes[0x3c..0x40].try_into().unwrap()) as usize;
+    let signature_end = pe_offset.checked_add(6).unwrap_or(usize::MAX);
+    if signature_end > bytes.len() || &bytes[pe_offset..pe_offset + 4] != b"PE\0\0" {
+        fail(format!("{} has an invalid PE signature", path.display()));
+    }
+    let machine = u16::from_le_bytes([bytes[pe_offset + 4], bytes[pe_offset + 5]]);
+    if machine != 0x8664 {
+        fail(format!(
+            "{} is not an x86_64 PE runtime (machine=0x{machine:04x})",
+            path.display()
+        ));
+    }
+}
+
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=tauri.conf.json");
     println!("cargo:rerun-if-changed=resources/vscode-server-web");
     println!("cargo:rerun-if-changed=resources/vscode-server-web/product.json");
     println!("cargo:rerun-if-changed=resources/vscode-server-web/bin/code-server-oss");
+    println!("cargo:rerun-if-changed=resources/vscode-server-web/bin/code-server-oss.cmd");
     println!("cargo:rerun-if-changed=resources/vscode-server-web/node");
+    println!("cargo:rerun-if-changed=resources/vscode-server-web/node.exe");
     println!("cargo:rerun-if-env-changed=VSCODE_TAURI_SERVER_DIR");
 
     tauri_build::build();
@@ -127,10 +168,16 @@ fn main() {
     let commit = required_string(&product, "commit", &product_path);
     let version = required_string(&product, "version", &product_path);
 
-    let launcher = server_dir.join("bin").join("code-server-oss");
-    let node = server_dir.join("node");
-    require_executable(&launcher);
-    require_executable(&node);
+    let (launcher_name, node_name) = if target_os == "windows" {
+        ("code-server-oss.cmd", "node.exe")
+    } else {
+        ("code-server-oss", "node")
+    };
+    let launcher = server_dir.join("bin").join(launcher_name);
+    let node = server_dir.join(node_name);
+    let require_unix_executable = target_os == "macos" || target_os == "linux";
+    require_file(&launcher, "server launcher", require_unix_executable);
+    require_file(&node, "Node runtime", require_unix_executable);
 
     if !server_dir.join("out").join("server-main.js").is_file() {
         fail(format!(
@@ -152,17 +199,19 @@ fn main() {
     }
 
     if release {
-        if target_os != "macos" || target_arch != "aarch64" {
-            fail(format!(
-                "the current production bundle target is macOS Apple Silicon (expected macos/aarch64, got {target_os}/{target_arch})"
-            ));
+        match (target_os.as_str(), target_arch.as_str()) {
+            ("macos", "aarch64") => require_macho_architecture(&node, "arm64"),
+            ("linux", "x86_64") => require_elf_x86_64(&node),
+            ("windows", "x86_64") => require_pe_x86_64(&node),
+            _ => fail(format!(
+                "unsupported release bundle target {target_os}/{target_arch}; supported targets are macos/aarch64, linux/x86_64 and windows/x86_64"
+            )),
         }
-        require_architecture(&node, "arm64");
     }
 
     println!("cargo:rustc-env=VSCODE_TAURI_EXPECTED_SERVER_COMMIT={commit}");
     println!("cargo:rustc-env=VSCODE_TAURI_EXPECTED_SERVER_VERSION={version}");
     println!(
-        "cargo:warning=Validated staged VS Code server package: commit={commit} version={version}"
+        "cargo:warning=Validated staged VS Code server package: commit={commit} version={version} target={target_os}/{target_arch}"
     );
 }

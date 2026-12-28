@@ -18,11 +18,22 @@ case "$TARGET" in
 esac
 
 HOST="$(uname -s)"
-if [[ "$TARGET" == win32-* && "$HOST" != MINGW* && "$HOST" != MSYS* && "$HOST" != CYGWIN* ]]; then
-  fail "Build the Windows REH package from native Windows; upstream packaging patches Windows binaries with Windows tools."
+WINDOWS_CROSS_ON_MAC=0
+if [[ "$TARGET" == win32-* ]]; then
+  case "$HOST" in
+    MINGW*|MSYS*|CYGWIN*) ;;
+    Darwin)
+      [[ "${VSCODE_TAURI_WINDOWS_CROSS:-0}" == "1" ]] || fail "Use build-windows-x64-on-macos.sh for the supported macOS Windows cross-build path."
+      command -v wine >/dev/null 2>&1 || fail "Wine is required for the Windows REH resource patching step on macOS."
+      command -v osslsigncode >/dev/null 2>&1 || fail "Install osslsigncode with Homebrew for Authenticode removal."
+      command -v signtool.exe >/dev/null 2>&1 || fail "The macOS signtool.exe compatibility shim is missing from PATH."
+      WINDOWS_CROSS_ON_MAC=1
+      ;;
+    *) fail "Windows REH cross-build is supported here only on macOS (with the dedicated cross-build wrapper) or native Windows." ;;
+  esac
 fi
 if [[ "$TARGET" == linux-* && "$HOST" != Linux ]]; then
-  fail "Build the Linux REH package on Linux so native dependencies match the target runtime."
+  fail "Build the Linux REH package inside the Linux/amd64 container using build-linux-x64-on-macos.sh."
 fi
 
 [[ -f .nvmrc && -f package.json && -f product.json ]] || fail 'Run this script from the VS Code fork checkout.'
@@ -80,7 +91,11 @@ python3 "$SCRIPT_DIR/configure-open-vsx-gallery.py" "$SERVER_DIR"
 
 if [[ "$TARGET" == win32-* ]]; then
   [[ -f "$SERVER_DIR/node.exe" ]] || fail "Windows Node runtime missing: $SERVER_DIR/node.exe"
-  "$SERVER_DIR/node.exe" --version >/dev/null
+  if [[ "$WINDOWS_CROSS_ON_MAC" == "1" ]]; then
+    WINEDEBUG=-all wine "$SERVER_DIR/node.exe" --version >/dev/null
+  else
+    "$SERVER_DIR/node.exe" --version >/dev/null
+  fi
 else
   [[ -x "$SERVER_DIR/node" ]] || fail "Node runtime missing or not executable: $SERVER_DIR/node"
   [[ -x "$SERVER_DIR/bin/$SERVER_LAUNCHER" ]] || fail "Server launcher is not executable: $SERVER_DIR/bin/$SERVER_LAUNCHER"
