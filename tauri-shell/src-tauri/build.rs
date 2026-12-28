@@ -35,7 +35,8 @@ fn require_file(path: &Path, description: &str, require_unix_executable: bool) {
         ));
     }
 
-    if require_unix_executable && cfg!(unix) {
+    #[cfg(unix)]
+    if require_unix_executable {
         use std::os::unix::fs::PermissionsExt;
         if metadata.permissions().mode() & 0o111 == 0 {
             fail(format!(
