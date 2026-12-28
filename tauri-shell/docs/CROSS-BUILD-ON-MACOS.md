@@ -1,0 +1,59 @@
+# macOS-hosted Linux and Windows builds
+
+This project keeps the native macOS build unchanged and provides two macOS-hosted cross-build entry points.
+
+## Linux x64
+
+The full Linux build runs in an Ubuntu 22.04 linux/amd64 Docker container. This keeps the REH build, Node runtime, WebKitGTK development libraries, Rust build and Tauri bundling on Linux rather than trying to link Linux binaries on macOS.
+
+Install and start Docker Desktop. From the VS Code repository root run:
+
+```bash
+./tauri-shell/scripts/build-linux-x64-on-macos.sh
+```
+
+The wrapper builds the image in tauri-shell/containers/linux-x64.Dockerfile, copies the current checkout into an isolated container workspace, runs the pinned Node/pnpm install, builds the Linux REH package, stages it, then creates Debian and AppImage bundles. The host checkout's node_modules and macOS build products are not reused or modified.
+
+Artifacts are exported to:
+
+```text
+.build/tauri-cross/linux-x64/bundle/deb/
+.build/tauri-cross/linux-x64/bundle/appimage/
+.build/tauri-cross/linux-x64/build-info.txt
+```
+
+The image pins Node 24.23.0 and pnpm 12.26.0, uses Ubuntu 22.04 as the glibc/WebKitGTK baseline, and installs the current stable Rust toolchain plus Tauri CLI. Cargo and pnpm download caches are retained in Docker named volumes. On Apple Silicon, linux/amd64 runs under Docker's x86_64 emulation and can be substantially slower than a native Linux x64 build.
+
+## Windows x64
+
+The Windows build runs on the macOS host. The REH Gulp packaging step uses Wine for the Windows rcedit utility and a narrow local signtool.exe adapter backed by osslsigncode to detect/remove embedded Authenticode tables before resource metadata is updated. The adapter does not sign binaries or assert certificate trust. It only satisfies the upstream build's existing signature-presence/removal operation.
+
+Install the macOS cross-build tools:
+
+```bash
+softwareupdate --install-rosetta --agree-to-license
+brew install nsis llvm osslsigncode
+brew install --cask wine-stable
+rustup target add x86_64-pc-windows-msvc
+cargo install --locked cargo-xwin
+```
+
+The Homebrew wine-stable cask is an Intel macOS build and uses Rosetta 2 on Apple Silicon. Confirm that Wine and the macOS Tauri CLI are available, and that the VS Code root checkout has its Node 24.23.0 / pnpm 12.26.0 dependencies installed. Then run:
+
+```bash
+./tauri-shell/scripts/build-windows-x64-on-macos.sh
+```
+
+The wrapper builds the Windows x64 REH package, checks the Windows Node executable through Wine, stages the Windows bundle, and cross-compiles the Tauri application for the MSVC target with cargo-xwin. NSIS creates the per-user setup executable at:
+
+```text
+tauri-shell/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/
+```
+
+The resulting installer is unsigned. This path does not provide Authenticode signing, Windows runtime testing or a Windows-native build. Tauri documents macOS/Linux-to-Windows NSIS cross-compilation as possible but less tested than a native Windows build; use this route because macOS-hosted generation is the requested workflow, not as a claim of native Windows equivalence.
+
+## Target-specific bundle validation
+
+The Rust build script checks the staged filenames for each target: macOS/Linux use bin/code-server-oss and node; Windows uses bin/code-server-oss.cmd and node.exe. Release builds validate the embedded Node architecture from its native Mach-O, ELF or PE header. Windows PE and Linux ELF validation does not attempt to execute foreign binaries on the macOS host.
+
+Both wrappers include the checkout commit in the produced product.json/build metadata. A dirty tracked worktree is included in the build copy, but the recorded source commit remains HEAD; inspect local changes before treating the result as a release artifact.
