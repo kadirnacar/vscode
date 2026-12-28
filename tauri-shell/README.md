@@ -496,26 +496,25 @@ The TypeScript Workbench bridge sends `actionToken` in camelCase. The Rust nativ
 
 ## Current development work — Phase 5 macOS distribution and Phase 6 Linux/Windows ports (v0.0.137)
 
-The active work includes the separate Phase 5 macOS public-distribution path and Phase 6 Linux/Windows ports, now active in parallel by operator direction. The Rust shell has a shared file-lock layer, native keyring providers, Tauri system opener, separate native menu layouts and a common New Window process launcher. Windows REH supervision is wired through a named Job Object with per-window handles, user-scoped app-data ACLs and direct Node startup from the bundled Windows server package. Target-specific REH build/staging wrappers and Tauri package overlays are present for Linux x64 and Windows x64; native host builds have not yet been run. Linux/Windows startup arguments now feed the shared Workbench file/folder opening logic. Phase 7 GitHub Release publication follows later. Phase 4 security/privacy review is cancelled and removed, not deferred. Existing Tauri permission, token, process-ownership, Keychain and user-data boundaries remain technical implementation invariants.
+The active work includes the separate Phase 5 macOS public-distribution path and Phase 6 Linux/Windows ports, now active in parallel by operator direction. The Rust shell has a shared file-lock layer, native keyring providers, Tauri system opener, separate native menu layouts and a common New Window process launcher. Windows REH supervision is wired through a named Job Object with per-window handles, user-scoped app-data ACLs and direct Node startup from the bundled Windows server package. Target-specific REH build/staging wrappers and Tauri package overlays are present for Linux x64 and Windows x64. macOS-hosted cross-build wrappers now run Linux in an isolated Ubuntu 22.04 linux/amd64 Docker container and Windows through Wine plus cargo-xwin/NSIS; package generation has not yet been run on this checkout. Linux/Windows startup arguments now feed the shared Workbench file/folder opening logic. Phase 7 GitHub Release publication follows later. Phase 4 security/privacy review is cancelled and removed, not deferred. Existing Tauri permission, token, process-ownership, Keychain and user-data boundaries remain technical implementation invariants.
 
 The remote pnpm diagnostic, remote frozen-lockfile install and subsequent root frozen-lockfile install all report PASS. The operator confirms a subsequent latest-checkout REH build/staging PASS; the strict pipeline now rechecks exact source identity and runs all production release gates before `.app`/`.dmg` acceptance. The release pipeline builds, signs, notarizes and verifies both the Apple Silicon `.app` and `.dmg`, then runs clean-machine and data-preservation acceptance. See `ROADMAP.md`, `docs/IMPLEMENTATION-PLAN.md` and `docs/VALIDATION.md`.
 
 
 ## Linux and Windows target build entry points
 
-The target-parameterized Web/REH build is in `scripts/build-web-runtime.sh`. Convenient wrappers are:
-- macOS Apple Silicon: `./tauri-shell/scripts/build-server-macos-arm64.sh`
-- Linux x64: `./tauri-shell/scripts/build-server-linux-x64.sh`
-- Windows x64: `./tauri-shell/scripts/build-server-windows-x64.sh` from Git Bash in a native Windows/MSVC build environment.
-
-After the target package is produced, `copy-server-bundle.sh` stages it into the Tauri resource directory while preserving the REH product commit/version. Linux packages use the Tauri overlay `src-tauri/tauri.linux.conf.json` (Debian and AppImage). Windows uses `src-tauri/tauri.windows.conf.json` (per-user NSIS). Example native builds:
+The target-parameterized Web/REH build remains in `scripts/build-web-runtime.sh`. The macOS Apple Silicon REH build is unchanged. Linux and Windows x64 builds are now launched from macOS with dedicated full-pipeline wrappers:
 
 ```bash
-# Linux x64, run on Linux with the Tauri/WebKitGTK prerequisites installed
-cargo tauri build --target x86_64-unknown-linux-gnu --config tauri.linux.conf.json
+# Linux x64: Docker Desktop must be running; output is exported under .build/
+./tauri-shell/scripts/build-linux-x64-on-macos.sh
 
-# Windows x64, run on Windows with MSVC, WebView2 and NSIS prerequisites
-cargo tauri build --target x86_64-pc-windows-msvc --config tauri.windows.conf.json
+# Windows x64: requires Wine, NSIS, LLVM, osslsigncode and cargo-xwin
+./tauri-shell/scripts/build-windows-x64-on-macos.sh
 ```
 
-Windows starts the bundled REH Node runtime directly rather than invoking the packaged `.cmd` shim through a shell; packaging checks only the Node runtime version and does not launch `server-main.js`. Linux uses the Unix process-group backend; Windows uses a per-profile Job Object whose handles follow the shared window leases. Linux and Windows file/folder paths are accepted from startup arguments and routed to the existing Workbench navigation logic; Windows drive-letter folders/workspaces are normalized to `/C:/...` for remote Workbench URI parsing. The source and build entry points are in place, but Linux and Windows packages have not yet been built on their native hosts.
+The Linux wrapper copies the checkout into an isolated Ubuntu 22.04 linux/amd64 container, installs Linux-native dependencies, builds the target REH package and produces Tauri Debian/AppImage bundles. The Windows wrapper builds the target REH package on macOS using Wine for rcedit, an osslsigncode-backed signature-removal shim, and cargo-xwin for the MSVC Rust target; NSIS produces the per-user setup executable. Full details and prerequisites are in [docs/CROSS-BUILD-ON-MACOS.md](docs/CROSS-BUILD-ON-MACOS.md).
+
+The lower-level `build-server-linux-x64.sh` and `build-server-windows-x64.sh` scripts remain available inside their appropriate build environments. After a target package is produced, `copy-server-bundle.sh` stages it while preserving REH commit/version identity. Linux uses `src-tauri/tauri.linux.conf.json` (Debian/AppImage); Windows uses `src-tauri/tauri.windows.conf.json` (per-user NSIS).
+
+Windows starts the bundled REH Node runtime directly rather than invoking the packaged `.cmd` shim through a shell. Linux uses the Unix process-group backend; Windows uses a per-profile Job Object whose handles follow the shared window leases. Linux and Windows file/folder startup paths route through the shared Workbench navigation logic; Windows drive-letter paths normalize to `/C:/...`. These wrappers add macOS-hosted build paths only; generated Linux/Windows packages still require runtime use on their corresponding operating systems.
