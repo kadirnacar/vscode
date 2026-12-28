@@ -33,7 +33,6 @@ docker run --rm --platform linux/amd64 \
   -v "$OUTPUT_DIR:/output" \
   -v code-tauri-linux-cargo-registry:/root/.cargo/registry \
   -v code-tauri-linux-cargo-git:/root/.cargo/git \
-  -v code-tauri-linux-rustup:/root/.rustup \
   -v code-tauri-linux-pnpm-store:/root/.local/share/pnpm/store \
   "$IMAGE_NAME" \
   bash /source/tauri-shell/scripts/build-linux-x64-in-container.sh

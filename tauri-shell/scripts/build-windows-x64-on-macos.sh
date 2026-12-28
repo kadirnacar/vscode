@@ -3,7 +3,11 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-LLVM_BIN="$(brew --prefix llvm 2>/dev/null)/bin"
+brew list llvm >/dev/null 2>&1 || {
+  printf "ERROR: LLVM is required. Install with: brew install llvm\n" >&2
+  exit 1
+}
+LLVM_BIN="$(brew --prefix llvm)/bin"
 CROSS_TOOLS="$SCRIPT_DIR/windows-cross-tools"
 TARGET="x86_64-pc-windows-msvc"
 
@@ -17,7 +21,7 @@ done
 [[ -x "$LLVM_BIN/llvm-rc" ]] || fail "LLVM resource compiler missing. Install with: brew install llvm"
 [[ -x "$LLVM_BIN/lld-link" ]] || fail "LLD linker missing. Install with: brew install llvm"
 command -v cargo >/dev/null 2>&1 || fail "Rust/Cargo is required."
-command -v cargo-tauri >/dev/null 2>&1 || command -v cargo >/dev/null 2>&1 || fail "Tauri CLI is required (cargo install tauri-cli)."
+cargo tauri --version >/dev/null 2>&1 || fail "Tauri CLI is required. Install with: cargo install tauri-cli."
 command -v cargo-xwin >/dev/null 2>&1 || fail "Install cargo-xwin with: cargo install --locked cargo-xwin"
 [[ -x "$CROSS_TOOLS/signtool.exe" ]] || fail "Windows PE signing compatibility shim is missing."
 
