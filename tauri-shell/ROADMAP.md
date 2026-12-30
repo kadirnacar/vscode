@@ -6,7 +6,7 @@
 **Branch:** `feat/tauri-shell-clean-start`  
 **Repository:** https://github.com/kadirnacar/vscode  
 **Target sequence:** macOS local implementation → Linux/Windows ports (active now) → platform release packaging and GitHub publication  
-**Last plan review:** 2026-12-28
+**Last plan review:** 2026-12-31
 
 ---
 
