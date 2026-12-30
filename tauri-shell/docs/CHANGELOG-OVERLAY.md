@@ -1,3 +1,12 @@
+## v0.0.138 — persist Linux cross-build dependencies and fix Kerberos headers
+
+- Persist the Linux cross-build workspace, node_modules, REH output and Tauri target in a Docker named volume.
+- Persist pnpm, Cargo, node-gyp and Playwright caches across script invocations.
+- Reuse the Linux builder image by Dockerfile SHA-256 label and skip pnpm install when its dependency fingerprint is unchanged.
+- Add libkrb5-dev for the missing gssapi/gssapi.h header required by kerberos@2.1.1.
+- Keep Linux package output exported under .build/tauri-cross/linux-x64.
+- No formal acceptance-criteria checklist or gate is added.
+
 ## v0.0.137 — keep Windows REH packaging checks non-launching
 
 - Make Windows Web/REH build and existing-package staging inspect `node.exe --version` rather than executing `server-main.js --help`.

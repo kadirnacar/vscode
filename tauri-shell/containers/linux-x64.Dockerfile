@@ -1,4 +1,4 @@
-FROM --platform=linux/amd64 ubuntu:22.04
+FROM ubuntu:22.04
 
 ARG DEBIAN_FRONTEND=noninteractive
 ARG NODE_VERSION=24.23.0
@@ -40,6 +40,10 @@ RUN curl -fsSLO "https://nodejs.org/dist/v${NODE_VERSION}/SHASUMS256.txt" \
     && rm -f SHASUMS256.txt "node-v${NODE_VERSION}-linux-x64.tar.xz" \
     && corepack enable \
     && corepack prepare "pnpm@${PNPM_VERSION}" --activate
+
+
+RUN apt-get update && apt-get install -y --no-install-recommends libkrb5-dev \
+    && rm -rf /var/lib/apt/lists/*
 
 RUN curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable \
     && rustup show active-toolchain \

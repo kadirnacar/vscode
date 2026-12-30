@@ -12,7 +12,7 @@ Install and start Docker Desktop. From the VS Code repository root run:
 ./tauri-shell/scripts/build-linux-x64-on-macos.sh
 ```
 
-The wrapper builds the image in tauri-shell/containers/linux-x64.Dockerfile, copies the current checkout into an isolated container workspace, runs the pinned Node/pnpm install, builds the Linux REH package, stages it, then creates Debian and AppImage bundles. The host checkout's node_modules and macOS build products are not reused or modified.
+The wrapper checks the Dockerfile SHA-256 label and skips the image build entirely when the existing image matches. The first updated image adds libkrb5-dev, which provides gssapi/gssapi.h required by the kerberos@2.1.1 native install. It synchronizes the checkout into a persistent Docker volume mounted at /work; rsync refreshes source files while preserving node_modules, the REH Gulp output and the Tauri target directory. The pnpm dependency fingerprint covers package manifests, lockfiles, workspace files, pnpm hooks, Node and pnpm versions. pnpm install runs only when that fingerprint changes or a required dependency directory is missing. The host checkout's node_modules and macOS build products are not reused or modified.
 
 Artifacts are exported to:
 
@@ -22,7 +22,7 @@ Artifacts are exported to:
 .build/tauri-cross/linux-x64/build-info.txt
 ```
 
-The image pins Node 24.23.0 and pnpm 12.26.0, uses Ubuntu 22.04 as the glibc/WebKitGTK baseline, and installs the current stable Rust toolchain plus Tauri CLI. Cargo and pnpm download caches are retained in Docker named volumes. On Apple Silicon, linux/amd64 runs under Docker's x86_64 emulation and can be substantially slower than a native Linux x64 build.
+The image pins Node 24.23.0 and pnpm 12.26.0, uses Ubuntu 22.04 as the glibc/WebKitGTK baseline, and installs the current stable Rust toolchain plus Tauri CLI. The persistent Docker volumes retain the complete /work workspace, Cargo registry/git downloads, pnpm content-addressed store and /root/.cache (including node-gyp headers and Playwright browsers). The Docker image itself is rebuilt only when its Dockerfile hash changes; Docker reuses unchanged image layers. On Apple Silicon, linux/amd64 runs under Docker's x86_64 emulation and can be substantially slower than a native Linux x64 build.
 
 ## Windows x64
 
@@ -57,3 +57,6 @@ The resulting installer is unsigned. This path does not provide Authenticode sig
 The Rust build script checks the staged filenames for each target: macOS/Linux use bin/code-server-oss and node; Windows uses bin/code-server-oss.cmd and node.exe. Release builds validate the embedded Node architecture from its native Mach-O, ELF or PE header. Windows PE and Linux ELF validation does not attempt to execute foreign binaries on the macOS host.
 
 Both wrappers include the checkout commit in the produced product.json/build metadata. A dirty tracked worktree is included in the build copy, but the recorded source commit remains HEAD; inspect local changes before treating the result as a release artifact.
+
+
+The first run after the Kerberos header correction may need to finish the previously failed pnpm installation and download caches that were lost with the earlier disposable container. Once the new persistent workspace/cache volumes have been populated, later runs with unchanged dependency fingerprints skip pnpm install and reuse the Docker image and downloaded assets. Do not remove the named volumes with Docker volume-prune commands if you want to retain those caches.

@@ -1,6 +1,6 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.121**
+**Overlay version: v0.0.138**
 
 ## Local macOS Ad-Hoc app and DMG build (2026-12-28)
 
@@ -513,7 +513,7 @@ The target-parameterized Web/REH build remains in `scripts/build-web-runtime.sh`
 ./tauri-shell/scripts/build-windows-x64-on-macos.sh
 ```
 
-The Linux wrapper copies the checkout into an isolated Ubuntu 22.04 linux/amd64 container, installs Linux-native dependencies, builds the target REH package and produces Tauri Debian/AppImage bundles. The Windows wrapper builds the target REH package on macOS using Wine for rcedit, an osslsigncode-backed signature-removal shim, and cargo-xwin for the MSVC Rust target; NSIS produces the per-user setup executable. Full details and prerequisites are in [docs/CROSS-BUILD-ON-MACOS.md](docs/CROSS-BUILD-ON-MACOS.md).
+The Linux wrapper synchronizes the checkout into a persistent Ubuntu 22.04 linux/amd64 Docker workspace. It retains node_modules, REH/Tauri build outputs, pnpm/Cargo downloads, Node headers and Playwright browsers across runs; pnpm dependencies are installed only when the package/lockfile fingerprint changes. Its builder image is reused by Dockerfile hash, and includes libkrb5-dev for the kerberos native dependency. The Windows wrapper builds the target REH package on macOS using Wine for rcedit, an osslsigncode-backed signature-removal shim, and cargo-xwin for the MSVC Rust target; NSIS produces the per-user setup executable. Full details and prerequisites are in [docs/CROSS-BUILD-ON-MACOS.md](docs/CROSS-BUILD-ON-MACOS.md).
 
 The lower-level `build-server-linux-x64.sh` and `build-server-windows-x64.sh` scripts remain available inside their appropriate build environments. After a target package is produced, `copy-server-bundle.sh` stages it while preserving REH commit/version identity. Linux uses `src-tauri/tauri.linux.conf.json` (Debian/AppImage); Windows uses `src-tauri/tauri.windows.conf.json` (per-user NSIS).
 
