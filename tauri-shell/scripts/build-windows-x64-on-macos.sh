@@ -3,7 +3,6 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-LLVM_BIN="$(brew --prefix llvm 2>/dev/null)/bin"
 TARGET="x86_64-pc-windows-msvc"
 
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
@@ -11,6 +10,7 @@ fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 [[ "$(uname -s)" == "Darwin" ]] || fail "This entry point is for macOS."
 command -v brew >/dev/null 2>&1 || fail "Homebrew is required."
 brew list llvm >/dev/null 2>&1 || fail "LLVM is required. Install with: brew install llvm."
+LLVM_BIN="$(brew --prefix llvm)/bin"
 command -v makensis >/dev/null 2>&1 || fail "NSIS is required. Install with: brew install nsis."
 [[ -x "$LLVM_BIN/llvm-rc" ]] || fail "LLVM resource compiler missing. Install with: brew install llvm."
 [[ -x "$LLVM_BIN/lld-link" ]] || fail "LLD linker missing. Install with: brew install llvm."

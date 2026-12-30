@@ -19,9 +19,9 @@ OLD = (
 )
 NEW = (
     f"\t\t\t// {MARKER}\n"
-    "\t\t\tif (platform === 'win32' && process.env['VSCODE_TAURI_SKIP_WIN32_RESOURCE_PATCH'] !== '1') {{\n"
+    "\t\t\tif (platform === 'win32' && process.env['VSCODE_TAURI_SKIP_WIN32_RESOURCE_PATCH'] !== '1') {\n"
     "\t\t\t\tpackageTasks.push(patchWin32DependenciesTask(destinationFolderName));\n"
-    "\t\t\t}}"
+    "\t\t\t}"
 )
 
 def main() -> int:
