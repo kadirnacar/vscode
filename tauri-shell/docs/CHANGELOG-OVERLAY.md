@@ -1,3 +1,13 @@
+## v0.0.139 — remove Wine from macOS Windows cross-build
+
+- Stop requiring Homebrew Wine, which is disabled due to its Gatekeeper check.
+- Skip only upstream Windows dependency PE VERSIONINFO rewriting on macOS cross-builds; retain original vendor PE resources and signatures.
+- Keep native Windows Gulp packaging behavior unchanged.
+- Verify the foreign Windows Node executable by parsing its PE32+/x86-64 headers instead of executing it.
+- Use cargo-xwin, LLVM and NSIS without Wine/Rosetta/osslsigncode.
+- Cache the cargo-xwin Windows SDK under the user's Library/Caches directory.
+- No formal acceptance-criteria checklist or gate is added.
+
 ## v0.0.138 — persist Linux cross-build dependencies and fix Kerberos headers
 
 - Persist the Linux cross-build workspace, node_modules, REH output and Tauri target in a Docker named volume.

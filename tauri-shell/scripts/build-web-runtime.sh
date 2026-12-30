@@ -24,10 +24,8 @@ if [[ "$TARGET" == win32-* ]]; then
     MINGW*|MSYS*|CYGWIN*) ;;
     Darwin)
       [[ "${VSCODE_TAURI_WINDOWS_CROSS:-0}" == "1" ]] || fail "Use build-windows-x64-on-macos.sh for the supported macOS Windows cross-build path."
-      command -v wine >/dev/null 2>&1 || fail "Wine is required for the Windows REH resource patching step on macOS."
-      command -v osslsigncode >/dev/null 2>&1 || fail "Install osslsigncode with Homebrew for Authenticode removal."
-      command -v signtool.exe >/dev/null 2>&1 || fail "The macOS signtool.exe compatibility shim is missing from PATH."
       WINDOWS_CROSS_ON_MAC=1
+      printf '[INFO] macOS cross-build skips upstream Windows PE version-resource rewriting; original PE resources/signatures are retained.\n'
       ;;
     *) fail "Windows REH cross-build is supported here only on macOS (with the dedicated cross-build wrapper) or native Windows." ;;
   esac
@@ -78,7 +76,12 @@ TS_SOURCE="$REPO_ROOT/extensions/typescript-language-features/dist/browser"
 [[ -s "$TS_SOURCE/typescript/tsserver.web.js" ]] || fail "TypeScript web tsserver worker missing: $TS_SOURCE/typescript/tsserver.web.js"
 
 printf '\n== Package REH Web runtime for %s ==\n' "$TARGET"
-corepack pnpm run gulp "vscode-reh-web-$TARGET-min"
+if [[ "$WINDOWS_CROSS_ON_MAC" == "1" ]]; then
+  python3 "$SCRIPT_DIR/apply-tauri-win32-cross-build.py" "$REPO_ROOT"
+  VSCODE_TAURI_SKIP_WIN32_RESOURCE_PATCH=1 corepack pnpm run gulp "vscode-reh-web-$TARGET-min"
+else
+  corepack pnpm run gulp "vscode-reh-web-$TARGET-min"
+fi
 
 SERVER_DIR="$(printenv VSCODE_TAURI_SERVER_DIR || true)"
 if [[ -z "$SERVER_DIR" ]]; then SERVER_DIR="$BUILD_ROOT/vscode-reh-web-$TARGET"; fi
@@ -92,7 +95,7 @@ python3 "$SCRIPT_DIR/configure-open-vsx-gallery.py" "$SERVER_DIR"
 if [[ "$TARGET" == win32-* ]]; then
   [[ -f "$SERVER_DIR/node.exe" ]] || fail "Windows Node runtime missing: $SERVER_DIR/node.exe"
   if [[ "$WINDOWS_CROSS_ON_MAC" == "1" ]]; then
-    WINEDEBUG=-all wine "$SERVER_DIR/node.exe" --version >/dev/null
+    python3 "$SCRIPT_DIR/verify-windows-pe-x64.py" "$SERVER_DIR/node.exe"
   else
     "$SERVER_DIR/node.exe" --version >/dev/null
   fi

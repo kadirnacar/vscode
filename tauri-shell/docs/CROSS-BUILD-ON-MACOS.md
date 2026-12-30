@@ -26,25 +26,23 @@ The image pins Node 24.23.0 and pnpm 12.26.0, uses Ubuntu 22.04 as the glibc/Web
 
 ## Windows x64
 
-The Windows build runs on the macOS host. The REH Gulp packaging step uses Wine for the Windows rcedit utility and a narrow local signtool.exe adapter backed by osslsigncode to detect/remove embedded Authenticode tables before resource metadata is updated. The adapter does not sign binaries or assert certificate trust. It only satisfies the upstream build's existing signature-presence/removal operation.
+The Windows build runs on the macOS host without Wine. The upstream REH Gulp pipeline normally uses the Windows-only rcedit utility to update descriptive VERSIONINFO fields and strips Authenticode signatures before that metadata rewrite. Those fields are not used at runtime. For this macOS cross-build only, a Tauri patcher makes that optional metadata task skippable; the original vendor PE resources and signatures are retained. Native Windows builds keep the original upstream metadata rewrite enabled.
 
 Install the macOS cross-build tools:
 
 ```bash
-softwareupdate --install-rosetta --agree-to-license
-brew install nsis llvm osslsigncode
-brew install --cask wine-stable
+brew install nsis llvm
 rustup target add x86_64-pc-windows-msvc
 cargo install --locked cargo-xwin
 ```
 
-The Homebrew wine-stable cask is an Intel macOS build and uses Rosetta 2 on Apple Silicon. Confirm that Wine and the macOS Tauri CLI are available, and that the VS Code root checkout has its Node 24.23.0 / pnpm 12.26.0 dependencies installed. Then run:
+The NSIS, LLVM and cargo-xwin tools are sufficient for the Tauri Windows MSVC cross-build path. Rosetta, Wine and osslsigncode are not required. Confirm that the macOS Tauri CLI is available and that the VS Code root checkout has its Node 24.23.0 / pnpm 12.26.0 dependencies installed. Then run:
 
 ```bash
 ./tauri-shell/scripts/build-windows-x64-on-macos.sh
 ```
 
-The wrapper builds the Windows x64 REH package, checks the Windows Node executable through Wine, stages the Windows bundle, and cross-compiles the Tauri application for the MSVC target with cargo-xwin. NSIS creates the per-user setup executable at:
+The wrapper builds the Windows x64 REH package, verifies the foreign Node executable's PE32+/x86-64 headers without launching it, stages the Windows bundle, and cross-compiles the Tauri application for the MSVC target with cargo-xwin. NSIS creates the per-user setup executable at:
 
 ```text
 tauri-shell/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/
@@ -56,7 +54,7 @@ The resulting installer is unsigned. This path does not provide Authenticode sig
 
 The Rust build script checks the staged filenames for each target: macOS/Linux use bin/code-server-oss and node; Windows uses bin/code-server-oss.cmd and node.exe. Release builds validate the embedded Node architecture from its native Mach-O, ELF or PE header. Windows PE and Linux ELF validation does not attempt to execute foreign binaries on the macOS host.
 
-Both wrappers include the checkout commit in the produced product.json/build metadata. A dirty tracked worktree is included in the build copy, but the recorded source commit remains HEAD; inspect local changes before treating the result as a release artifact.
+Both wrappers include the checkout commit in the produced product.json/build metadata. A dirty tracked worktree is included in the build copy, but the recorded source commit remains HEAD; inspect local changes before treating the result as a release artifact. The Windows cross-build caches the downloaded Windows SDK under $HOME/Library/Caches/code-tauri-xwin.
 
 
 The first run after the Kerberos header correction may need to finish the previously failed pnpm installation and download caches that were lost with the earlier disposable container. Once the new persistent workspace/cache volumes have been populated, later runs with unchanged dependency fingerprints skip pnpm install and reuse the Docker image and downloaded assets. Do not remove the named volumes with Docker volume-prune commands if you want to retain those caches.
