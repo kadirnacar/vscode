@@ -1,3 +1,11 @@
+## v0.0.142 — bypass Corepack for Gulp build tasks
+
+- Read and report the root packageManager pin without invoking Corepack during REH build execution.
+- Invoke the repository Gulp CLI directly with the same Node flags as the root `gulp` package script.
+- Run browser-extension compilation and target-specific REH packaging without nested `pnpm run gulp` calls.
+- Preserve the repository's exact pnpm pin and workspace `pmOnFail: download` dependency-install behavior.
+- No formal acceptance-criteria checklist or gate is added.
+
 ## v0.0.141 — resolve Cargo-installed tools without shell PATH setup
 
 - Add Cargo's install-root bin directory to PATH before checking and invoking cargo-xwin.

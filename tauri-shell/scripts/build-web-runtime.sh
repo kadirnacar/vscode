@@ -40,13 +40,11 @@ ACTUAL_NODE="$(node -p 'process.versions.node' 2>/dev/null || true)"
 if [[ -z "$ACTUAL_NODE" ]]; then ACTUAL_NODE="missing"; fi
 [[ "$ACTUAL_NODE" == "$EXPECTED_NODE" ]] || fail "Node mismatch: expected $EXPECTED_NODE; active Node is $ACTUAL_NODE. Run nvm install && nvm use."
 
-EXPECTED_PM="$(node -p "require('./package.json').packageManager || ''")"
-[[ "$EXPECTED_PM" == pnpm@* ]] || fail "package.json#packageManager is not pinned to pnpm: $EXPECTED_PM"
-EXPECTED_PNPM="$(printf '%s' "$EXPECTED_PM" | sed 's/^pnpm@//')"
-ACTUAL_PNPM="$(corepack pnpm --version)"
-[[ "$ACTUAL_PNPM" == "$EXPECTED_PNPM" ]] || fail "pnpm mismatch: expected $EXPECTED_PNPM; Corepack resolved $ACTUAL_PNPM"
+PINNED_PM="$(node -p "require('./package.json').packageManager || ''")"
+[[ "$PINNED_PM" == pnpm@* ]] || fail "package.json#packageManager is not pinned to pnpm: $PINNED_PM"
 
-[[ -f node_modules/gulp/bin/gulp.js ]] || fail 'Root dependencies are missing. Run corepack pnpm install --frozen-lockfile first.'
+GULP_CLI="$REPO_ROOT/node_modules/gulp/bin/gulp.js"
+[[ -s "$GULP_CLI" ]] || fail 'Root dependencies are missing. Install dependencies with the pnpm version pinned by package.json first.'
 [[ -d remote/node_modules ]] || fail 'remote/node_modules is missing. Resolve the remote install before building.'
 
 SERVER_APP="$(node -p "require('./product.json').serverApplicationName || ''")"
@@ -55,7 +53,7 @@ SERVER_LAUNCHER="$SERVER_APP"
 if [[ "$TARGET" == win32-* && "$SERVER_LAUNCHER" != *.cmd ]]; then SERVER_LAUNCHER="$SERVER_LAUNCHER.cmd"; fi
 
 printf '== Build browser extension bundles for %s ==\n' "$TARGET"
-printf 'Node: %s\npnpm: %s\n' "$ACTUAL_NODE" "$ACTUAL_PNPM"
+printf 'Node: %s\npnpm pin: %s (Gulp CLI runs directly through Node)\n' "$ACTUAL_NODE" "$PINNED_PM"
 
 printf '\n== Apply Tauri Workbench integrations ==\n'
 python3 "$SCRIPT_DIR/apply-workbench-integration.py" "$REPO_ROOT"
@@ -69,7 +67,7 @@ python3 "$SCRIPT_DIR/apply-tauri-keychain-secret-storage.py" "$REPO_ROOT"
 printf '[PASS] Tauri Workbench integrations and native credential bridge are applied. Review git diff before committing source changes.\n'
 
 printf '\n== Compile browser extensions ==\n'
-corepack pnpm run compile-web
+node --experimental-strip-types --max-old-space-size=8192 "$GULP_CLI" compile-web
 
 TS_SOURCE="$REPO_ROOT/extensions/typescript-language-features/dist/browser"
 [[ -s "$TS_SOURCE/extension.js" ]] || fail "TypeScript browser extension bundle missing: $TS_SOURCE/extension.js"
@@ -78,9 +76,9 @@ TS_SOURCE="$REPO_ROOT/extensions/typescript-language-features/dist/browser"
 printf '\n== Package REH Web runtime for %s ==\n' "$TARGET"
 if [[ "$WINDOWS_CROSS_ON_MAC" == "1" ]]; then
   python3 "$SCRIPT_DIR/apply-tauri-win32-cross-build.py" "$REPO_ROOT"
-  VSCODE_TAURI_SKIP_WIN32_RESOURCE_PATCH=1 corepack pnpm run gulp "vscode-reh-web-$TARGET-min"
+  VSCODE_TAURI_SKIP_WIN32_RESOURCE_PATCH=1 node --experimental-strip-types --max-old-space-size=8192 "$GULP_CLI" "vscode-reh-web-$TARGET-min"
 else
-  corepack pnpm run gulp "vscode-reh-web-$TARGET-min"
+  node --experimental-strip-types --max-old-space-size=8192 "$GULP_CLI" "vscode-reh-web-$TARGET-min"
 fi
 
 SERVER_DIR="$(printenv VSCODE_TAURI_SERVER_DIR || true)"
