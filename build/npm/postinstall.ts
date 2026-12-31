@@ -65,6 +65,15 @@ function spawnAsync(command: string, args: string[], opts: child_process.SpawnOp
  * doesn't pass that option on to scripts.
  */
 async function pnpmInstallAsync(dir: string, env: NodeJS.ProcessEnv): Promise<void> {
+	// pnpm's pnpmfile worker starts Node using the bare `node` command. The lifecycle PATH
+	// prepends project .bin directories, which may contain another executable named `node`.
+	// Keep nested install hooks on the exact Node runtime that is executing this postinstall.
+	const nodeBinDir = path.dirname(process.execPath);
+	const pathKey = process.platform === 'win32'
+		? Object.keys(env).find(key => key.toLowerCase() === 'path') ?? 'Path'
+		: 'PATH';
+	env[pathKey] = [nodeBinDir, env[pathKey]].filter(Boolean).join(path.delimiter);
+
 	if (process.env['VSCODE_REMOTE_DEPENDENCIES_CONTAINER_NAME'] && /^(.build\/distro\/npm\/)?remote$/.test(dir)) {
 		const syncOpts: child_process.SpawnSyncOptions = {
 			env,
