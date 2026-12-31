@@ -1,3 +1,10 @@
+## v0.0.141 — resolve Cargo-installed tools without shell PATH setup
+
+- Add Cargo's install-root bin directory to PATH before checking and invoking cargo-xwin.
+- Respect CARGO_INSTALL_ROOT and CARGO_HOME, defaulting to $HOME/.cargo/bin.
+- Keep the LLVM, LLD, NSIS and cargo-xwin checks tied to their expected tool locations.
+- No formal acceptance-criteria checklist or gate is added.
+
 ## v0.0.140 — use the separately packaged Homebrew LLD linker
 
 - Account for Homebrew separating the LLVM compiler/resource tools from the LLD linker formula.
