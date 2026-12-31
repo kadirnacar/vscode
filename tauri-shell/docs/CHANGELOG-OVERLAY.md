@@ -1,3 +1,11 @@
+## v0.0.140 — use the separately packaged Homebrew LLD linker
+
+- Account for Homebrew separating the LLVM compiler/resource tools from the LLD linker formula.
+- Check `lld-link` under `brew --prefix lld`, while keeping `llvm-rc` under `brew --prefix llvm`.
+- Add both formula binary directories to PATH for the Windows MSVC cross-build.
+- Document `brew install lld` alongside LLVM and NSIS.
+- No formal acceptance-criteria checklist or gate is added.
+
 ## v0.0.139 — remove Wine from macOS Windows cross-build
 
 - Stop requiring Homebrew Wine, which is disabled due to its Gatekeeper check.

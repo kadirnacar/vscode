@@ -10,10 +10,12 @@ fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 [[ "$(uname -s)" == "Darwin" ]] || fail "This entry point is for macOS."
 command -v brew >/dev/null 2>&1 || fail "Homebrew is required."
 brew list llvm >/dev/null 2>&1 || fail "LLVM is required. Install with: brew install llvm."
+brew list lld >/dev/null 2>&1 || fail "LLD is a separate Homebrew package. Install with: brew install lld."
 LLVM_BIN="$(brew --prefix llvm)/bin"
+LLD_BIN="$(brew --prefix lld)/bin"
 command -v makensis >/dev/null 2>&1 || fail "NSIS is required. Install with: brew install nsis."
 [[ -x "$LLVM_BIN/llvm-rc" ]] || fail "LLVM resource compiler missing. Install with: brew install llvm."
-[[ -x "$LLVM_BIN/lld-link" ]] || fail "LLD linker missing. Install with: brew install llvm."
+[[ -x "$LLD_BIN/lld-link" ]] || fail "LLD linker missing at $LLD_BIN/lld-link. Install with: brew install lld."
 command -v rustup >/dev/null 2>&1 || fail "rustup is required to add the Windows Rust target."
 command -v cargo >/dev/null 2>&1 || fail "Rust/Cargo is required."
 cargo tauri --version >/dev/null 2>&1 || fail "Tauri CLI is required. Install with: cargo install tauri-cli."
@@ -22,7 +24,7 @@ command -v cargo-xwin >/dev/null 2>&1 || fail "Install cargo-xwin with: cargo in
 rustup target add "$TARGET"
 export XWIN_CACHE_DIR="${XWIN_CACHE_DIR:-$HOME/Library/Caches/code-tauri-xwin}"
 mkdir -p "$XWIN_CACHE_DIR"
-export PATH="$LLVM_BIN:$PATH"
+export PATH="$LLD_BIN:$LLVM_BIN:$PATH"
 
 printf '== Build Windows x64 REH web runtime on macOS ==\n'
 VSCODE_TAURI_WINDOWS_CROSS=1 \

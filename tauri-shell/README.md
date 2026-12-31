@@ -1,6 +1,6 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.138**
+**Overlay version: v0.0.140**
 
 ## Local macOS Ad-Hoc app and DMG build (2026-12-28)
 
@@ -509,11 +509,11 @@ The target-parameterized Web/REH build remains in `scripts/build-web-runtime.sh`
 # Linux x64: Docker Desktop must be running; output is exported under .build/
 ./tauri-shell/scripts/build-linux-x64-on-macos.sh
 
-# Windows x64: requires NSIS, LLVM and cargo-xwin
+# Windows x64: requires NSIS, LLVM, LLD and cargo-xwin
 ./tauri-shell/scripts/build-windows-x64-on-macos.sh
 ```
 
-The Linux wrapper synchronizes the checkout into a persistent Ubuntu 22.04 linux/amd64 Docker workspace. It retains node_modules, REH/Tauri build outputs, pnpm/Cargo downloads, Node headers and Playwright browsers across runs; pnpm dependencies are installed only when the package/lockfile fingerprint changes. Its builder image is reused by Dockerfile hash, and includes libkrb5-dev for the kerberos native dependency. The Windows wrapper builds the target REH package on macOS without Wine: it skips only the upstream non-runtime PE VERSIONINFO rewrite, retains vendor PE resources/signatures, verifies the Windows Node PE headers, and uses cargo-xwin for the MSVC Rust target; NSIS produces the per-user setup executable. Full details and prerequisites are in [docs/CROSS-BUILD-ON-MACOS.md](docs/CROSS-BUILD-ON-MACOS.md).
+The Linux wrapper synchronizes the checkout into a persistent Ubuntu 22.04 linux/amd64 Docker workspace. It retains node_modules, REH/Tauri build outputs, pnpm/Cargo downloads, Node headers and Playwright browsers across runs; pnpm dependencies are installed only when the package/lockfile fingerprint changes. Its builder image is reused by Dockerfile hash, and includes libkrb5-dev for the kerberos native dependency. The Windows wrapper builds the target REH package on macOS without Wine: it skips only the upstream non-runtime PE VERSIONINFO rewrite, retains vendor PE resources/signatures, verifies the Windows Node PE headers, and uses LLVM plus the separate Homebrew LLD linker package with cargo-xwin for the MSVC Rust target; NSIS produces the per-user setup executable. Full details and prerequisites are in [docs/CROSS-BUILD-ON-MACOS.md](docs/CROSS-BUILD-ON-MACOS.md).
 
 The lower-level `build-server-linux-x64.sh` and `build-server-windows-x64.sh` scripts remain available inside their appropriate build environments. After a target package is produced, `copy-server-bundle.sh` stages it while preserving REH commit/version identity. Linux uses `src-tauri/tauri.linux.conf.json` (Debian/AppImage); Windows uses `src-tauri/tauri.windows.conf.json` (per-user NSIS).
 

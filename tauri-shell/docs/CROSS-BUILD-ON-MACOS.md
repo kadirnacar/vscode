@@ -31,12 +31,12 @@ The Windows build runs on the macOS host without Wine. The upstream REH Gulp pip
 Install the macOS cross-build tools:
 
 ```bash
-brew install nsis llvm
+brew install nsis llvm lld
 rustup target add x86_64-pc-windows-msvc
 cargo install --locked cargo-xwin
 ```
 
-The NSIS, LLVM and cargo-xwin tools are sufficient for the Tauri Windows MSVC cross-build path. Rosetta, Wine and osslsigncode are not required. Confirm that the macOS Tauri CLI is available and that the VS Code root checkout has its Node 24.23.0 / pnpm 12.26.0 dependencies installed. Then run:
+Homebrew separates LLVM and LLD: LLVM provides the resource compiler/Clang tools used by the build, while the separate LLD formula provides `lld-link`. The wrapper resolves both formula prefixes explicitly and adds their `bin` directories to PATH. NSIS, LLVM, LLD and cargo-xwin provide the required macOS-hosted Windows MSVC cross-build tools. Rosetta, Wine and osslsigncode are not required. Confirm that the macOS Tauri CLI is available and that the VS Code root checkout has its Node 24.23.0 / pnpm 12.26.0 dependencies installed. Then run:
 
 ```bash
 ./tauri-shell/scripts/build-windows-x64-on-macos.sh
