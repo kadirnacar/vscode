@@ -42,10 +42,24 @@ if [[ -z "$ACTUAL_NODE" ]]; then ACTUAL_NODE="missing"; fi
 
 PINNED_PM="$(node -p "require('./package.json').packageManager || ''")"
 [[ "$PINNED_PM" == pnpm@* ]] || fail "package.json#packageManager is not pinned to pnpm: $PINNED_PM"
+EXPECTED_PNPM="${PINNED_PM#pnpm@}"
+
+printf '\\n== Synchronize locked workspace dependencies with pnpm %s ==\\n' "$EXPECTED_PNPM"
+# Explicit Corepack version avoids inheriting a globally selected pnpm release
+# that conflicts with the repository's packageManager pin.
+corepack "pnpm@$EXPECTED_PNPM" install --frozen-lockfile
 
 GULP_CLI="$REPO_ROOT/node_modules/gulp/bin/gulp.js"
-[[ -s "$GULP_CLI" ]] || fail 'Root dependencies are missing. Install dependencies with the pnpm version pinned by package.json first.'
-[[ -d remote/node_modules ]] || fail 'remote/node_modules is missing. Resolve the remote install before building.'
+[[ -s "$GULP_CLI" ]] || fail 'Root dependencies are missing after the frozen-lockfile install.'
+[[ -d remote/node_modules ]] || fail 'remote/node_modules is missing after the frozen-lockfile install.'
+
+EXPECTED_COPILOT_RUNTIME="$(node -p "require('./package.json').copilotRuntimeVersion || ''")"
+COPILOT_SDK_PACKAGE="$REPO_ROOT/node_modules/@microsoft/copilot-sdk/package.json"
+[[ -s "$COPILOT_SDK_PACKAGE" ]] || fail "Installed @microsoft/copilot-sdk package is missing: $COPILOT_SDK_PACKAGE"
+INSTALLED_COPILOT_SDK_VERSION="$(node -p "require('./node_modules/@microsoft/copilot-sdk/package.json').version || ''")"
+INSTALLED_COPILOT_RUNTIME="$(node -p "require('./node_modules/@microsoft/copilot-sdk/package.json').copilotCliVersion || ''")"
+[[ -n "$EXPECTED_COPILOT_RUNTIME" ]] || fail 'package.json#copilotRuntimeVersion is missing.'
+[[ "$INSTALLED_COPILOT_RUNTIME" == "$EXPECTED_COPILOT_RUNTIME" ]] || fail "Installed @microsoft/copilot-sdk@$INSTALLED_COPILOT_SDK_VERSION bundles Copilot runtime $INSTALLED_COPILOT_RUNTIME, but package.json pins $EXPECTED_COPILOT_RUNTIME. Check the frozen pnpm lockfile and installed workspace dependencies."
 
 SERVER_APP="$(node -p "require('./product.json').serverApplicationName || ''")"
 [[ -n "$SERVER_APP" ]] || fail 'product.json does not define serverApplicationName.'

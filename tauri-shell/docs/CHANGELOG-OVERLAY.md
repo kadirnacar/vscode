@@ -1,3 +1,12 @@
+## v0.0.143 — synchronize the pinned workspace before REH build
+
+- Run the frozen-lockfile workspace install using the exact pnpm version declared by the root packageManager field.
+- Avoid the ambient Corepack pnpm binary when selecting the install version.
+- Verify the installed @microsoft/copilot-sdk copilotCliVersion equals package.json copilotRuntimeVersion before browser compilation.
+- Report the installed SDK package version/runtime on mismatch instead of entering Gulp with stale node_modules.
+- Preserve Copilot and Agent packaging and the manifest/lockfile version pins.
+- No formal acceptance-criteria checklist or gate is added.
+
 ## v0.0.142 — bypass Corepack for Gulp build tasks
 
 - Read and report the root packageManager pin without invoking Corepack during REH build execution.
