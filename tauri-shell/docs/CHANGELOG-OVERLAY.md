@@ -1,3 +1,11 @@
+## v0.0.145 — keep pnpm build-root native dependencies on the host architecture
+
+- Remove the build-root pnpmfile's explicit `npm_config_arch` extraEnv override; pnpm already resolves the architecture of the Node.js process running the install.
+- Clear inherited lower- and upper-case `npm_config_arch` variables before the separate build-root install, preventing a parent cross-target setting from leaking into native build-tool dependencies.
+- Refresh the build lockfile's pnpmfile checksum after the hook update.
+- Preserve host-native Node.js build tools while the REH and Tauri application are cross-compiled for Windows x64.
+- No formal acceptance-criteria checklist or gate is added.
+
 ## v0.0.144 — fix Windows Job Object access constant and platform imports
 
 - Replace the unavailable windows-sys 0.61.2 JOB_OBJECT_QUERY import with the Win32-defined 0x0004 access mask as a local u32 constant.
