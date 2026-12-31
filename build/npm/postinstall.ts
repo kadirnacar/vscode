@@ -224,9 +224,12 @@ async function main() {
 		const install = (env: NodeJS.ProcessEnv) => () => pnpmInstallAsync(dir, env);
 
 		if (dir === 'build') {
-			// build/.pnpmfile.mjs sets the native module build variables: the `nativeBuild` field of
-			// build/package.json, the running Node.js version and the host architecture.
+			// build/.pnpmfile.mjs sets the native module build variables from build/package.json and
+			// the running Node.js version. The build root's pnpm process already uses the host
+			// architecture; don't pass through a target-architecture override from the parent install.
 			const env: NodeJS.ProcessEnv = { ...process.env };
+			delete env['npm_config_arch'];
+			delete env['NPM_CONFIG_ARCH'];
 			if (process.env['CC']) { env['CC'] = 'gcc'; }
 			if (process.env['CXX']) { env['CXX'] = 'g++'; }
 			if (process.env['CXXFLAGS']) { env['CXXFLAGS'] = ''; }
