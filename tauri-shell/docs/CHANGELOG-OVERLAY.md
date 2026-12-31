@@ -1,3 +1,11 @@
+## v0.0.144 — fix Windows Job Object access constant and platform imports
+
+- Replace the unavailable windows-sys 0.61.2 JOB_OBJECT_QUERY import with the Win32-defined 0x0004 access mask as a local u32 constant.
+- Keep the named Job Object recovery handle limited to query access.
+- Gate the macOS-only PathBuf import and Unix-only shutdown polling imports with target cfg attributes.
+- Remove Windows cross-build unused-import warnings without changing macOS or Unix lifecycle behavior.
+- No formal acceptance-criteria checklist or gate is added.
+
 ## v0.0.143 — synchronize the pinned workspace before REH build
 
 - Run the frozen-lockfile workspace install using the exact pnpm version declared by the root packageManager field.

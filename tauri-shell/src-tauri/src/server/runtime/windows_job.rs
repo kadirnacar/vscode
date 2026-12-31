@@ -22,8 +22,12 @@ use windows_sys::Win32::System::JobObjects::{
     JobObjectBasicProcessIdList, JobObjectExtendedLimitInformation, OpenJobObjectW,
     QueryInformationJobObject, SetInformationJobObject, TerminateJobObject,
     JOBOBJECT_BASIC_ACCOUNTING_INFORMATION, JOBOBJECT_BASIC_PROCESS_ID_LIST,
-    JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, JOB_OBJECT_QUERY,
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
 };
+
+// windows-sys 0.61.2 exposes the Job Object APIs but not this access-right
+// constant. Win32 defines JOB_OBJECT_QUERY as 0x0004 for OpenJobObjectW.
+const JOB_OBJECT_QUERY: u32 = 0x0004;
 use windows_sys::Win32::System::Threading::{
     OpenProcess, OpenThread, QueryFullProcessImageNameW, ResumeThread,
     PROCESS_QUERY_LIMITED_INFORMATION, THREAD_SUSPEND_RESUME,

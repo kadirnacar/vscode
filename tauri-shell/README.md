@@ -1,6 +1,6 @@
 # Code - OSS (Tauri shell)
 
-**Overlay version: v0.0.143**
+**Overlay version: v0.0.144**
 
 ## Local macOS Ad-Hoc app and DMG build (2026-12-28)
 

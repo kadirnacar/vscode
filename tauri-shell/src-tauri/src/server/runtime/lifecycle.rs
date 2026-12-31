@@ -1,6 +1,8 @@
 use std::io;
 use std::process::Child;
+#[cfg(unix)]
 use std::thread;
+#[cfg(unix)]
 use std::time::{Duration, Instant};
 use tauri::Manager;
 
