@@ -1,3 +1,11 @@
+## v0.0.146 — use the active Node runtime for nested pnpm hooks
+
+- Prepend the Node binary directory of the running postinstall process to the environment passed to separate pnpm install roots.
+- Ensure pnpm's NodeWorker resolves the same host Node.js runtime as the parent postinstall, ahead of project-local `.bin` entries.
+- Apply the PATH handling to both build and remote native install roots, retaining platform-correct PATH spelling and delimiters.
+- Keep the existing per-root nativeBuild settings and frozen-lockfile behavior unchanged.
+- No formal acceptance-criteria checklist or gate is added.
+
 ## v0.0.145 — keep pnpm build-root native dependencies on the host architecture
 
 - Remove the build-root pnpmfile's explicit `npm_config_arch` extraEnv override; pnpm already resolves the architecture of the Node.js process running the install.
